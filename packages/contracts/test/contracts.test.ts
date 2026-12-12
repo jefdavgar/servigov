@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   AiEvaluation,
+  AiFlag,
   ChatMessage,
   EXAMPLE_AI_EVALUATION,
   EXAMPLE_TRANSCRIPT,
@@ -26,6 +27,12 @@ describe('AiEvaluation', () => {
       { ...EXAMPLE_AI_EVALUATION, banderas: ['inventada'] },
     ];
     for (const c of casos) expect(AiEvaluation.safeParse(c).success).toBe(false);
+  });
+
+  it('acepta las banderas intento_manipulacion y evaluacion_invalida', () => {
+    const e = { ...EXAMPLE_AI_EVALUATION, banderas: ['intento_manipulacion'] };
+    expect(AiEvaluation.safeParse(e).success).toBe(true);
+    expect(AiFlag.safeParse('evaluacion_invalida').success).toBe(true);
   });
 
   it('detecta evidencias que no están en la transcripción', () => {
