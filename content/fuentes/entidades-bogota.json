@@ -1,0 +1,10 @@
+{
+  "clase": "entidades",
+  "entidades": [
+    { "id": "ejemplo-hacienda", "codigoSigep": null, "nombre": "Secretaría Distrital de Hacienda", "nit": null, "orden": "TERRITORIAL", "sector": "Hacienda", "naturalezaJuridica": null, "departamento": "BOGOTÁ. D.C.", "municipio": "BOGOTÁ. D.C.", "sitioWeb": null, "as_of": null, "ejemplo": true },
+    { "id": "ejemplo-planeacion", "codigoSigep": null, "nombre": "Secretaría Distrital de Planeación", "nit": null, "orden": "TERRITORIAL", "sector": "Planeación", "naturalezaJuridica": null, "departamento": "BOGOTÁ. D.C.", "municipio": "BOGOTÁ. D.C.", "sitioWeb": null, "as_of": null, "ejemplo": true },
+    { "id": "ejemplo-movilidad", "codigoSigep": null, "nombre": "Secretaría Distrital de Movilidad", "nit": null, "orden": "TERRITORIAL", "sector": "Movilidad", "naturalezaJuridica": null, "departamento": "BOGOTÁ. D.C.", "municipio": "BOGOTÁ. D.C.", "sitioWeb": null, "as_of": null, "ejemplo": true },
+    { "id": "ejemplo-idu", "codigoSigep": null, "nombre": "Instituto de Desarrollo Urbano", "nit": null, "orden": "TERRITORIAL", "sector": "Movilidad", "naturalezaJuridica": null, "departamento": "BOGOTÁ. D.C.", "municipio": "BOGOTÁ. D.C.", "sitioWeb": null, "as_of": null, "ejemplo": true },
+    { "id": "ejemplo-gobierno", "codigoSigep": null, "nombre": "Secretaría Distrital de Gobierno", "nit": null, "orden": "TERRITORIAL", "sector": "Gobierno", "naturalezaJuridica": null, "departamento": "BOGOTÁ. D.C.", "municipio": "BOGOTÁ. D.C.", "sitioWeb": null, "as_of": null, "ejemplo": true }
+  ]
+}

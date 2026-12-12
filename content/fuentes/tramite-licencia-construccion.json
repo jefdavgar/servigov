@@ -1,0 +1,36 @@
+{
+  "clase": "tramite",
+  "ficha": {
+    "id": "ejemplo-licencia-construccion",
+    "fuente": "suit",
+    "nombre": "Licencia de construcción",
+    "entidad": { "nombre": "Curaduría urbana de Bogotá", "codigo": null },
+    "municipio": { "codigoDane": "11001", "nombre": "BOGOTÁ, D.C." },
+    "proposito": "Obtener la autorización previa para construir, ampliar, adecuar, modificar o demoler una edificación en un predio.",
+    "resultado": "Acto administrativo que otorga la licencia en la modalidad solicitada.",
+    "tiempoDeObtencion": "Varias semanas hábiles desde que la solicitud queda completa; depende de la modalidad.",
+    "enLinea": "parcialmente",
+    "enlaces": { "govco": "https://www.gov.co/", "enLinea": null, "entidad": null },
+    "actualizadoEn": null,
+    "as_of": null,
+    "ejemplo": true,
+    "requisitos": [
+      "Formulario único nacional de solicitud diligenciado.",
+      "Certificado de tradición y libertad reciente del predio.",
+      "Planos arquitectónicos y estructurales firmados por profesionales con matrícula vigente.",
+      "Documento que acredite la relación con el predio si quien solicita no es el propietario."
+    ],
+    "costos": {
+      "gratuito": false,
+      "detalle": [
+        "Se pagan expensas a la curaduría según el área y el uso del proyecto.",
+        "Pueden aplicar impuestos distritales asociados a la construcción; el valor lo liquida la entidad."
+      ]
+    },
+    "canales": [
+      { "tipo": "presencial", "detalle": "Radicación en cualquiera de las curadurías urbanas de la ciudad." },
+      { "tipo": "en_linea", "detalle": "Algunas curadurías reciben la radicación y el seguimiento en línea." }
+    ],
+    "contenido": null
+  }
+}

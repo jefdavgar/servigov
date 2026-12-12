@@ -1,0 +1,31 @@
+{
+  "clase": "tramite",
+  "ficha": {
+    "id": "ejemplo-paz-y-salvo",
+    "fuente": "suit",
+    "nombre": "Certificado de paz y salvo de contribución de valorización",
+    "entidad": { "nombre": "Instituto de Desarrollo Urbano", "codigo": null },
+    "municipio": { "codigoDane": "11001", "nombre": "BOGOTÁ, D.C." },
+    "proposito": "Certificar que un predio no tiene deudas pendientes por contribución de valorización, por ejemplo para vender o escriturar.",
+    "resultado": "Certificado de estado de cuenta o paz y salvo del predio.",
+    "tiempoDeObtencion": "Inmediato si el predio está al día.",
+    "enLinea": "totalmente",
+    "enlaces": { "govco": "https://www.gov.co/", "enLinea": null, "entidad": null },
+    "actualizadoEn": null,
+    "as_of": null,
+    "ejemplo": true,
+    "requisitos": [
+      "CHIP o matrícula inmobiliaria del predio.",
+      "Estar al día en los pagos de valorización; si hay deuda, primero se paga o se hace un acuerdo de pago."
+    ],
+    "costos": {
+      "gratuito": true,
+      "detalle": ["Expedir el certificado no tiene costo; las deudas pendientes sí deben pagarse antes."]
+    },
+    "canales": [
+      { "tipo": "en_linea", "detalle": "Descarga en el portal de la entidad con los datos del predio." },
+      { "tipo": "presencial", "detalle": "Puntos de atención de la entidad y de la Red CADE." }
+    ],
+    "contenido": null
+  }
+}

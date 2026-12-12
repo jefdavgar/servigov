@@ -1,0 +1,32 @@
+{
+  "clase": "tramite",
+  "ficha": {
+    "id": "ejemplo-estratificacion",
+    "fuente": "suit",
+    "nombre": "Certificado de estratificación socioeconómica",
+    "entidad": { "nombre": "Secretaría Distrital de Planeación", "codigo": null },
+    "municipio": { "codigoDane": "11001", "nombre": "BOGOTÁ, D.C." },
+    "proposito": "Obtener el documento que informa el estrato socioeconómico asignado a un inmueble residencial.",
+    "resultado": "Certificado con el estrato del inmueble.",
+    "tiempoDeObtencion": "Inmediato si se descarga en línea; unos días hábiles si se pide por radicado.",
+    "enLinea": "totalmente",
+    "enlaces": { "govco": "https://www.gov.co/", "enLinea": null, "entidad": null },
+    "actualizadoEn": null,
+    "as_of": null,
+    "ejemplo": true,
+    "requisitos": [
+      "Dirección exacta del inmueble o su CHIP.",
+      "Datos de contacto de quien solicita para recibir la respuesta."
+    ],
+    "costos": {
+      "gratuito": true,
+      "detalle": ["El certificado no tiene costo."]
+    },
+    "canales": [
+      { "tipo": "en_linea", "detalle": "Descarga del certificado en el portal de la Secretaría Distrital de Planeación." },
+      { "tipo": "presencial", "detalle": "Solicitud en los puntos de atención a la ciudadanía de la entidad o de la Red CADE." },
+      { "tipo": "telefonico", "detalle": "Orientación por la Línea 195." }
+    ],
+    "contenido": null
+  }
+}
