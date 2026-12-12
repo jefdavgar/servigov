@@ -1,3 +1,4 @@
+import { createRef } from 'react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -158,11 +159,12 @@ describe('componentes del paso 4 a 6', () => {
     const user = userEvent.setup();
     const onCheck = vi.fn();
     const onSwitch = vi.fn();
+    const areaRef = createRef<HTMLTextAreaElement>();
     render(
       <>
         <Checkbox label="Autorizo el tratamiento de mis datos" checked={false} onChange={onCheck} error="Falta autorizar" />
         <Switch label="Recordatorios" checked onChange={onSwitch} />
-        <TextArea label="Comentario para el servidor" />
+        <TextArea label="Comentario para el servidor" ref={areaRef} />
         <SelectField label="Canal" options={[{ value: 'presencial', label: 'Presencial' }]} />
       </>,
     );
@@ -174,6 +176,7 @@ describe('componentes del paso 4 a 6', () => {
     await user.click(sw);
     expect(onSwitch).toHaveBeenCalledWith(false);
     expect(screen.getByRole('textbox', { name: 'Comentario para el servidor' }).tagName).toBe('TEXTAREA');
+    expect(areaRef.current).toBe(screen.getByRole('textbox', { name: 'Comentario para el servidor' }));
     expect(screen.getByRole('combobox', { name: 'Canal' })).toBeTruthy();
   });
 

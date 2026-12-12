@@ -1,4 +1,4 @@
-import { useId, type TextareaHTMLAttributes } from 'react';
+import { useId, type Ref, type TextareaHTMLAttributes } from 'react';
 import { cx } from './cx';
 
 export interface TextAreaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id'> {
@@ -6,9 +6,11 @@ export interface TextAreaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaE
   hint?: string;
   error?: string;
   id?: string;
+  /** Para llevar el foco al campo cuando falla la validación. */
+  ref?: Ref<HTMLTextAreaElement>;
 }
 
-export function TextArea({ label, hint, error, id, className, rows = 3, ...rest }: TextAreaProps) {
+export function TextArea({ label, hint, error, id, className, rows = 3, ref, ...rest }: TextAreaProps) {
   const auto = useId();
   const inputId = id ?? `f${auto}`;
   const hintId = hint ? `${inputId}-hint` : undefined;
@@ -19,6 +21,7 @@ export function TextArea({ label, hint, error, id, className, rows = 3, ...rest 
         {label}
       </label>
       <textarea
+        ref={ref}
         id={inputId}
         rows={rows}
         className="sg-field__input sg-field__input--area"
