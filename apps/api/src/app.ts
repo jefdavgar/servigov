@@ -4,6 +4,7 @@ import type { AppDeps } from './deps';
 import type { Env } from './env';
 import { registerErrorHandler } from './http';
 import { registerSession, sessionSecret } from './plugins/session';
+import { activityRoutes } from './routes/actividades';
 import { adminUserRoutes } from './routes/admin-users';
 import { authRoutes } from './routes/auth';
 import { adminCaseRoutes } from './routes/admin-cases';
@@ -51,5 +52,6 @@ export async function buildApp({ env, deps, logger = env.NODE_ENV === 'developme
   await app.register(async (i) => certificateRoutes(i, deps, env));
   await app.register(async (i) => adminCaseRoutes(i, deps));
   await app.register(async (i) => adminRouteRoutes(i, deps));
+  await app.register(async (i) => activityRoutes(i, deps));
   return app;
 }
