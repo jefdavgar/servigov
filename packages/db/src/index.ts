@@ -1,2 +1,6 @@
 // Acceso a datos: esquema, migraciones y semillas (PGlite en local, Postgres vía DATABASE_URL).
-export {};
+export * as schema from './schema';
+export type { AttemptSystemFlag } from './schema';
+export * from './client';
+export * from './repos';
+export { seed, SEED, lessonId, loadPracticeCases } from './seed';

@@ -17,6 +17,8 @@ export const EnvSchema = z
     HOST: z.string().default('127.0.0.1'),
     PORT: z.coerce.number().int().positive().default(8787),
     DATABASE_URL: optional,
+    /** Carpeta de PGlite cuando no hay DATABASE_URL (por defecto `.data/pglite` en la raíz). */
+    PGLITE_DIR: optional,
     ANTHROPIC_API_KEY: optional,
     CLAUDE_MODEL_FAST: optional,
     CLAUDE_MODEL_EVAL: optional,

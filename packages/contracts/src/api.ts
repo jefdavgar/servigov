@@ -44,6 +44,13 @@ export const AuthVerifyResponse = z.object({
 });
 export type AuthVerifyResponse = z.infer<typeof AuthVerifyResponse>;
 
+/** Sesión actual (para que el front sepa quién entró sin leer la cookie httpOnly). */
+export const AuthMeResponse = z.object({ usuario: User });
+export type AuthMeResponse = z.infer<typeof AuthMeResponse>;
+/** Cierre de sesión: borra la cookie. */
+export const AuthLogoutResponse = z.object({ ok: z.literal(true) });
+export type AuthLogoutResponse = z.infer<typeof AuthLogoutResponse>;
+
 // ---------- admin: servidores ----------
 export const AdminCreateUserRequest = z.object({
   email: WorkEmail,
@@ -177,11 +184,17 @@ export const PracticeTurnResponse = z.object({
 });
 export type PracticeTurnResponse = z.infer<typeof PracticeTurnResponse>;
 
-/** Devuelve la propuesta de la IA: el front la muestra como «propuesta», nunca como nota final. */
+/**
+ * Devuelve la propuesta de la IA: el front la muestra como «propuesta», nunca como nota final.
+ * `propuesta: null` cuando el evaluador no logró una evaluación válida (bandera
+ * `evaluacion_invalida`): el intento igual va a la bandeja y la mentora evalúa desde cero.
+ */
 export const PracticeFinishResponse = z.object({
   attemptId: Id,
   estado: AttemptState,
-  propuesta: AiEvaluation,
+  propuesta: AiEvaluation.nullable(),
+  /** Banderas del intento (de la IA y del sistema), p. ej. `evaluacion_invalida`. */
+  banderas: z.array(AiFlag).optional(),
 });
 export type PracticeFinishResponse = z.infer<typeof PracticeFinishResponse>;
 
@@ -221,7 +234,8 @@ export const ReviewQueueItem = z.object({
   modo: Mode,
   estado: AttemptState,
   creadoEn: IsoDateTime,
-  propuesta: AiEvaluation,
+  /** null = evaluación inválida: la mentora puntúa todos los criterios (decisión `ajusta`). */
+  propuesta: AiEvaluation.nullable(),
   banderas: z.array(AiFlag),
   prioridad: z.array(ReviewPriorityReason),
 });

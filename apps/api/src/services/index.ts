@@ -1,2 +1,19 @@
-// Servicios con E/S (base de datos, correo, IA, voz). Se inyectan en buildApp.
-export {};
+// Servicios con E/S (base de datos, correo, IA, voz). Se arman aquí y se inyectan en buildApp.
+import { createDb, createRepos, DEFAULT_PGLITE_DIR, type DbHandle } from '@servigov/db';
+import type { AppDeps } from '../deps';
+import type { Env } from '../env';
+import { createAiServices, type AiImplementations } from './ai';
+import { createMailer } from './mailer';
+
+export interface Services {
+  deps: AppDeps;
+  db: DbHandle;
+}
+
+/** Base desde el entorno: Postgres con DATABASE_URL; si no, PGlite en PGLITE_DIR o `.data/pglite`. */
+export async function createServices(env: Env, ai: AiImplementations = {}): Promise<Services> {
+  const db = createDb({ databaseUrl: env.DATABASE_URL, dataDir: env.PGLITE_DIR ?? DEFAULT_PGLITE_DIR });
+  await db.migrate();
+  const deps: AppDeps = { repos: createRepos(db.db), mailer: createMailer(env), ai: createAiServices(process.env, ai), now: () => new Date() };
+  return { deps, db };
+}
