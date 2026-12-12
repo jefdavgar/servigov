@@ -15,6 +15,13 @@
       "when": 1797087625139,
       "tag": "0001_diagnostico",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797087949086,
+      "tag": "0002_lecciones_certificado",
+      "breakpoints": true
     }
   ]
 }

@@ -223,20 +223,55 @@ export const humanReviews = pgTable('human_reviews', {
   revisadoEn: ts('revisado_en').notNull().defaultNow(),
 });
 
-export const certificates = pgTable('certificates', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  userId: uuid('user_id')
-    .notNull()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  routeId: uuid('route_id')
-    .notNull()
-    .references(() => routes.id),
-  emitidoEn: ts('emitido_en').notNull().defaultNow(),
-  pdfUrl: text('pdf_url'),
-  validadoPor: uuid('validado_por')
-    .notNull()
-    .references(() => users.id),
-});
+export const certificates = pgTable(
+  'certificates',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    routeId: uuid('route_id')
+      .notNull()
+      .references(() => routes.id),
+    emitidoEn: ts('emitido_en').notNull().defaultNow(),
+    pdfUrl: text('pdf_url'),
+    validadoPor: uuid('validado_por')
+      .notNull()
+      .references(() => users.id),
+    /** Código público verificable (`SG-XXXX-XXXX`). */
+    codigo: text('codigo'),
+    /** Quién validó cada unidad lograda: `{ unitId, attemptId, mentorId, validadoEn }`. */
+    unidades: jsonb('unidades_json').$type<CertificateUnitRecord[]>().notNull().default([]),
+  },
+  (t) => [uniqueIndex('certificates_codigo_uq').on(t.codigo), uniqueIndex('certificates_user_route_uq').on(t.userId, t.routeId)],
+);
+
+export interface CertificateUnitRecord {
+  unitId: string;
+  attemptId: string;
+  mentorId: string;
+  validadoEn: string;
+}
+
+/** Avance de una persona en una lección que no es práctica (video, clase, quiz). */
+export const lessonProgress = pgTable(
+  'lesson_progress',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    lessonId: uuid('lesson_id')
+      .notNull()
+      .references(() => lessons.id),
+    transcripcion: jsonb('transcripcion').$type<ChatMessage[]>().notNull().default([]),
+    /** preguntaId → alguna vez respondida bien. */
+    respuestas: jsonb('respuestas').$type<Record<string, boolean>>().notNull().default({}),
+    completadaEn: ts('completada_en'),
+    creadoEn: creadoEn(),
+    actualizadoEn: ts('actualizado_en').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.lessonId] })],
+);
 
 export const events = pgTable(
   'events',

@@ -77,6 +77,7 @@ export const toCase = (r: typeof s.cases.$inferSelect): Case => ({
 
 export type AttemptRow = typeof s.attempts.$inferSelect;
 export type DiagnosticRow = typeof s.diagnostics.$inferSelect;
+export type CertificateRow = typeof s.certificates.$inferSelect;
 
 export const toAttempt = (r: AttemptRow): Attempt => ({
   id: r.id,
@@ -426,6 +427,62 @@ export function createRepos(db: Db) {
         .update(s.enrollments)
         .set({ unidadesSaltadas })
         .where(and(eq(s.enrollments.userId, userId), eq(s.enrollments.routeId, routeId)));
+    },
+
+    async getLesson(id: string): Promise<Lesson | null> {
+      const r = one(await db.select().from(s.lessons).where(eq(s.lessons.id, id)));
+      return r && toLesson(r);
+    },
+
+    // ---------- avance de lecciones ----------
+    async getLessonProgress(userId: string, lessonId: string) {
+      return one(await db.select().from(s.lessonProgress).where(and(eq(s.lessonProgress.userId, userId), eq(s.lessonProgress.lessonId, lessonId))));
+    },
+
+    /** Guarda el avance; devuelve true si la lección quedó completada por PRIMERA vez. */
+    async saveLessonProgress(
+      ex: Executor,
+      p: { userId: string; lessonId: string; transcripcion: ChatMessage[]; respuestas: Record<string, boolean>; completada: boolean; now: Date },
+    ): Promise<boolean> {
+      const prev = one(
+        await ex.select().from(s.lessonProgress).where(and(eq(s.lessonProgress.userId, p.userId), eq(s.lessonProgress.lessonId, p.lessonId))),
+      );
+      const completadaEn = prev?.completadaEn ?? (p.completada ? p.now : null);
+      await ex
+        .insert(s.lessonProgress)
+        .values({ userId: p.userId, lessonId: p.lessonId, transcripcion: p.transcripcion, respuestas: p.respuestas, completadaEn, actualizadoEn: p.now })
+        .onConflictDoUpdate({
+          target: [s.lessonProgress.userId, s.lessonProgress.lessonId],
+          set: { transcripcion: p.transcripcion, respuestas: p.respuestas, completadaEn, actualizadoEn: p.now },
+        });
+      return !prev?.completadaEn && completadaEn !== null;
+    },
+
+    // ---------- certificados ----------
+    async findCertificate(userId: string, routeId: string) {
+      return one(await db.select().from(s.certificates).where(and(eq(s.certificates.userId, userId), eq(s.certificates.routeId, routeId))));
+    },
+
+    async createCertificate(
+      ex: Executor,
+      c: { userId: string; routeId: string; validadoPor: string; codigo: string; unidades: s.CertificateUnitRecord[]; emitidoEn: Date },
+    ) {
+      const [r] = await ex.insert(s.certificates).values(c).returning();
+      return r!;
+    },
+
+    /** Para la verificación pública: solo nombre, ruta y entidad. */
+    async certificateByCode(codigo: string) {
+      const r = one(
+        await db
+          .select({ c: s.certificates, nombre: s.users.nombre, ruta: s.routes.nombre, entidad: s.entities.nombre })
+          .from(s.certificates)
+          .innerJoin(s.users, eq(s.users.id, s.certificates.userId))
+          .innerJoin(s.routes, eq(s.routes.id, s.certificates.routeId))
+          .innerJoin(s.entities, eq(s.entities.id, s.routes.entityId))
+          .where(eq(s.certificates.codigo, codigo)),
+      );
+      return r;
     },
 
     // ---------- diagnóstico ----------

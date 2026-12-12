@@ -6,7 +6,9 @@ import { registerErrorHandler } from './http';
 import { registerSession, sessionSecret } from './plugins/session';
 import { adminUserRoutes } from './routes/admin-users';
 import { authRoutes } from './routes/auth';
+import { certificateRoutes } from './routes/certificates';
 import { dashboardRoutes } from './routes/dashboard';
+import { lessonRoutes } from './routes/lessons';
 import { diagnosticRoutes } from './routes/diagnostic';
 import { learnerRouteRoutes } from './routes/learner-route';
 import { voiceRoutes } from './routes/voice';
@@ -43,5 +45,7 @@ export async function buildApp({ env, deps, logger = env.NODE_ENV === 'developme
   await app.register(async (i) => diagnosticRoutes(i, deps));
   await app.register(async (i) => learnerRouteRoutes(i, deps));
   await app.register(async (i) => voiceRoutes(i, deps));
+  await app.register(async (i) => lessonRoutes(i, deps));
+  await app.register(async (i) => certificateRoutes(i, deps, env));
   return app;
 }
