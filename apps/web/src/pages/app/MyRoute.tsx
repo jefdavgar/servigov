@@ -130,18 +130,13 @@ function RouteBody({ data, name, prog, setProg }: { data: MyRouteResponse; name:
             </Link>
             {practice && nextLesson?.tipo !== 'practica' ? (
               <p className="sg-t-s sg-muted route-next__luego">
-                <MessagesSquare size={16} aria-hidden="true" /> Luego: práctica con un ciudadano simulado
+                <MessagesSquare size={16} aria-hidden="true" /> Luego: práctica con un ciudadano
               </p>
             ) : null}
           </div>
         </article>
 
         {prog?.repasosHoy[0] ? <RepasoHoy repaso={prog.repasosHoy[0]} onHecho={(r) => setProg((p) => p && conRepaso(p, r))} /> : null}
-        {prog?.insignia ? (
-          <div className="solo-movil">
-            <InsigniaCard insignia={prog.insignia} compact />
-          </div>
-        ) : null}
         <nav className="atajos solo-movil" aria-label="Programa">
           {ATAJOS.map((a) => (
             <Link key={a.to} to={a.to} className={`atajo atajo--${a.tono}`}>
@@ -213,7 +208,7 @@ function RouteBody({ data, name, prog, setProg }: { data: MyRouteResponse; name:
         <Link to="/app/practicar" className="sg-card aside-link">
           <span className="stack-tight">
             <Badge tone="now">Práctica</Badge>
-            <b>Caso con ciudadana simulada</b>
+            <b>Caso con una ciudadana</b>
             <span className="sg-t-s sg-muted">{practice ? 'Se abre después de la clase.' : 'Elige cómo practicar.'}</span>
           </span>
           <ChevronRight size={20} aria-hidden="true" />
@@ -266,10 +261,16 @@ function PasosUnidad({ unidad, nextId }: { unidad: Unidad; nextId?: string }) {
  * con «Empieza aquí», cerrada = candado. Los niveles que aún no se abren van plegados en una sola franja.
  */
 function Camino({ items, nivelActual, currentIdx, nextHref }: { items: Item[]; nivelActual: number; currentIdx: number; nextHref: string }) {
+  const [todo, setTodo] = useState(false);
   if (items.length === 0) return <p className="sg-t-s sg-muted">Aún sin unidades en tu ruta.</p>;
   // Lo logrado arriba, luego la unidad en curso y al final lo cerrado: el camino se lee de arriba abajo.
   const orden = ({ u, ui }: Item) => (u.estado === 'hecha' ? 0 : ui === currentIdx || u.estado === 'ahora' ? 1 : 2);
   const delNivel = items.filter(({ u }) => (u.unidad.nivel ?? 1) <= nivelActual).sort((x, y) => orden(x) - orden(y) || x.ui - y.ui);
+  // Menos scroll: se ven 3 unidades (la última lograda, la de ahora y la siguiente); el resto, con «Ver todo».
+  const iAhora = Math.max(0, delNivel.findIndex(({ u, ui }) => u.estado !== 'hecha' && (ui === currentIdx || u.estado === 'ahora')));
+  const desde = Math.max(0, Math.min(iAhora - 1, delNivel.length - 3));
+  const visibles = todo ? delNivel : delNivel.slice(desde, desde + 3);
+  const ocultas = delNivel.length - visibles.length;
   const arriba = items.filter(({ u }) => (u.unidad.nivel ?? 1) > nivelActual);
   const niveles = [...new Set(arriba.map(({ u }) => u.unidad.nivel ?? 1))].sort();
   return (
@@ -278,7 +279,7 @@ function Camino({ items, nivelActual, currentIdx, nextHref }: { items: Item[]; n
         <Star size={14} aria-hidden="true" /> {SKILL_LEVEL_LABEL[Math.min(3, Math.max(1, nivelActual)) as 1 | 2 | 3]}
       </p>
       <ol className="camino__lista">
-        {delNivel.map(({ u, ui }, i) => {
+        {visibles.map(({ u, ui }, i) => {
           const enCurso = ui === currentIdx && u.estado !== 'hecha';
           const estado = u.estado === 'hecha' ? 'hecha' : enCurso || u.estado === 'ahora' ? 'ahora' : 'cerrada';
           const nodo = (
@@ -305,6 +306,11 @@ function Camino({ items, nivelActual, currentIdx, nextHref }: { items: Item[]; n
           );
         })}
       </ol>
+      {ocultas > 0 || todo ? (
+        <button type="button" className="link-strong link-btn camino__todo" aria-expanded={todo} onClick={() => setTodo((t) => !t)}>
+          {todo ? 'Ver menos' : `Ver todo (${ocultas} más)`}
+        </button>
+      ) : null}
       {niveles.map((n) => {
         const xs = arriba.filter(({ u }) => (u.unidad.nivel ?? 1) === n);
         const previo = SKILL_LEVEL_LABEL[(n - 1) as 1 | 2] ?? '';

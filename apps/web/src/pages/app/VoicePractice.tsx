@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ChevronLeft, Keyboard, Lightbulb, MessageSquareText, PhoneOff, ShieldCheck } from 'lucide-react';
 import type { Case, ChatMessage } from '@servigov/contracts';
-import { AiTag, Button, Card, SofiaAvatar } from '@servigov/ui';
+import { Button, Card, SofiaAvatar } from '@servigov/ui';
 import { api } from '../../api';
 import { CallScreen, CallTop, CallTranscript, CallWho, CitizenFace, PttButton, type CallLineData } from '../../components/Call';
 import { PageHeader, useDocTitle } from '../../components/PageHeader';
@@ -19,8 +19,8 @@ const CRITERIA = [
 ] as const;
 
 export const personaName = (p: string | undefined) => (p ?? 'Ciudadana').split(/[,:]/)[0]!.trim();
-/** «ciudadano simulado» o «ciudadana simulada» según lo que diga el caso (por defecto femenino, como el tablero). */
-export const personaRole = (p: string | undefined) => (/\bciudadano\b/i.test(p ?? '') ? 'ciudadano simulado' : 'ciudadana simulada');
+/** «ciudadano» o «ciudadana» según lo que diga el caso (por defecto femenino, como el tablero). */
+export const personaRole = (p: string | undefined) => (/\bciudadano\b/i.test(p ?? '') ? 'ciudadano' : 'ciudadana');
 
 // ---------- M17 · Caso de voz ----------
 export function VoiceCaseContext({ caso, onCall, onChat }: { caso: Case; onCall: () => void; onChat: () => void }) {
@@ -46,7 +46,7 @@ export function VoiceCaseContext({ caso, onCall, onChat }: { caso: Case; onCall:
           <div>
             <dt>Quién te habla:</dt>
             <dd>
-              {name}, {role} <AiTag />
+              {name}, {role}
             </dd>
           </div>
           <div>
@@ -77,7 +77,7 @@ export function VoiceCaseContext({ caso, onCall, onChat }: { caso: Case; onCall:
           <ShieldCheck size={22} />
         </span>
         <p className="sg-t-s">
-          {name} es una simulación con IA y su voz es generada con IA. Al otro lado no hay una persona real. Tu mentora valida la evaluación.
+          {name} es un personaje de práctica. Tu mentora valida la evaluación.
         </p>
       </Card>
       <div className="case-actions imm-foot">
@@ -188,7 +188,7 @@ export function VoiceCall({
     <CallScreen label={`Llamada con ${name}`} landmark={false}>
       <CallTop back="/app/practicar" backLabel="Salir de la llamada" right={clock(secs)} />
       <h1 className="sg-sr-only">Práctica en vivo por voz con {name}</h1>
-      <CallWho avatar={<CitizenFace name={name} />} name={name} role={`${personaRole(caso.personaSimulada).replace(/^c/, 'C')} · voz generada con IA`} />
+      <CallWho avatar={<CitizenFace name={name} />} name={name} role="Práctica" />
       <div className="call__emo-wrap">
         <div className="call__emo" role="img" aria-label={`Cómo se siente: ${EMO_LABEL[emo]}`}>
           <div className="call__emo-head">

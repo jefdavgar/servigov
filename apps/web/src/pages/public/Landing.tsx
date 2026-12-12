@@ -1,12 +1,12 @@
 import { Link } from 'react-router';
 import { Award, ChevronRight, GraduationCap, Link2, MessageSquareText, MessagesSquare, Mic, Plus, Route as RouteIcon } from 'lucide-react';
-import { AiTag, SofiaAvatar, Brand, buttonClass, Card, Chip } from '@servigov/ui';
+import { SofiaAvatar, Brand, buttonClass, Card, Chip } from '@servigov/ui';
 import { useDocTitle } from '../../components/PageHeader';
 
 const FEATURES = [
   { icon: <RouteIcon size={26} />, tone: 'b', title: 'Ruta paso a paso', text: 'Unidades por competencia de Cuidadores de la Confianza. Un paso al día, con racha.' },
   { icon: <Mic size={26} />, tone: 'v', title: 'Clase en vivo', text: '3 minutos, uno a uno, con Sofía. Hablas o escribes y ella responde con voz.' },
-  { icon: <MessagesSquare size={26} />, tone: 'b', title: 'Práctica real', text: 'Un caso con una ciudadana simulada y devolución por competencia.' },
+  { icon: <MessagesSquare size={26} />, tone: 'b', title: 'Práctica real', text: 'Un caso con una ciudadana y devolución por competencia.' },
   { icon: <Award size={26} />, tone: 'g', title: 'Certificados', text: 'Se ganan con hitos y se llevan a la hoja de vida con un clic.' },
 ] as const;
 
@@ -14,7 +14,7 @@ const TOUR = [
   { n: '2.1', label: 'Mi ruta', to: '/app' },
   { n: '2.2', label: 'Clase en vivo con Sofía', to: '/app/clase?modo=voz' },
   { n: '2.3', label: 'Practicar', to: '/app/practicar' },
-  { n: '2.4', label: 'Práctica con ciudadana simulada', to: '/app/practica/l-8' },
+  { n: '2.4', label: 'Práctica con una ciudadana', to: '/app/practica/l-8' },
   { n: '2.5', label: 'Devolución', to: '/app/devolucion/a-101' },
   { n: '2.6', label: 'Certificado', to: '/app/certificado' },
   { n: '2.7', label: 'Mi avance', to: '/app/avance' },
@@ -87,9 +87,9 @@ export function LandingPage() {
               </span>
               <span>
                 <span className="landing-hero__who">
-                  Sofía <AiTag />
+                  Sofía
                 </span>
-                «Hola, soy Sofía, tu tutora con IA. ¿Empezamos?»
+                «Hola, soy Sofía, tu tutora. ¿Empezamos?»
               </span>
             </figcaption>
           </figure>
@@ -127,7 +127,7 @@ export function LandingPage() {
                 </span>
                 <span>Hola Andrea, tu clase de hoy dura 5 minutos: nombrar la emoción del ciudadano. ¿Arrancamos?</span>
                 <span className="notif__ai">
-                  <AiTag /> Sofía es una tutora con IA
+                  Sofía, tu tutora
                 </span>
               </span>
             </div>
@@ -186,7 +186,7 @@ export function LandingPage() {
             <Card tone="ai" className="row-card">
               <SofiaAvatar size={40} decorative />
               <p className="sg-t-s">
-                Sofía es una tutora con IA y lo dice al empezar. Se siente cercana, uno a uno, pero nunca se hace pasar por una persona.
+                Sofía es tu tutora: cercana, uno a uno, a tu ritmo.
               </p>
             </Card>
             <p className="sg-t-s sg-muted">

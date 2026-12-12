@@ -86,7 +86,7 @@ function DiagnosticInvite({ onStart, busy, error }: { onStart: (m: Mode) => void
               <Video size={20} />
             </span>
             <p className="sg-t-s grow">
-              <b>3 casos de un minuto.</b> Un ciudadano simulado te habla y tú respondes.
+              <b>3 casos de un minuto.</b> Un ciudadano te habla y tú respondes.
             </p>
           </div>
           <div className="row-center">
@@ -106,7 +106,6 @@ function DiagnosticInvite({ onStart, busy, error }: { onStart: (m: Mode) => void
             </p>
           </div>
         </Card>
-        <p className="sg-t-xs sg-muted diag__center">Los ciudadanos son simulaciones con IA y su voz es generada con IA.</p>
       </main>
       <div className="welcome__foot">
         {error ? (
@@ -225,7 +224,7 @@ function DiagnosticLive({
           {tag}
         </h1>
       </div>
-      <CallWho avatar={<CitizenFace />} name="Ciudadano simulado" role="Simulado con IA · voz generada con IA" />
+      <CallWho avatar={<CitizenFace />} name="Ciudadano" role="Práctica" />
       <CallTranscript lines={lines} />
       {sofia ? (
         <div className="call__card">

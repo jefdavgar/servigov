@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ChevronLeft, Mic, SendHorizontal, UserRound } from 'lucide-react';
-import { AiTag, cx } from '@servigov/ui';
+import { cx } from '@servigov/ui';
 import type { PttEstado } from '../voz';
 
 /*
@@ -41,7 +41,7 @@ export function CallWho({ avatar, name, role }: { avatar: ReactNode; name: strin
     <div className="call__who">
       {avatar}
       <b className="call__name">
-        {name} <AiTag />
+        {name}
       </b>
       <span className="call__role">{role}</span>
     </div>
@@ -74,7 +74,7 @@ export function CallTranscript({ lines, label = 'Transcripción en vivo' }: { li
       {lines.map((l) => (
         <div key={l.id} className={cx('call__line', l.who === 'yo' ? 'call__line--me' : 'call__line--ai', l.live && 'call__line--live')}>
           <small>
-            {l.label} {l.who === 'ia' ? <AiTag /> : null}
+            {l.label}
           </small>
           {l.texto}
         </div>

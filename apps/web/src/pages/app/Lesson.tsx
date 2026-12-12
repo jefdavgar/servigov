@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Form
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Captions, Check, ChevronLeft, Hand, Keyboard, Lightbulb, Mic, Pause, PhoneOff, Play, SendHorizontal } from 'lucide-react';
 import type { ChatMessage, Lesson, MyRouteResponse } from '@servigov/contracts';
-import { AiTag, Badge, Bubble, Button, buttonClass, Card, Chip, cx, IconButton, SofiaAvatar } from '@servigov/ui';
+import { Badge, Bubble, Button, buttonClass, Card, Chip, cx, IconButton, SofiaAvatar } from '@servigov/ui';
 import { api } from '../../api';
 import { CallScreen, CallTop, CallWho, PttButton } from '../../components/Call';
 import { CalificaSesion } from '../../components/CalificaSesion';
@@ -248,7 +248,7 @@ function VideoLesson({ ctx }: { ctx: Ctx }) {
           ) : null}
           <h1 className="sg-t-l lesson-title">{lesson.titulo}</h1>
           <p className="sg-t-s sg-muted">
-            Video de {Math.round(dur / 60)} minutos narrado por Sofía <AiTag /> · voz generada con IA
+            Video de {Math.round(dur / 60)} minutos narrado por Sofía
           </p>
           {capitulos.length > 0 ? (
             <section aria-labelledby="chap-title" className="stack-section">
@@ -384,7 +384,7 @@ function ClassChat({ ctx }: { ctx: Ctx }) {
           <SofiaAvatar size={42} decorative />
           <div className="grow">
             <b id="class-who" className="chat__name">
-              Sofía <AiTag />
+              Sofía
             </b>
             <span className="sg-t-s chat__case">Tutora con IA · en línea</span>
           </div>
@@ -394,7 +394,6 @@ function ClassChat({ ctx }: { ctx: Ctx }) {
         </header>
         <div className="chat__scroll" ref={list}>
           <div className="chat__list" role="log" aria-live="polite" aria-label="Clase con Sofía">
-            <p className="chat__sys">Sofía es una tutora con inteligencia artificial. Su voz también es generada con IA.</p>
             {messages.map((m) =>
               m.role === 'servidor' ? (
                 <Bubble key={m.id} from="own">
@@ -500,14 +499,14 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
           <CallTop
             back={`/app/leccion/${ctx.lesson.id}`}
             backLabel="Volver a la clase por chat"
-            badge="Voz generada con IA"
+            badge="Clase en vivo"
             right={
               <>
                 {done ? null : <span className="call__live">En vivo</span>} {mmss(secs)} / {mmss(dur)}
               </>
             }
           />
-          <CallWho avatar={<SofiaAvatar size={96} />} name="Sofía" role={`Tutora con IA · clase en vivo · voz generada con IA`} />
+          <CallWho avatar={<SofiaAvatar size={96} />} name="Sofía" role="Tu tutora · clase en vivo" />
           <div className="class-live__caption" aria-live="polite">
             {cc && caption ? (
               <p>
@@ -642,7 +641,7 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
           {idea ? (
             <Card tone="ai" className="stack-card">
               <b className="row-center">
-                Idea clave <AiTag />
+                Idea clave
               </b>
               <p>{idea}</p>
             </Card>
@@ -714,7 +713,7 @@ function QuizLesson({ ctx }: { ctx: Ctx }) {
           <SofiaAvatar size={42} decorative />
           <div className="grow">
             <b id="quiz-who" className="chat__name">
-              Sofía <AiTag />
+              Sofía
             </b>
             <span className="sg-t-s chat__case">Comprobar lo aprendido</span>
           </div>
@@ -741,7 +740,7 @@ function QuizLesson({ ctx }: { ctx: Ctx }) {
         ) : null}
         <div className="chat__scroll" ref={list}>
           <div className="chat__list" role="log" aria-live="polite" aria-label="Preguntas de Sofía">
-            <p className="chat__sys">Sofía es una tutora con IA. Estas preguntas no afectan tu certificado; te ayudan a repasar.</p>
+            <p className="chat__sys">Estas preguntas no afectan tu certificado; te ayudan a repasar.</p>
             {preguntas.slice(0, i + 1).map((p, k) => {
               const a = log[k];
               return (

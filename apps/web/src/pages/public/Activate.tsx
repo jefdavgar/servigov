@@ -75,7 +75,7 @@ export function ActivatePage() {
               <span className="activate__n">3</span>Conoce a Sofía
             </li>
           </ol>
-          <p className="sg-t-s activate__note">Sofía es una tutora con IA. Tus resultados individuales solo los ves tú y tu líder.</p>
+          <p className="sg-t-s activate__note">Tus resultados individuales solo los ves tú y tu líder.</p>
         </aside>
         <main id="contenido" className="activate__form" tabIndex={-1}>
           <div className="auth-top auth-mobile-only">

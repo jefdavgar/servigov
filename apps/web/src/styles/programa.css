@@ -333,3 +333,12 @@
 .academia-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .sg-shell:not(:has(.apoyo-btn--barra)) .academia-link { margin-left: auto; }
 @media (max-width: 767px) { .academia-link { padding: 0; } .academia-link__txt { display: none; } }
+
+/* Mi ruta minimalista en el teléfono: sin imagen en «Tu siguiente paso» y camino más compacto. */
+.camino__todo { align-self: center; min-height: var(--touch); }
+@media (max-width: 767px) {
+  .route-next__thumb { display: none; }
+  .camino { gap: var(--sp-2); padding: 0 0 var(--sp-2); }
+  .camino .nodo__circ { width: 56px; height: 56px; }
+  .camino .nodo__circ svg { width: 24px; height: 24px; }
+}

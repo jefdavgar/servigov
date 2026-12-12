@@ -44,9 +44,9 @@ export function AuthFrame({ top, taglineIsTitle = false, mobileHero = false, des
             <SofiaAvatar size={156} />
           </span>
           <Tagline as={taglineIsTitle ? 'h1' : 'p'} />
-          <p className="auth-hero__lead auth-hero__lead--mobile">5 minutos al día con Sofía, tu tutora con IA, desde el celular.</p>
+          <p className="auth-hero__lead auth-hero__lead--mobile">5 minutos al día con Sofía, tu tutora, desde el celular.</p>
           <p className="auth-hero__lead auth-hero__lead--desk">
-            Clases de 5 minutos con Sofía, tu tutora con IA, prácticas con ciudadanos simulados y certificados para tu hoja de vida.
+            Clases de 5 minutos con Sofía, tu tutora, prácticas con casos reales de atención y certificados para tu hoja de vida.
           </p>
           <div className="auth-hero__chips">
             <Chip className="chip-glass" icon={<Flame size={16} />}>

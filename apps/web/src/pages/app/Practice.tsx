@@ -35,7 +35,7 @@ export function PracticePage() {
       kind: 'feat',
       title: 'Conversación en vivo',
       badge: 'Nuevo',
-      text: 'Un ciudadano simulado te habla y tú le respondes en voz alta. Al final ves tu evaluación.',
+      text: 'Un ciudadano te habla y tú le respondes en voz alta. Al final ves tu evaluación.',
     },
     {
       to: practice ? `/app/practica/${practice.id}?modo=chat${caso}` : null,

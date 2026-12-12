@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ChevronLeft, FileSearch, Lightbulb, MessageCircleQuestion, Mic, SendHorizontal, ShieldCheck, UserRound } from 'lucide-react';
 import type { Attempt, Case, ChatMessage, Lesson } from '@servigov/contracts';
-import { AiTag, Avatar, Badge, Bubble, Button, Card, Chip, IconButton, Stepper, SofiaAvatar } from '@servigov/ui';
+import { Avatar, Badge, Bubble, Button, Card, Chip, IconButton, Stepper, SofiaAvatar } from '@servigov/ui';
 import { api } from '../../api';
 import { useSesion } from '../../lib/sesion';
 import { LoadState } from '../../components/LoadState';
@@ -10,7 +10,7 @@ import { PageHeader, useDocTitle } from '../../components/PageHeader';
 import { errorText, useLoad } from '../../lib/useLoad';
 import { useImmersive } from '../../lib/useImmersive';
 import { VOZ_MOTIVO_TEXTO } from '../../voz';
-import { personaName, personaRole, VoiceCall, VoiceCaseContext } from './VoicePractice';
+import { personaName, VoiceCall, VoiceCaseContext } from './VoicePractice';
 
 const STEPS = ['Clase', 'Contexto', 'Conversación', 'Devolución'] as const;
 
@@ -186,7 +186,7 @@ function CaseContext({ session, onStart }: { session: Session; onStart: (voice: 
               <SofiaAvatar size={40} decorative />
               <div className="stack-tight">
                 <b className="row-center">
-                  Sofía te recuerda <AiTag />
+                  Sofía te recuerda
                 </b>
                 <p className="sg-t-s">{content.recuerda}</p>
               </div>
@@ -232,7 +232,7 @@ function Conversation({
   setMessages: (fn: (m: ChatMessage[]) => ChatMessage[]) => void;
 }) {
   const { content, caso, attempt } = session;
-  useDocTitle('Práctica con ciudadana simulada');
+  useDocTitle('Práctica con una ciudadana');
   useImmersive();
   const name = personaName(caso.personaSimulada);
   const [draft, setDraft] = useState('');
@@ -295,10 +295,10 @@ function Conversation({
   return (
     <div className="convo-page">
       <PageHeader
-        title="Práctica con ciudadana simulada"
+        title="Práctica con una ciudadana"
         subtitle="Habla o escribe. Sofía no interviene salvo que le pidas una pista."
         srOnlyOnMobile
-        docTitle="Práctica con ciudadana simulada"
+        docTitle="Práctica con una ciudadana"
       />
       <div className="convo-grid">
         <section className="chat" aria-labelledby="chat-who">
@@ -309,7 +309,7 @@ function Conversation({
             <Avatar name={`${name} S`} size={42} decorative className="chat__avatar" />
             <div className="grow">
               <b id="chat-who" className="chat__name">
-                {name} <span className="sg-sr-only">· {personaRole(caso.personaSimulada)}</span> <AiTag />
+                {name}
               </b>
               <span className="sg-t-s chat__case">Caso: {caso.titulo}</span>
             </div>
@@ -329,7 +329,7 @@ function Conversation({
           <div className="chat__scroll" ref={listRef}>
             <div className="chat__list" role="log" aria-live="polite" aria-label="Conversación">
               <p className="chat__sys">
-                Práctica con una ciudadana simulada con IA. Sofía te escucha y tu mentora valida la evaluación al final.
+                Práctica con un personaje. Sofía te escucha y tu mentora valida la evaluación al final.
               </p>
               {messages.map((m, i) => (
                 <MessageView key={m.id} m={m} name={name} toolAfter={i === 1 && content.tramite ? content.tramite : undefined} />
@@ -339,7 +339,7 @@ function Conversation({
                   <SofiaAvatar size={32} decorative />
                   <div>
                     <b className="row-center chat__hint-title">
-                      Pista de Sofía {i + 1} <AiTag />
+                      Pista de Sofía {i + 1}
                     </b>
                     <p>{p}</p>
                   </div>
@@ -400,7 +400,7 @@ function Conversation({
               <SofiaAvatar size={40} decorative />
               <div>
                 <b className="row-center">
-                  Pistas de Sofía <AiTag />
+                  Pistas de Sofía
                 </b>
                 <p className="sg-t-s sofia-side__role">Solo si las pides</p>
               </div>
@@ -434,7 +434,7 @@ function MessageView({ m, name, toolAfter }: { m: ChatMessage; name: string; too
         {m.texto}
       </Bubble>
     ) : m.isAi ? (
-      <Bubble from="ai" author={m.role === 'sofia' ? 'Sofía' : `${name} · ciudadana simulada`} meta={m.t}>
+      <Bubble from="ai" author={m.role === 'sofia' ? 'Sofía' : name} meta={m.t}>
         {m.texto}
       </Bubble>
     ) : (
