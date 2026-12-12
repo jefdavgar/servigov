@@ -8,6 +8,8 @@ import {
   type AdminCaseDraft,
   type ApiClient,
   type EntityProgramRow,
+  type MetricasBloque,
+  type MetricasRetoResponse,
   type PersonRef,
   type ProgramDashboardResponse,
   type Report,
@@ -37,6 +39,7 @@ export const BOGOTA_GUIA_TRAMITES = 'https://bogota.gov.co/servicios/guia-de-tra
 type Gestion = Pick<
   ApiClient,
   | 'programDashboard'
+  | 'programMetrics'
   | 'contentReports'
   | 'updateReport'
   | 'reportToCase'
@@ -458,6 +461,22 @@ export function programaGestion({ db, me, person }: GestionCtx): Partial<Gestion
       return res;
     },
 
+    programMetrics: async (query = {}) => {
+      const u = who(['admin', 'enlace'], 'u-carlos');
+      const rows = u.rol === 'enlace' ? ROWS.filter((r) => r.entityId === u.entityId) : ROWS;
+      const crudas = rows.map((r) => ({ r, c: conteosDeMetricas(r, ROWS.indexOf(r)) }));
+      const total = crudas.reduce((t, { c }) => sumarConteos(t, c), conteosVacios());
+      const res: MetricasRetoResponse = {
+        fuente: 'memoria',
+        anio: Number(query.anio ?? new Date().getFullYear()),
+        corte: new Date().toISOString(),
+        totales: { ...bloqueDeConteos(total, rows.reduce((n, r) => n + r.servidores, 0)), entidades: rows.length },
+        entidades: crudas.map(({ r, c }) => ({ entityId: r.entityId, nombre: r.nombre, ...bloqueDeConteos(c, r.servidores) })),
+        datosDeEjemplo: true,
+      };
+      return res;
+    },
+
     contentReports: async (query = {}) => {
       who(['contenido', 'admin'], 'u-diana');
       const reportes = [...st().reportes.values()]
@@ -576,3 +595,52 @@ export function programaGestion({ db, me, person }: GestionCtx): Partial<Gestion
     },
   };
 }
+
+// ---------- métricas del reto de ejemplo (derivadas de cada entidad, deterministas) ----------
+interface Conteos {
+  conAcceso: number; activos7d: number; activos30d: number; previos: number; volvieron: number; racha: number;
+  lecciones: number; practicas: number; plN: number; plHoras: number; pl7d: number;
+  nCal: number; sumaCal: number; cal4: number; vigentes: number; porVencer: number; vencidos: number;
+}
+const CAMPOS_CONTEOS = ['conAcceso', 'activos7d', 'activos30d', 'previos', 'volvieron', 'racha', 'lecciones', 'practicas', 'plN', 'plHoras', 'pl7d', 'nCal', 'sumaCal', 'cal4', 'vigentes', 'porVencer', 'vencidos'] as const satisfies readonly (keyof Conteos)[];
+const conteosVacios = (): Conteos => Object.fromEntries(CAMPOS_CONTEOS.map((k) => [k, 0])) as unknown as Conteos;
+const sumarConteos = (a: Conteos, b: Conteos): Conteos => Object.fromEntries(CAMPOS_CONTEOS.map((k) => [k, a[k] + b[k]])) as unknown as Conteos;
+
+const conteosDeMetricas = (r: EntityProgramRow, i: number): Conteos => {
+  const g = rng(5000 + i);
+  const conAcceso = Math.round((r.servidores * (r.accesoPct ?? 0)) / 100);
+  const activos30d = Math.round((conAcceso * (r.usoPct ?? 0)) / 100);
+  const activos7d = Math.round(activos30d * (0.5 + g() * 0.2));
+  const previos = Math.round(activos30d * (0.45 + g() * 0.2));
+  const volvieron = Math.min(previos, Math.round(previos * (((r.recurrenciaPct ?? 0) / 100) * 0.8 + g() * 0.1)));
+  const racha = Math.round(volvieron * (0.4 + g() * 0.2));
+  const sesiones = Math.round((r.sesionesPorSemana ?? 0) * activos30d * 4.3);
+  const nCal = Math.round(sesiones * 0.3);
+  const prom = r.satisfaccion ?? 4;
+  const cal4 = Math.min(nCal, Math.round(nCal * Math.min(0.95, Math.max(0.2, (prom - 2.4) / 2.6))));
+  const plN = Math.round(conAcceso * (0.7 + g() * 0.2));
+  const vigentes = r.graduadosVigentes;
+  const porVencer = Math.round(vigentes * (0.08 + g() * 0.18));
+  return {
+    conAcceso, activos7d, activos30d, previos, volvieron, racha,
+    lecciones: Math.round(sesiones * 0.55), practicas: Math.round(sesiones * 0.2),
+    plN, plHoras: plN * (6 + g() * 40), pl7d: Math.round(plN * (0.75 + g() * 0.2)),
+    nCal, sumaCal: Math.round(nCal * prom), cal4, vigentes, porVencer,
+    vencidos: Math.round(r.servidores * (0.01 + g() * 0.04)),
+  };
+};
+
+const bloqueDeConteos = (c: Conteos, servidores: number): MetricasBloque => {
+  const pct = (n: number, d: number) => (d > 0 ? Math.round(Math.min(100, (100 * n) / d) * 10) / 10 : null);
+  return {
+    servidores,
+    acceso: { conAcceso: c.conAcceso, activaronPct: pct(c.conAcceso, servidores), primeraLeccionHoras: c.plN > 0 ? round1(c.plHoras / c.plN) : null, empezaron7dPct: pct(c.pl7d, c.conAcceso) },
+    uso: {
+      activos7d: c.activos7d, activos30d: c.activos30d, activos7dPct: pct(c.activos7d, c.conAcceso), activos30dPct: pct(c.activos30d, c.conAcceso),
+      leccionesPorSemana: c.conAcceso > 0 ? round1(c.lecciones / 4.3) : null, practicasPorSemana: c.conAcceso > 0 ? round1(c.practicas / 4.3) : null,
+    },
+    recurrencia: { volvioPct: pct(c.volvieron, c.previos), rachaPct: pct(c.racha, c.conAcceso) },
+    satisfaccion: { promedio: c.nCal > 0 ? round1(c.sumaCal / c.nCal) : null, satisfechosPct: pct(c.cal4, c.nCal), calificaciones: c.nCal },
+    recertificacion: { vigentes: c.vigentes, porVencer: c.porVencer, vencidos: c.vencidos },
+  };
+};

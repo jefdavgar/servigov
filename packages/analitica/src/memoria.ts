@@ -1,4 +1,5 @@
 import { CRITERIA, SKILLS } from '@servigov/contracts';
+import { agregarMetricas, parametrosMetricas, terminarMetricas, type AgregadoMetricas, type ParametrosMetricas } from './metricas-reto';
 import {
   agregadoVacio,
   lunesBogota,
@@ -224,6 +225,16 @@ export class AnaliticaMemoria implements Analitica {
   async tableroPrograma(opciones: OpcionesTableroPrograma) {
     const { ventanas, parametros } = parametrosPrograma(opciones);
     return terminarPrograma(this.agregadosPrograma(parametros), { opciones, ventanas, fuente: this.modo });
+  }
+
+  /** Mismos agregados que `sql/consultas/metricas_reto.sql`. */
+  agregadosMetricas(p: ParametrosMetricas): AgregadoMetricas[] {
+    return agregarMetricas(this.filas.values(), p);
+  }
+
+  async metricasReto(opciones: OpcionesTableroPrograma) {
+    const { ventanas, parametros } = parametrosMetricas(opciones);
+    return terminarMetricas(this.agregadosMetricas(parametros), { opciones, ventanas, fuente: this.modo });
   }
 
   async filasDeEntidad(entityId: string): Promise<FilaEvento[]> {

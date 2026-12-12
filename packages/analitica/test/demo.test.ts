@@ -45,7 +45,8 @@ describe('generarDemo', () => {
       for (const id of ids(e)) expect(id.startsWith(DEMO_PREFIJO)).toBe(true);
       const t = Date.parse(e.creadoEn);
       expect(t).toBeLessThanOrEqual(ahora.getTime());
-      expect(t).toBeGreaterThan(desde);
+      // Los certificados ya vencidos (recertificación) pueden tener hasta ~20 meses (y su acceso y primera lección, un poco más).
+      expect(t).toBeGreaterThan(['certificado_emitido', 'acceso_activado', 'sesion_iniciada'].includes(e.tipo) ? desde - 240 * 24 * 3600 * 1000 : desde);
     }
     expect(new Set(demo.eventos.map((e) => e.id)).size).toBe(demo.eventos.length);
     const tipos = new Set(demo.eventos.map((e) => e.tipo));
@@ -71,6 +72,32 @@ describe('generarDemo', () => {
     expect(t.apoyoEnVivo.usos).toBeGreaterThan(100);
     expect(t.reportes.conRiesgo).toBeGreaterThan(0);
     expect(t.habilidades.every((h) => h.porNivel[1] > 0 && h.porNivel[2] > 0)).toBe(true);
+  });
+
+  it('métricas del reto con datos de ejemplo: todo tiene valor y es coherente', async () => {
+    const a = new AnaliticaMemoria();
+    await a.registrarLote(demo.eventos);
+    const o = { anio: 2026, ahora, entidades: demo.entidades, puntos: demo.puntos, datosDeEjemplo: true };
+    const m = await a.metricasReto(o);
+    const t = m.totales;
+    expect(m.datosDeEjemplo).toBe(true);
+    expect(t.acceso.activaronPct).toBeGreaterThan(50);
+    expect(t.acceso.primeraLeccionHoras).toBeGreaterThan(0);
+    expect(t.acceso.primeraLeccionHoras).toBeLessThan(24 * 30);
+    expect(t.acceso.empezaron7dPct).toBeGreaterThan(40);
+    expect(t.uso.activos30dPct).toBeGreaterThan(t.uso.activos7dPct!);
+    expect(t.uso.leccionesPorSemana).toBeGreaterThan(0);
+    expect(t.uso.practicasPorSemana).toBeGreaterThan(0);
+    expect(t.recurrencia.volvioPct).toBeGreaterThan(10);
+    expect(t.recurrencia.rachaPct).toBeGreaterThan(0);
+    expect(t.recurrencia.rachaPct!).toBeLessThan(t.recurrencia.volvioPct!);
+    expect(t.satisfaccion.promedio).toBeGreaterThan(3.4);
+    expect(t.satisfaccion.satisfechosPct).toBeGreaterThan(40);
+    expect(t.recertificacion.porVencer).toBeGreaterThan(0);
+    expect(t.recertificacion.vencidos).toBeGreaterThan(0);
+    expect(t.recertificacion.porVencer).toBeLessThanOrEqual(t.recertificacion.vigentes);
+    // Los vigentes del tablero del programa son los mismos de la recertificación.
+    expect(t.recertificacion.vigentes).toBe((await a.tableroPrograma(o)).totales.graduadosVigentes);
   });
 
   it('usa los nombres que se le den (o los de content/programa/entidades.json)', () => {

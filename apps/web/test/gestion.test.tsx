@@ -217,3 +217,28 @@ describe('vigencia del certificado', () => {
     expect(await screen.findByText(/^Vigente hasta /)).toBeTruthy();
   });
 });
+
+describe('métricas del reto en el tablero', () => {
+  it('el equipo del programa ve acceso, uso, recurrencia, satisfacción y recertificación con la lista de entidades', async () => {
+    await loginAs(CARLOS);
+    renderAt('/admin');
+    const seccion = await screen.findByRole('region', { name: 'Métricas del reto' });
+    for (const k of ['Acceso', 'Uso semanal', 'Recurrencia', 'Satisfechos (4 o 5)']) expect(await within(seccion).findByText(k)).toBeTruthy();
+    const recert = await within(seccion).findByRole('region', { name: /Recertificación anual/ });
+    expect(within(recert).getAllByText(/por vencer/).length).toBeGreaterThan(0);
+    expect(within(recert).getByRole('list', { name: /por vencer o vencidos/ }).querySelectorAll('li').length).toBeGreaterThan(0);
+  });
+
+  it('el enlace ve solo los totales de su entidad (sin la lista de entidades)', async () => {
+    await loginAs(SERGIO);
+    renderAt('/admin');
+    const seccion = await screen.findByRole('region', { name: 'Métricas del reto' });
+    expect(await within(seccion).findByRole('region', { name: /Recertificación anual/ })).toBeTruthy();
+    expect(within(seccion).queryByRole('list', { name: /por vencer o vencidos/ })).toBeNull();
+  });
+
+  it('la API simulada no entrega las métricas a una mentora', async () => {
+    await loginAs('marta.pena@tramites.example');
+    await expect(api.programMetrics!()).rejects.toMatchObject({ status: 403 });
+  });
+});

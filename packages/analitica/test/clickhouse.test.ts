@@ -41,6 +41,17 @@ const doble = (memoria: AnaliticaMemoria) => {
             desde12m: ms(query_params.desde12m),
             inicio: ms(query_params.inicio),
           })
+        : query === CONSULTAS.metricas ? memoria.agregadosMetricas({
+            entidades: query_params.entidades as string[],
+            corte: ms(query_params.corte),
+            desde7: ms(query_params.desde7),
+            desde14: ms(query_params.desde14),
+            desde21: ms(query_params.desde21),
+            desde30: ms(query_params.desde30),
+            desde12m: ms(query_params.desde12m),
+            venceHasta: ms(query_params.vence_hasta),
+            inicio: ms(query_params.inicio),
+          })
         : (await memoria.filasDeEntidad(String(query_params.entidad))).map((x) => ({ ...x, creado_en: x.creado_en.replace('T', ' ').replace('Z', '') }));
       return { json: async <T,>() => comoTexto(rows) as T[] };
     },
@@ -155,6 +166,40 @@ describe('AnaliticaClickHouse con cliente simulado', () => {
       desde12m: '2025-12-12 15:00:00.000',
       inicio: '2026-01-01 05:00:00.000',
     });
+  });
+
+  it('métricas del reto: parámetros tipados y mismo resultado que memoria', async () => {
+    const { ch, memoria, consultas } = await preparar();
+    const casos = [
+      { anio: 2026, ahora: AHORA, entidades: ENTIDADES_PROGRAMA, puntos: 20 },
+      { anio: 2025, ahora: AHORA, entidades: ENTIDADES_PROGRAMA, puntos: 20 },
+      { anio: 2026, ahora: AHORA, entidades: [ENTIDADES_PROGRAMA[1]!], puntos: 3, datosDeEjemplo: true },
+    ];
+    for (const o of casos) {
+      const [c, m] = [await ch.metricasReto(o), await memoria.metricasReto(o)];
+      expect({ ...c, fuente: 'memoria' }).toEqual(m);
+      expect(c.fuente).toBe('clickhouse');
+    }
+    expect(consultas[0]!.query).toBe(CONSULTAS.metricas);
+    expect(consultas[0]!.query_params).toEqual({
+      entidades: ['ent-a', 'ent-b', 'ent-c', 'ent-d'],
+      corte: '2026-12-12 15:00:00.000',
+      desde7: '2026-12-05 15:00:00.000',
+      desde14: '2026-11-28 15:00:00.000',
+      desde21: '2026-11-21 15:00:00.000',
+      desde30: '2026-11-12 15:00:00.000',
+      desde12m: '2025-12-12 15:00:00.000',
+      vence_hasta: '2026-02-10 15:00:00.000',
+      inicio: '2026-01-01 05:00:00.000',
+    });
+  });
+
+  it('la consulta de métricas: FINAL, parámetros tipados y límites exclusivos', () => {
+    expect(CONSULTAS.metricas).toContain('FROM servigov.eventos FINAL');
+    expect(CONSULTAS.metricas).toContain('has({entidades:Array(String)}, entity_id)');
+    expect(CONSULTAS.metricas).toContain("creado_en <= {corte:DateTime64(3, 'UTC')}");
+    expect(CONSULTAS.metricas).toContain("creado_en > {desde7:DateTime64(3, 'UTC')}");
+    expect(CONSULTAS.metricas).toContain("p_ult > {desde12m:DateTime64(3, 'UTC')}");
   });
 
   it('tablero sin entidades no consulta ClickHouse', async () => {

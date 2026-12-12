@@ -953,6 +953,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     puntos: pendiente('puntos'),
     ...programaServidorMock({ db, me }),
     programDashboard: pendiente('programDashboard'),
+    programMetrics: pendiente('programMetrics'),
     ...programaGestion({ db, me, person }),
   };
 

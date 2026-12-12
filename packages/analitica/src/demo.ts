@@ -68,10 +68,10 @@ export const leerNombresEntidades = (ruta = fileURLToPath(new URL('../../../cont
 };
 
 type Perfil = 'meta' | 'camino' | 'rezagada';
-const PERFILES: Record<Perfil, { acceso: [number, number]; uso: [number, number]; recurrencia: [number, number]; historial: number; satisfaccion: readonly (readonly [number, number])[]; nivel2: number }> = {
-  meta: { acceso: [0.85, 0.97], uso: [0.6, 0.85], recurrencia: [0.55, 0.8], historial: 30, satisfaccion: [[5, 50], [4, 35], [3, 10], [2, 4], [1, 1]], nivel2: 0.55 },
-  camino: { acceso: [0.62, 0.88], uso: [0.4, 0.68], recurrencia: [0.35, 0.6], historial: 20, satisfaccion: [[5, 38], [4, 37], [3, 16], [2, 6], [1, 3]], nivel2: 0.38 },
-  rezagada: { acceso: [0.3, 0.6], uso: [0.15, 0.4], recurrencia: [0.15, 0.35], historial: 10, satisfaccion: [[5, 25], [4, 35], [3, 22], [2, 12], [1, 6]], nivel2: 0.2 },
+const PERFILES: Record<Perfil, { acceso: [number, number]; uso: [number, number]; recurrencia: [number, number]; historial: number; satisfaccion: readonly (readonly [number, number])[]; nivel2: number; inicia: number }> = {
+  meta: { acceso: [0.85, 0.97], uso: [0.6, 0.85], recurrencia: [0.55, 0.8], historial: 30, satisfaccion: [[5, 50], [4, 35], [3, 10], [2, 4], [1, 1]], nivel2: 0.55, inicia: 0.95 },
+  camino: { acceso: [0.62, 0.88], uso: [0.4, 0.68], recurrencia: [0.35, 0.6], historial: 20, satisfaccion: [[5, 38], [4, 37], [3, 16], [2, 6], [1, 3]], nivel2: 0.38, inicia: 0.85 },
+  rezagada: { acceso: [0.3, 0.6], uso: [0.15, 0.4], recurrencia: [0.15, 0.35], historial: 10, satisfaccion: [[5, 25], [4, 35], [3, 22], [2, 12], [1, 6]], nivel2: 0.2, inicia: 0.7 },
 };
 
 /** Entidades y tamaños: solo dependen de la semilla (no de la fecha). */
@@ -104,6 +104,10 @@ const enHorario = (r: Rng, ahora: number, diasAtras: number): number => {
 export const generarDemo = ({ semilla = DEMO_SEMILLA, ahora = new Date(), nombres = leerNombresEntidades() }: { semilla?: number; ahora?: Date; nombres?: readonly string[] | null } = {}): DemoPrograma => {
   const { entidades, perfiles } = generarEntidades(semilla, nombres);
   const r = mulberry32(semilla ^ 0x9e3779b9);
+  // Segundo generador solo para las métricas del reto (primera lección, semanas seguidas, recertificación):
+  // así no se mueve ningún número que ya generaba la demo.
+  const r2 = mulberry32(semilla ^ 0x51ed270b);
+  let primeras = 0;
   const fin = ahora.getTime();
   const crudos: Omit<AnalyticsEvent, 'id'>[] = [];
   const ev = (tipo: AnalyticsEvent['tipo'], userId: string, entityId: string, t: number, payload: Record<string, unknown> = {}) =>
@@ -120,6 +124,17 @@ export const generarDemo = ({ semilla = DEMO_SEMILLA, ahora = new Date(), nombre
     const activos = new Set(conAcceso.slice(0, Math.round(conAcceso.length * entre(r, ...p.uso))));
     const recurrentes = new Set([...activos].slice(0, Math.round(activos.size * entre(r, ...p.recurrencia))));
     const accesoEn = new Map<string, number>();
+    /** Primera lección o clase poco después de activar la cuenta (casi todos el mismo día, algunos tarde). */
+    const primeraLeccion = (u: string, t0: number) => {
+      if (r2() >= p.inicia) return;
+      const horas = pesado(r2, [[entre(r2, 0.5, 6), 50], [entre(r2, 6, 30), 30], [entre(r2, 30, 150), 14], [entre(r2, 170, 600), 6]] as const);
+      ev('sesion_iniciada', u, e, t0 + horas * 3_600_000, { sesionId: `${DEMO_PREFIJO}pl-${++primeras}`, tipo: r2() < 0.7 ? 'leccion' : 'clase', dispositivo: r2() < 0.65 ? 'movil' : 'pc' });
+    };
+    /** Sesión extra de una semana concreta (días atrás) para que haya quien vuelva y quien lleve racha. */
+    const sesionExtra = (u: string, dias: number) => {
+      const sesionId = `${DEMO_PREFIJO}se-${++primeras}`;
+      ev('sesion_iniciada', u, e, enHorario(r2, fin, dias), { sesionId, tipo: elegir(r2, TIPOS_SESION), dispositivo: r2() < 0.65 ? 'movil' : 'pc' });
+    };
 
     const sesion = (u: string, t: number) => {
       const sesionId = `${DEMO_PREFIJO}ses-${++sesiones}`;
@@ -133,6 +148,7 @@ export const generarDemo = ({ semilla = DEMO_SEMILLA, ahora = new Date(), nombre
       const t0 = enHorario(r, fin, diasAcceso);
       accesoEn.set(u, t0);
       ev('acceso_activado', u, e, t0);
+      primeraLeccion(u, t0);
       // Historial antes de los últimos 30 días
       const diasHist = Math.max(0, diasAcceso - 31);
       if (diasHist > 0) for (let k = entero(r, 0, p.historial); k > 0; k--) sesion(u, enHorario(r, fin, entero(r, 31, 31 + diasHist)));
@@ -141,6 +157,8 @@ export const generarDemo = ({ semilla = DEMO_SEMILLA, ahora = new Date(), nombre
         sesion(u, enHorario(r, fin, entero(r, 1, 6)));
         sesion(u, enHorario(r, fin, entero(r, 15, 27)));
         for (let k = entero(r, 0, 5); k > 0; k--) sesion(u, enHorario(r, fin, entero(r, 1, 28)));
+        if (r2() < 0.6) sesionExtra(u, entero(r2, 8, 13));
+        if (r2() < 0.45) sesionExtra(u, entero(r2, 15, 20));
       } else if (activos.has(u)) {
         const dia = entero(r, 1, 28);
         for (let k = entero(r, 1, 3); k > 0; k--) sesion(u, enHorario(r, fin, dia));
@@ -172,8 +190,26 @@ export const generarDemo = ({ semilla = DEMO_SEMILLA, ahora = new Date(), nombre
       : Math.floor(meta * entre(r, 0, 0.35));
     for (const u of conAcceso.slice(0, Math.max(0, Math.min(graduados, conAcceso.length)))) {
       const desde = Math.max(accesoEn.get(u)! + 7 * DIA, fin - 330 * DIA);
-      ev('certificado_emitido', u, e, entre(r, desde, fin - DIA), {
+      // Algunos se certificaron hace 10-11 meses: les quedan menos de 60 días de vigencia.
+      const tCert = entre(r, desde, fin - DIA);
+      const casiVencido = fin - entre(r2, 306, 330) * DIA;
+      ev('certificado_emitido', u, e, r2() < 0.3 && casiVencido >= desde ? casiVencido : tCert, {
         certificateId: `${DEMO_PREFIJO}cert-${dos(i + 1)}-${u.slice(-3)}`,
+        routeId: `${DEMO_PREFIJO}ruta-${dos(i + 1)}`,
+        validadoPor: `${DEMO_PREFIJO}mentora-${dos(i + 1)}`,
+      });
+    }
+
+    // Recertificación: algunos se certificaron hace más de 12 meses y ya no están vigentes.
+    const viejos = Math.round(conAcceso.length * entre(r2, 0.02, 0.07));
+    for (const [k, u] of conAcceso.entries()) {
+      if (k < graduados || k < conAcceso.length - viejos) continue;
+      const tCert = fin - entre(r2, 370, 520) * DIA;
+      const t0 = tCert - entre(r2, 10, 30) * DIA;
+      ev('acceso_activado', u, e, t0);
+      primeraLeccion(u, t0);
+      ev('certificado_emitido', u, e, tCert, {
+        certificateId: `${DEMO_PREFIJO}cert-${dos(i + 1)}-${u.slice(-3)}-v`,
         routeId: `${DEMO_PREFIJO}ruta-${dos(i + 1)}`,
         validadoPor: `${DEMO_PREFIJO}mentora-${dos(i + 1)}`,
       });

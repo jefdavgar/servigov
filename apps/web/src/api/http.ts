@@ -100,5 +100,6 @@ export function createHttpClient(baseUrl = '', fetchImpl: typeof fetch = (...a) 
     attendActivity: (id) => call('attendActivity', { params: { id } }),
     puntos: () => call('puntos'),
     programDashboard: (query) => call('programDashboard', { query }),
+    programMetrics: (query) => call('programMetrics', { query }),
   };
 }
