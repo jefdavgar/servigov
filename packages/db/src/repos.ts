@@ -16,6 +16,7 @@ import type {
   Unit,
   User,
 } from '@servigov/contracts';
+import { createActivityRepos } from './actividades';
 import type { Db, Executor } from './client';
 import * as s from './schema';
 
@@ -152,6 +153,7 @@ export function createRepos(db: Db) {
   const one = <T>(rows: T[]): T | null => rows[0] ?? null;
 
   return {
+    ...createActivityRepos(db),
     db,
     transaction: <T>(fn: (tx: Executor) => Promise<T>) => db.transaction((tx) => fn(tx)),
 

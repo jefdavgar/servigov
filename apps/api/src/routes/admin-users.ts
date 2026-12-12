@@ -12,17 +12,22 @@ import type { AppDeps } from '../deps';
 import type { Env } from '../env';
 import { HttpError, parseInput } from '../http';
 import { currentUser, requireRole } from '../plugins/session';
+import { entityFromQuery } from '../services/entity-scope';
 import { emitEvent } from '../services/eventos';
 import { invitationMail } from '../services/mailer';
 import { loadMyRoute } from './me';
 
-/** Alta e invitación de servidores: solo admin, siempre dentro de su propia entidad. */
+/**
+ * Alta e invitación: admin (equipo del programa) y enlace (su entidad; solo invita servidores).
+ * Las altas y reenvíos van siempre a la entidad de la sesión; el listado admite `?entityId=` solo para admin.
+ */
 export async function adminUserRoutes(app: FastifyInstance, deps: AppDeps, env: Env) {
   const { repos } = deps;
 
-  app.post(endpoints.adminCreateUser.path, { preHandler: requireRole('admin') }, async (req, reply): Promise<AdminCreateUserResponse> => {
+  app.post(endpoints.adminCreateUser.path, { preHandler: requireRole('admin', 'enlace') }, async (req, reply): Promise<AdminCreateUserResponse> => {
     const admin = currentUser(req);
     const body = parseInput(AdminCreateUserRequest, req.body);
+    if (admin.rol === 'enlace' && body.rol !== 'servidor') throw new HttpError(403, 'rol_no_permitido', 'El enlace solo invita servidores de su entidad');
     if (await repos.findUserByEmail(body.email)) throw new HttpError(409, 'correo_existente', 'Ya existe una persona con ese correo');
     if (body.mentorId) {
       const mentor = await repos.getUser(body.mentorId);
@@ -45,11 +50,12 @@ export async function adminUserRoutes(app: FastifyInstance, deps: AppDeps, env: 
     return { usuario, invitacionEnviada };
   });
 
-  app.get(endpoints.adminListUsers.path, { preHandler: requireRole('admin') }, async (req): Promise<AdminListUsersResponse> => {
+  app.get(endpoints.adminListUsers.path, { preHandler: requireRole('admin', 'enlace') }, async (req): Promise<AdminListUsersResponse> => {
     const admin = currentUser(req);
     const query = parseInput(AdminListUsersQuery, req.query);
-    const rows = await repos.listUsers(admin.entityId, query);
-    const all = query.rol || query.q ? await repos.listUsers(admin.entityId) : rows;
+    const entityId = await entityFromQuery(deps, admin, req.query);
+    const rows = await repos.listUsers(entityId, query);
+    const all = query.rol || query.q ? await repos.listUsers(entityId) : rows;
     const names = new Map(all.map((u) => [u.id, u.nombre]));
     const usuarios = await Promise.all(
       rows.map(async ({ ultimoIngresoEn, invitadoEn, ...u }) => {
@@ -68,7 +74,7 @@ export async function adminUserRoutes(app: FastifyInstance, deps: AppDeps, env: 
   });
 
   // Reenviar la invitación a quien aún no ha entrado (renueva el plazo de 7 días).
-  app.post(endpoints.adminResendInvitation.path, { preHandler: requireRole('admin') }, async (req): Promise<AdminResendInvitationResponse> => {
+  app.post(endpoints.adminResendInvitation.path, { preHandler: requireRole('admin', 'enlace') }, async (req): Promise<AdminResendInvitationResponse> => {
     const admin = currentUser(req);
     const { id } = req.params as { id: string };
     const usuario = await repos.getUser(id).catch(() => null);

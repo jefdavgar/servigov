@@ -17,6 +17,7 @@ import { caseDraftView } from '../domain/cases';
 import type { AppDeps } from '../deps';
 import { HttpError, parseInput } from '../http';
 import { currentUser, requireRole } from '../plugins/session';
+import { entityFromQuery } from '../services/entity-scope';
 import { emitEvent } from '../services/eventos';
 
 /**
@@ -59,7 +60,8 @@ export async function adminCaseRoutes(app: FastifyInstance, deps: AppDeps) {
 
   app.get(endpoints.adminCases.path, { preHandler: requireRole('contenido', 'admin') }, async (req): Promise<AdminCasesResponse> => {
     const { estado } = parseInput(AdminCasesQuery, req.query);
-    return { casos: await Promise.all((await repos.listSourcedCases(estado)).map(view)), unidades: await entityUnits(currentUser(req).entityId) };
+    const entityId = await entityFromQuery(deps, currentUser(req), req.query);
+    return { casos: await Promise.all((await repos.listSourcedCases(estado)).map(view)), unidades: await entityUnits(entityId) };
   });
 
   app.post(endpoints.adminCaseFromTramite.path, { preHandler: requireRole('contenido', 'admin') }, async (req, reply): Promise<AdminCaseDraftResponse> => {
