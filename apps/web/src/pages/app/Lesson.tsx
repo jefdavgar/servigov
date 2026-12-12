@@ -596,7 +596,7 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
 
 // ---------- M14 · Comprobar lo aprendido ----------
 function QuizLesson({ ctx }: { ctx: Ctx }) {
-  useDocTitle(`Comprobar lo aprendido · ${ctx.lesson.titulo}`);
+  useDocTitle('Comprobar lo aprendido');
   useImmersive();
   const preguntas = c<Question[]>(ctx.lesson, 'preguntas') ?? [];
   const [i, setI] = useState(0);
@@ -631,7 +631,7 @@ function QuizLesson({ ctx }: { ctx: Ctx }) {
 
   return (
     <div className="convo-page">
-      <PageHeader title="Comprobar lo aprendido" subtitle={ctx.lesson.titulo} srOnlyOnMobile docTitle={`Comprobar lo aprendido · ${ctx.lesson.titulo}`} />
+      <PageHeader title="Comprobar lo aprendido" subtitle={ctx.lesson.titulo} srOnlyOnMobile docTitle="Comprobar lo aprendido" />
       <section className="chat chat--class" aria-labelledby="quiz-who">
         <header className="chat__head">
           <Link to="/app" className="sg-iconbtn sg-iconbtn--plain chat__back" aria-label="Volver a mi ruta">
