@@ -160,7 +160,7 @@ function CertificateStatus({
             {pend.map((u) => (
               <li key={u.unidad.id}>
                 <b>{u.unidad.titulo}</b>
-                <Badge tone={u.estado === 'bloqueada' ? 'lock' : 'now'}>{u.estado === 'bloqueada' ? 'Bloqueada' : 'Por validar'}</Badge>
+                <Badge tone={u.estado === 'bloqueada' ? 'lock' : 'now'}>{u.estado === 'bloqueada' ? 'Bloqueada' : u.lecciones.every((l) => l.estado === 'hecha') ? 'Por validar' : 'En curso'}</Badge>
               </li>
             ))}
           </ul>

@@ -138,7 +138,12 @@ function ProgressView({ route, intentos, prog: initial }: { route: MyRouteRespon
               {prog.habilidades.map((h) => (
                 <HabilidadHead key={h.habilidad} s={h} />
               ))}
-              <NivelBarra p={prog} />
+              <div className="nivel-box">
+                <b className="nivel-box__t">
+                  <Sparkles size={16} aria-hidden="true" /> Nivel {prog.nivelGeneral.nivel}
+                </b>
+                <NivelBarra p={prog} />
+              </div>
               <p className="sg-t-s sg-muted">XP y racha miden práctica. La nota la valida tu mentora.</p>
             </Card>
           ) : (
@@ -186,8 +191,8 @@ function ProgressView({ route, intentos, prog: initial }: { route: MyRouteRespon
                 <h2 className="sg-t-m">XP reciente</h2>
                 {prog.xpReciente.length ? (
                   <ul className="xp-list">
-                    {prog.xpReciente.slice(0, 6).map((x) => (
-                      <li key={`${x.motivo}-${x.en}`}>
+                    {prog.xpReciente.slice(0, 6).map((x, i) => (
+                      <li key={`${x.motivo}-${x.en}-${i}`}>
                         <span>{XP_MOTIVO[x.motivo]}</span>
                         <span className="sg-t-s sg-muted">{relativeDay(x.en)}</span>
                         <b className="sg-num">+{x.xp}</b>

@@ -1,17 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Award, BookOpenCheck, CalendarDays, CheckCircle2, ChevronRight, Inbox, Lock, MessageSquareWarning, MessagesSquare, Mic, PlayCircle, Video } from 'lucide-react';
+import { BookOpenCheck, CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Compass, HeartHandshake, Inbox, Lock, MessageSquareWarning, MessagesSquare, Mic, Play, PlayCircle, Star, Video } from 'lucide-react';
 import { DOMINIO_UMBRAL, SKILL_LABEL, SKILL_LEVEL_LABEL, SKILLS, type LessonType, type MyProgressResponse, type MyRouteResponse, type Skill } from '@servigov/contracts';
-import { SofiaAvatar, Badge, buttonClass, Card, ListRow, ProgressBar, type ListRowKind } from '@servigov/ui';
+import { SofiaAvatar, Badge, buttonClass, Card, ProgressBar, type ListRowKind } from '@servigov/ui';
 import { api } from '../../api';
 import { LoadState } from '../../components/LoadState';
 import { PageHeader } from '../../components/PageHeader';
-import { cargarProgreso, conRepaso, HabilidadHead, InsigniaCard, ProgresoChips, RachaCard, RepasoHoy } from '../../components/Programa';
+import { cargarProgreso, conRepaso, InsigniaCard, ProgresoChips, RachaCard, RepasoHoy } from '../../components/Programa';
 import { firstName } from '../../lib/format';
 import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
-
-type Lesson = MyRouteResponse['unidades'][number]['lecciones'][number];
 
 export const KIND: Record<LessonType, ListRowKind> = { video: 'video', clase: 'clase', quiz: 'quiz', practica: 'voz' };
 export const KIND_ICON: Record<LessonType, React.ReactNode> = {
@@ -21,18 +19,8 @@ export const KIND_ICON: Record<LessonType, React.ReactNode> = {
   practica: <MessagesSquare size={22} />,
 };
 
-const SUBTITLE: Record<LessonType, string> = {
-  video: 'Video con pausa',
-  clase: 'Clase con Sofía',
-  quiz: 'Preguntas en el chat',
-  practica: 'Práctica con un ciudadano simulado',
-};
-
 /** Destino de cada lección: las prácticas abren el contexto del caso. */
 export const lessonHref = (l: { id: string; tipo: LessonType }) => (l.tipo === 'practica' ? `/app/practica/${l.id}` : `/app/leccion/${l.id}`);
-
-const lessonState = (l: Lesson, isNext: boolean) =>
-  l.estado === 'hecha' ? `${SUBTITLE[l.tipo]} · completada` : l.estado === 'bloqueada' ? 'Se abre al terminar el paso anterior' : isNext ? `${SUBTITLE[l.tipo]} · te toca` : SUBTITLE[l.tipo];
 
 /** M10 / D03 · Mi ruta: un paso principal. */
 export function MyRoutePage() {
@@ -63,12 +51,27 @@ export function MyRoutePage() {
 
 type SetProg = (f: (p: MyProgressResponse | null) => MyProgressResponse | null) => void;
 
-/** Atajos del programa en el teléfono (en computador están en la barra lateral). */
+/** Atajos del programa: tres mosaicos de un toque (en computador también están en la barra lateral). */
 const ATAJOS = [
-  { to: '/app/reportar', label: 'Me pasó esto', icon: <MessageSquareWarning size={18} aria-hidden="true" /> },
-  { to: '/app/reportes', label: 'Mis reportes', icon: <Inbox size={18} aria-hidden="true" /> },
-  { to: '/app/actividades', label: 'Actividades', icon: <CalendarDays size={18} aria-hidden="true" /> },
+  { to: '/app/reportar', label: 'Me pasó esto', tono: 'naranja', icon: <MessageSquareWarning size={22} aria-hidden="true" /> },
+  { to: '/app/reportes', label: 'Mis reportes', tono: 'azul', icon: <Inbox size={22} aria-hidden="true" /> },
+  { to: '/app/actividades', label: 'Actividades', tono: 'verde', icon: <CalendarDays size={22} aria-hidden="true" /> },
 ];
+
+const SKILL_ICON: Record<Skill, React.ReactNode> = {
+  tecnica: <ClipboardList size={20} aria-hidden="true" />,
+  socioemocional: <HeartHandshake size={20} aria-hidden="true" />,
+  estrategica: <Compass size={20} aria-hidden="true" />,
+};
+
+/** En la pestaña: «Socio\u00ADemocionales» parte en dos líneas en el teléfono. */
+const SKILL_TAB: Record<Skill, string> = { tecnica: 'Técnicas', socioemocional: 'Socio\u00ADemocionales', estrategica: 'Estratégicas' };
+
+/** Nombre corto del paso: sin repetir el título de la unidad («Unidad: video corto» → «Video»). */
+const PASO_CORTO: Record<LessonType, string> = { video: 'Video', clase: 'Clase', quiz: 'Quiz', practica: 'Práctica' };
+
+type Unidad = MyRouteResponse['unidades'][number];
+type Item = { u: Unidad; ui: number };
 
 function RouteBody({ data, name, prog, setProg }: { data: MyRouteResponse; name: string; prog: MyProgressResponse | null; setProg: SetProg }) {
   const current = data.unidades.find((u) => u.estado === 'ahora') ?? data.unidades[data.unidades.length - 1]!;
@@ -93,209 +96,44 @@ function RouteBody({ data, name, prog, setProg }: { data: MyRouteResponse; name:
   const practice = current.lecciones.find((l) => l.tipo === 'practica' && l.estado !== 'hecha' && l.id !== nextLesson?.id);
   const clase = current.lecciones.find((l) => l.tipo === 'clase' && l.estado !== 'bloqueada');
 
-  // Unidades agrupadas por habilidad (Técnicas, Socioemocionales, Estratégicas); sin habilidad, una sola lista.
+  // Una pestaña por habilidad; abre en la de la unidad en curso. Sin habilidades, un solo camino.
   const conHabilidad = data.unidades.some((u) => u.unidad.habilidad);
-  const items = data.unidades.map((u, ui) => ({ u, ui }));
-  const groups: Array<{ skill: Skill | null; progress: MyProgressResponse['habilidades'][number] | null; items: typeof items }> = conHabilidad
-    ? [
-        ...SKILLS.map((skill) => ({
-          skill,
-          progress: prog?.habilidades.find((h) => h.habilidad === skill) ?? null,
-          items: items.filter(({ u }) => u.unidad.habilidad === skill),
-        })),
-        { skill: null, progress: null, items: items.filter(({ u }) => !u.unidad.habilidad) },
-      ].filter((g) => g.skill !== null || g.items.length > 0)
-    : [{ skill: null, progress: null, items }];
-
-  const renderUnit = (u: MyRouteResponse['unidades'][number], ui: number) => {
-    // Unidad dominada: franja colapsada «Dominada»; solo vuelve como repaso.
-    if (u.estado === 'hecha' && ui !== currentIdx) {
-      return (
-        <section key={u.unidad.id} className="route-unit" aria-labelledby={`unit-${u.unidad.id}`}>
-          <div className="unit-done">
-            <CheckCircle2 size={22} aria-hidden="true" className="unit-done__ico" />
-            <div className="stack-tight unit-done__text">
-              <span className="sg-t-xs sg-muted">Unidad {ui + 1}</span>
-              <h3 id={`unit-${u.unidad.id}`} className="unit-done__title">
-                {u.unidad.titulo}
-              </h3>
-            </div>
-            <Badge tone="ok">Dominada</Badge>
-          </div>
-        </section>
-      );
-    }
-    // Solo la unidad en curso despliega sus pasos; las demás quedan como franja.
-    const open = ui === currentIdx && u.estado !== 'bloqueada';
-    return (
-            <section key={u.unidad.id} className="route-unit" aria-labelledby={`unit-${u.unidad.id}`}>
-              <div className={`unit-banner ${u.estado === 'bloqueada' ? 'unit-banner--lock' : 'unit-banner--on'}`}>
-                <div>
-                  <span className="sg-t-xs unit-banner__eyebrow">
-                    Unidad {ui + 1}
-                    {u.estado === 'bloqueada' ? ` · se abre al terminar la ${ui}` : u.estado === 'hecha' ? ' · completada' : ''}
-                  </span>
-                  <h3 id={`unit-${u.unidad.id}`} className="sg-t-m unit-banner__title">
-                    {u.unidad.titulo}
-                  </h3>
-                </div>
-                {u.estado === 'bloqueada' ? <Lock size={20} aria-hidden="true" /> : null}
-              </div>
-              {open ? (
-                <>
-                  <div className="sect-h route-unit__head">
-                    <b>Tu ruta en esta unidad</b>
-                    <span className="sg-t-s sg-muted">{u.unidad.titulo}</span>
-                  </div>
-                  <ol className="path">
-                    {u.lecciones.map((l, li) => {
-                      const isNext = l.id === nextLesson?.id;
-                      const status = l.estado === 'hecha' ? 'hecha' : l.estado === 'bloqueada' ? 'bloqueada' : isNext ? 'ahora' : undefined;
-                      const row = (
-                        <ListRow
-                          as={l.estado === 'bloqueada' ? 'div' : Link}
-                          {...(l.estado === 'bloqueada' ? {} : { to: lessonHref(l) })}
-                          kind={KIND[l.tipo]}
-                          icon={l.estado === 'bloqueada' ? <Lock size={20} /> : KIND_ICON[l.tipo]}
-                          title={l.titulo}
-                          subtitle={lessonState(l, isNext)}
-                          status={status}
-                          trailing={l.estado === 'bloqueada' ? null : <ChevronRight size={20} aria-hidden="true" />}
-                          aria-current={isNext ? 'step' : undefined}
-                        />
-                      );
-                      return (
-                        <li key={l.id} className={`path__item path__item--${li % 4}`}>
-                          {row}
-                        </li>
-                      );
-                    })}
-                    {ui === currentIdx ? (
-                      <li className="path__item path__item--cert">
-                        <ListRow
-                          kind="cert"
-                          icon={<Award size={22} />}
-                          title="Certificado de la unidad"
-                          subtitle={data.puedeCertificar ? 'Listo para emitir' : 'Para tu hoja de vida · requiere validación de tu mentora'}
-                          status={data.puedeCertificar ? undefined : 'bloqueada'}
-                        />
-                      </li>
-                    ) : null}
-                  </ol>
-                </>
-              ) : null}
-            </section>
-    );
-  };
-
-  /**
-   * Una habilidad muestra lo dominado, la unidad en curso y hasta 2 cerradas de su nivel actual.
-   * Lo demás se pliega: «+N más de este nivel» y una franja por cada nivel que aún no se abre.
-   */
-  const renderGroupItems = (g: (typeof groups)[number]) => {
-    const nivelActual = g.progress?.nivel ?? 1;
-    const delNivel = g.items.filter(({ u }) => (u.unidad.nivel ?? 1) <= nivelActual);
-    const arriba = g.items.filter(({ u }) => (u.unidad.nivel ?? 1) > nivelActual);
-    const visibles: typeof items = [];
-    const plegadas: typeof items = [];
-    let cerradas = 0;
-    for (const it of delNivel) {
-      const cerrada = it.u.estado === 'bloqueada' && it.ui !== currentIdx;
-      if (cerrada && cerradas >= 2) plegadas.push(it);
-      else {
-        if (cerrada) cerradas++;
-        visibles.push(it);
-      }
-    }
-    const niveles = [...new Set(arriba.map(({ u }) => u.unidad.nivel ?? 1))].sort();
-    const lista = (xs: typeof items) => (
-      <ul className="route-folded__list">
-        {xs.map(({ u }) => (
-          <li key={u.unidad.id} className="sg-t-s">
-            <Lock size={14} aria-hidden="true" /> {u.unidad.titulo}
-          </li>
-        ))}
-      </ul>
-    );
-    return (
-      <>
-        {visibles.map(({ u, ui }) => renderUnit(u, ui))}
-        {plegadas.length ? (
-          <details className="route-folded">
-            <summary>
-              <Lock size={16} aria-hidden="true" /> +{plegadas.length} más de este nivel
-            </summary>
-            {lista(plegadas)}
-          </details>
-        ) : null}
-        {niveles.map((n) => {
-          const xs = arriba.filter(({ u }) => (u.unidad.nivel ?? 1) === n);
-          const previo = SKILL_LEVEL_LABEL[(n - 1) as 1 | 2] ?? '';
-          return (
-            <details key={n} className="route-folded route-folded--level">
-              <summary>
-                <Lock size={16} aria-hidden="true" />
-                <b>{SKILL_LEVEL_LABEL[n as 1 | 2 | 3]}</b>
-                <span className="sg-muted"> · {xs.length} unidades · se abre con {DOMINIO_UMBRAL} % de {previo}</span>
-              </summary>
-              {lista(xs)}
-            </details>
-          );
-        })}
-      </>
-    );
-  };
+  const items: Item[] = data.unidades.map((u, ui) => ({ u, ui }));
+  const skillActual = (current.unidad.habilidad as Skill | undefined) ?? SKILLS[0]!;
+  const [tab, setTab] = useState<Skill>(skillActual);
+  const progresoDe = (skill: Skill) => prog?.habilidades.find((h) => h.habilidad === skill) ?? null;
 
   return (
     <div className="route-grid">
       <section className="route-main">
         <p className="route-hello">Hola, {name}</p>
         {prog ? <ProgresoChips p={prog} /> : null}
-        <div className="route-progress">
-          <ProgressBar value={unitPct} label={`Unidad ${currentIdx + 1}: ${done} de ${total} pasos`} hideLabel tone="ok" />
-          <span className="sg-t-s sg-muted sg-num">
-            Unidad {currentIdx + 1} · {done} de {total}
-          </span>
-        </div>
 
-        <div className="route-next-wrap">
-          <p className="sg-eyebrow route-next-eyebrow">Tu siguiente paso</p>
-          <article className="route-next" aria-labelledby="next-title">
-            <div className="route-next__thumb" aria-hidden="true">
-              <span className="route-next__cap">{next?.titulo ?? 'Ruta completa'}</span>
-              <span className="route-next__tut">
-                <SofiaAvatar size={64} decorative />
-              </span>
-              <PlayCircle size={56} className="route-next__play" />
-            </div>
-            <div className="route-next__body">
-              <h2 id="next-title" className="route-next__title">
-                {next ? next.titulo : 'Terminaste tu ruta'}
-              </h2>
-              <p className="route-next__lead">
-                {nextLesson?.tipo === 'clase' ? 'Clase en vivo de 3 minutos con Sofía y luego una práctica corta.' : 'Un paso corto para seguir tu ruta.'}
+        <article className="route-next" aria-labelledby="next-title">
+          <div className="route-next__thumb" aria-hidden="true">
+            <span className="route-next__tut">
+              <SofiaAvatar size={64} decorative />
+            </span>
+            <PlayCircle size={56} className="route-next__play" />
+          </div>
+          <div className="route-next__body">
+            <p className="sg-eyebrow route-next-eyebrow">
+              Tu siguiente paso{current.unidad.habilidad ? ` · ${SKILL_LABEL[current.unidad.habilidad as Skill]}` : ''}
+            </p>
+            <h2 id="next-title" className="route-next__title">
+              {next ? current.unidad.titulo : 'Terminaste tu ruta'}
+            </h2>
+            {next ? <PasosUnidad unidad={current} nextId={nextLesson?.id} /> : null}
+            <Link to={nextHref} className={buttonClass({ block: true })}>
+              {cta}
+            </Link>
+            {practice && nextLesson?.tipo !== 'practica' ? (
+              <p className="sg-t-s sg-muted route-next__luego">
+                <MessagesSquare size={16} aria-hidden="true" /> Luego: práctica con un ciudadano simulado
               </p>
-              <div className="chip-wrap">
-                {nextLesson ? <Badge tone={nextLesson.tipo === 'clase' ? 'ai' : 'now'}>{SUBTITLE[nextLesson.tipo]}</Badge> : null}
-                {practice ? <Badge tone="ask">Luego: práctica</Badge> : null}
-              </div>
-              <Link to={nextHref} className={buttonClass({ block: true })}>
-                {cta}
-              </Link>
-              <div className="route-next__progress">
-                <div className="route-next__progress-head sg-t-s">
-                  <span>
-                    Unidad {currentIdx + 1} · {current.unidad.titulo}
-                  </span>
-                  <b className="sg-num">
-                    {done} de {total} pasos
-                  </b>
-                </div>
-                <ProgressBar value={unitPct} label={`Avance de la unidad ${current.unidad.titulo}`} hideLabel />
-              </div>
-            </div>
-          </article>
-        </div>
+            ) : null}
+          </div>
+        </article>
 
         {prog?.repasosHoy[0] ? <RepasoHoy repaso={prog.repasosHoy[0]} onHecho={(r) => setProg((p) => p && conRepaso(p, r))} /> : null}
         {prog?.insignia ? (
@@ -305,28 +143,59 @@ function RouteBody({ data, name, prog, setProg }: { data: MyRouteResponse; name:
         ) : null}
         <nav className="atajos solo-movil" aria-label="Programa">
           {ATAJOS.map((a) => (
-            <Link key={a.to} to={a.to} className="sg-chip atajo">
-              {a.icon}
-              {a.label}
+            <Link key={a.to} to={a.to} className={`atajo atajo--${a.tono}`}>
+              <span className="atajo__ico">{a.icon}</span>
+              <span className="atajo__txt">{a.label}</span>
             </Link>
           ))}
         </nav>
 
-        {groups.map((g) => (
-          <section key={g.skill ?? 'otras'} className="skill-group" aria-labelledby={g.skill ? `skill-${g.skill}` : undefined}>
-            {g.skill ? (
-              g.progress ? (
-                <HabilidadHead s={g.progress} id={`skill-${g.skill}`} />
-              ) : (
-                <h2 id={`skill-${g.skill}`} className="sg-t-m skill-head__title">
-                  {SKILL_LABEL[g.skill]}
-                </h2>
-              )
-            ) : null}
-            {g.skill && g.items.length === 0 ? <p className="sg-t-s sg-muted">Aún sin unidades en tu ruta.</p> : null}
-            {renderGroupItems(g)}
+        {conHabilidad ? (
+          <section className="skills" aria-labelledby="skills-title">
+            <h2 id="skills-title" className="sg-t-m skills__title">
+              Tu camino
+            </h2>
+            <div className="skill-tabs" role="tablist" aria-label="Habilidades">
+              {SKILLS.map((skill) => {
+                const pr = progresoDe(skill);
+                const on = tab === skill;
+                return (
+                  <button
+                    key={skill}
+                    type="button"
+                    role="tab"
+                    id={`tab-${skill}`}
+                    aria-selected={on}
+                    aria-label={`${SKILL_LABEL[skill]}: ${pr ? `${pr.dominio} % de dominio, nivel ${SKILL_LEVEL_LABEL[pr.nivel as 1 | 2 | 3]}` : 'sin avance'}`}
+                    aria-controls={`panel-${skill}`}
+                    className={`skill-tab skill-tab--${skill}${on ? ' is-on' : ''}`}
+                    onClick={() => setTab(skill)}
+                  >
+                    <span className="skill-tab__ring" style={{ ['--pct' as string]: `${pr?.dominio ?? 0}` }}>
+                      {SKILL_ICON[skill]}
+                    </span>
+                    <span className="skill-tab__label">{SKILL_TAB[skill]}</span>
+                    <span className="skill-tab__pct sg-num">{pr ? `${pr.dominio} %` : '—'}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {SKILLS.map((skill) => (
+              <div key={skill} role="tabpanel" id={`panel-${skill}`} aria-labelledby={`tab-${skill}`} hidden={tab !== skill} className="skill-panel">
+                <Camino
+                  items={items.filter(({ u }) => u.unidad.habilidad === skill)}
+                  nivelActual={progresoDe(skill)?.nivel ?? 1}
+                  currentIdx={currentIdx}
+                  nextHref={nextHref}
+                />
+              </div>
+            ))}
           </section>
-        ))}
+        ) : (
+          <section className="skills" aria-label="Tu camino">
+            <Camino items={items} nivelActual={3} currentIdx={currentIdx} nextHref={nextHref} />
+          </section>
+        )}
       </section>
 
       <aside className="route-aside" aria-label="Atajos">
@@ -360,6 +229,108 @@ function RouteBody({ data, name, prog, setProg }: { data: MyRouteResponse; name:
         {prog ? <RachaCard p={prog} /> : null}
         <p className="sg-t-s sg-muted">Contenido de ejemplo. Las unidades y los casos los define el equipo de Cuidadores de la Confianza.</p>
       </aside>
+    </div>
+  );
+}
+
+/** Pasos de la unidad en curso como íconos: hecho (verde), te toca (resaltado), cerrado (gris). */
+function PasosUnidad({ unidad, nextId }: { unidad: Unidad; nextId?: string }) {
+  return (
+    <ol className="pasos" aria-label="Pasos de la unidad">
+      {unidad.lecciones.map((l) => {
+        const estado = l.estado === 'hecha' ? 'hecho' : l.id === nextId ? 'ahora' : l.estado === 'bloqueada' ? 'cerrado' : 'abierto';
+        const txt = estado === 'hecho' ? 'hecho' : estado === 'ahora' ? 'te toca' : estado === 'cerrado' ? 'cerrado' : 'disponible';
+        const icono = estado === 'hecho' ? <Check size={18} strokeWidth={3} /> : estado === 'cerrado' ? <Lock size={16} /> : KIND_ICON[l.tipo];
+        const cuerpo = (
+          <>
+            <span className="paso__dot" aria-hidden="true">
+              {icono}
+            </span>
+            <span className="paso__txt">{PASO_CORTO[l.tipo]}</span>
+            <span className="sg-sr-only">, {txt}</span>
+          </>
+        );
+        return (
+          <li key={l.id} className={`paso paso--${estado}`} aria-current={estado === 'ahora' ? 'step' : undefined}>
+            {estado === 'cerrado' ? <span className="paso__in">{cuerpo}</span> : <Link to={lessonHref(l)} className="paso__in">{cuerpo}</Link>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/**
+ * Camino de una habilidad: un nodo por unidad, en zigzag. Lograda = check verde, en curso = nodo grande
+ * con «Empieza aquí», cerrada = candado. Los niveles que aún no se abren van plegados en una sola franja.
+ */
+function Camino({ items, nivelActual, currentIdx, nextHref }: { items: Item[]; nivelActual: number; currentIdx: number; nextHref: string }) {
+  if (items.length === 0) return <p className="sg-t-s sg-muted">Aún sin unidades en tu ruta.</p>;
+  // Lo logrado arriba, luego la unidad en curso y al final lo cerrado: el camino se lee de arriba abajo.
+  const orden = ({ u, ui }: Item) => (u.estado === 'hecha' ? 0 : ui === currentIdx || u.estado === 'ahora' ? 1 : 2);
+  const delNivel = items.filter(({ u }) => (u.unidad.nivel ?? 1) <= nivelActual).sort((x, y) => orden(x) - orden(y) || x.ui - y.ui);
+  const arriba = items.filter(({ u }) => (u.unidad.nivel ?? 1) > nivelActual);
+  const niveles = [...new Set(arriba.map(({ u }) => u.unidad.nivel ?? 1))].sort();
+  return (
+    <div className="camino">
+      <p className="camino__nivel">
+        <Star size={14} aria-hidden="true" /> {SKILL_LEVEL_LABEL[Math.min(3, Math.max(1, nivelActual)) as 1 | 2 | 3]}
+      </p>
+      <ol className="camino__lista">
+        {delNivel.map(({ u, ui }, i) => {
+          const enCurso = ui === currentIdx && u.estado !== 'hecha';
+          const estado = u.estado === 'hecha' ? 'hecha' : enCurso || u.estado === 'ahora' ? 'ahora' : 'cerrada';
+          const nodo = (
+            <>
+              {estado === 'ahora' ? <span className="nodo__tip">Empieza aquí</span> : null}
+              <span className="nodo__circ" aria-hidden="true">
+                {estado === 'hecha' ? <Check size={30} strokeWidth={3} /> : estado === 'ahora' ? <Play size={30} fill="currentColor" /> : <Lock size={24} />}
+              </span>
+              <span className="nodo__titulo">{u.unidad.titulo}</span>
+              {estado === 'hecha' ? <span className="sg-sr-only">Dominada</span> : null}
+              {estado === 'cerrada' ? <span className="sg-sr-only">, cerrada</span> : null}
+            </>
+          );
+          return (
+            <li key={u.unidad.id} className={`nodo nodo--${estado} nodo--pos${i % 4}`} aria-current={estado === 'ahora' ? 'step' : undefined}>
+              {estado === 'ahora' ? (
+                <Link to={nextHref} className="nodo__in">
+                  {nodo}
+                </Link>
+              ) : (
+                <span className="nodo__in">{nodo}</span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {niveles.map((n) => {
+        const xs = arriba.filter(({ u }) => (u.unidad.nivel ?? 1) === n);
+        const previo = SKILL_LEVEL_LABEL[(n - 1) as 1 | 2] ?? '';
+        return (
+          <details key={n} className="nivel-cerrado">
+            <summary>
+              <span className="nivel-cerrado__ico" aria-hidden="true">
+                <Lock size={20} />
+              </span>
+              <span className="nivel-cerrado__txt">
+                <b>{SKILL_LEVEL_LABEL[n as 1 | 2 | 3]}</b>
+                <span className="sg-t-s">
+                  {xs.length} unidades · se abre con {DOMINIO_UMBRAL} % de {previo}
+                </span>
+              </span>
+              <ChevronDown size={18} aria-hidden="true" className="nivel-cerrado__chev" />
+            </summary>
+            <ul className="nivel-cerrado__lista">
+              {xs.map(({ u }) => (
+                <li key={u.unidad.id} className="sg-t-s">
+                  {u.unidad.titulo}
+                </li>
+              ))}
+            </ul>
+          </details>
+        );
+      })}
     </div>
   );
 }

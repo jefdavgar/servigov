@@ -147,9 +147,11 @@ describe('progreso en la ruta y el avance', () => {
     expect(within(chips).getByText('Nivel 3')).toBeTruthy();
     expect(within(chips).getByText('320 XP')).toBeTruthy();
     expect(within(chips).getByText('5 días')).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 2, name: 'Técnicas' })).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 2, name: 'Socioemocionales' })).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 2, name: 'Estratégicas' })).toBeTruthy();
+    // Una pestaña por habilidad con su dominio; abre en la de la unidad en curso.
+    expect(screen.getByRole('tab', { name: /^Técnicas: / })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /^Socioemocionales: / })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /^Estratégicas: / })).toBeTruthy();
+    expect(screen.getAllByRole('tab', { selected: true })).toHaveLength(1);
     expect(screen.getByText('Intermedio')).toBeTruthy();
 
     const repaso = screen.getByRole('region', { name: 'Repaso de hoy: Escucha activa' });
@@ -166,6 +168,19 @@ describe('progreso en la ruta y el avance', () => {
     await user.click(within(repaso).getByRole('radio', { name: 'Muy bien' }));
     expect(rate).toHaveBeenCalledWith(expect.any(String), { puntaje: 5 });
     expect(within(repaso).getByText('¡Gracias!')).toBeTruthy();
+  });
+
+  it('la ruta es visual: pasos de la unidad con íconos y un camino con «Empieza aquí»', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderAt('/app');
+    const pasos = await screen.findByRole('list', { name: 'Pasos de la unidad' });
+    expect(within(pasos).getAllByRole('listitem').filter((li) => li.getAttribute('aria-current') === 'step')).toHaveLength(1);
+    expect(screen.getAllByText('Empieza aquí').length).toBeGreaterThan(0);
+    // Cambiar de habilidad muestra otro camino y deja una sola pestaña elegida.
+    const tecnicas = screen.getByRole('tab', { name: /^Técnicas: / });
+    await user.click(tecnicas);
+    expect(tecnicas.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getAllByRole('tab', { selected: true })).toHaveLength(1);
   });
 
   it('una unidad lograda sale colapsada como «Dominada»', async () => {

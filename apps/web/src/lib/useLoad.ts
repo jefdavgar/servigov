@@ -81,5 +81,12 @@ export const isMissingEndpoint = (e: unknown): boolean =>
   e instanceof ApiError && (e.code === 'no_encontrado' || e.status === 405 || e.code === 'mock_pendiente');
 
 /** Mensaje para mostrar de cualquier error. */
-export const errorText = (e: unknown) =>
-  e instanceof ApiError ? (ERROR_TEXT[e.code]?.(e) ?? e.message) : 'Algo salió mal. Intenta de nuevo.';
+/** Sin respuesta del servidor (caído, sin red o respuesta rara): nunca se muestra el texto técnico («Bad Gateway»). */
+const SIN_CONEXION = 'No pudimos conectar. Revisa tu internet e intenta de nuevo.';
+export const errorText = (e: unknown) => {
+  if (!(e instanceof ApiError)) return 'Algo salió mal. Intenta de nuevo.';
+  const propio = ERROR_TEXT[e.code]?.(e);
+  if (propio) return propio;
+  if (e.code === 'http_error' || e.code === 'respuesta_invalida' || e.status === 0) return SIN_CONEXION;
+  return e.message;
+};
