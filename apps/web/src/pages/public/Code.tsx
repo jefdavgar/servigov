@@ -15,7 +15,7 @@ const RESEND_SECONDS = 45;
 /** A dónde va cada persona al entrar. */
 /** La bienvenida con Sofía (M06) es para servidores; mentoras y líderes van directo a su panel. */
 export const homeFor = (u: User, primeraVez: boolean) =>
-  u.rol === 'servidor' ? (primeraVez ? '/bienvenida' : '/app') : u.rol === 'mentora' ? '/admin/revision' : '/admin/servidores';
+  u.rol === 'servidor' ? (primeraVez ? '/bienvenida' : '/app') : u.rol === 'mentora' ? '/admin/revision' : '/admin';
 
 /** M04 / D01 paso 2 · Código de 6 dígitos. */
 export function CodePage() {

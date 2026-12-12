@@ -233,3 +233,11 @@
 @media (min-width: 768px) { .acts-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .acts-page { max-width: none; } }
 .report-page .stack-card > .sg-badge { align-self: flex-start; }
 .rate--dark .rate__note, .rate--dark .link-btn { color: var(--on-call); }
+
+/* Ruta: niveles y unidades cerradas plegadas (QA 12-dic). */
+.route-folded { border: 1px dashed var(--line); border-radius: 14px; padding: 12px 16px; margin-top: 8px; }
+.route-folded > summary { cursor: pointer; display: flex; align-items: center; gap: 8px; list-style: none; font-size: 0.95rem; }
+.route-folded > summary::-webkit-details-marker { display: none; }
+.route-folded > summary:focus-visible { box-shadow: var(--focus-ring); border-radius: 6px; }
+.route-folded__list { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.route-folded__list li { display: flex; align-items: center; gap: 6px; color: var(--muted); }

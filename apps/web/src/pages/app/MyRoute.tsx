@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Award, BookOpenCheck, CalendarDays, CheckCircle2, ChevronRight, Inbox, Lock, MessageSquareWarning, MessagesSquare, Mic, PlayCircle, Video } from 'lucide-react';
-import { SKILL_LABEL, SKILLS, type LessonType, type MyProgressResponse, type MyRouteResponse, type Skill } from '@servigov/contracts';
+import { DOMINIO_UMBRAL, SKILL_LABEL, SKILL_LEVEL_LABEL, SKILLS, type LessonType, type MyProgressResponse, type MyRouteResponse, type Skill } from '@servigov/contracts';
 import { SofiaAvatar, Badge, buttonClass, Card, ListRow, ProgressBar, type ListRowKind } from '@servigov/ui';
 import { api } from '../../api';
 import { LoadState } from '../../components/LoadState';
@@ -188,6 +188,64 @@ function RouteBody({ data, name, prog, setProg }: { data: MyRouteResponse; name:
     );
   };
 
+  /**
+   * Una habilidad muestra lo dominado, la unidad en curso y hasta 2 cerradas de su nivel actual.
+   * Lo demás se pliega: «+N más de este nivel» y una franja por cada nivel que aún no se abre.
+   */
+  const renderGroupItems = (g: (typeof groups)[number]) => {
+    const nivelActual = g.progress?.nivel ?? 1;
+    const delNivel = g.items.filter(({ u }) => (u.unidad.nivel ?? 1) <= nivelActual);
+    const arriba = g.items.filter(({ u }) => (u.unidad.nivel ?? 1) > nivelActual);
+    const visibles: typeof items = [];
+    const plegadas: typeof items = [];
+    let cerradas = 0;
+    for (const it of delNivel) {
+      const cerrada = it.u.estado === 'bloqueada' && it.ui !== currentIdx;
+      if (cerrada && cerradas >= 2) plegadas.push(it);
+      else {
+        if (cerrada) cerradas++;
+        visibles.push(it);
+      }
+    }
+    const niveles = [...new Set(arriba.map(({ u }) => u.unidad.nivel ?? 1))].sort();
+    const lista = (xs: typeof items) => (
+      <ul className="route-folded__list">
+        {xs.map(({ u }) => (
+          <li key={u.unidad.id} className="sg-t-s">
+            <Lock size={14} aria-hidden="true" /> {u.unidad.titulo}
+          </li>
+        ))}
+      </ul>
+    );
+    return (
+      <>
+        {visibles.map(({ u, ui }) => renderUnit(u, ui))}
+        {plegadas.length ? (
+          <details className="route-folded">
+            <summary>
+              <Lock size={16} aria-hidden="true" /> +{plegadas.length} más de este nivel
+            </summary>
+            {lista(plegadas)}
+          </details>
+        ) : null}
+        {niveles.map((n) => {
+          const xs = arriba.filter(({ u }) => (u.unidad.nivel ?? 1) === n);
+          const previo = SKILL_LEVEL_LABEL[(n - 1) as 1 | 2] ?? '';
+          return (
+            <details key={n} className="route-folded route-folded--level">
+              <summary>
+                <Lock size={16} aria-hidden="true" />
+                <b>{SKILL_LEVEL_LABEL[n as 1 | 2 | 3]}</b>
+                <span className="sg-muted"> · {xs.length} unidades · se abre con {DOMINIO_UMBRAL} % de {previo}</span>
+              </summary>
+              {lista(xs)}
+            </details>
+          );
+        })}
+      </>
+    );
+  };
+
   return (
     <div className="route-grid">
       <section className="route-main">
@@ -266,7 +324,7 @@ function RouteBody({ data, name, prog, setProg }: { data: MyRouteResponse; name:
               )
             ) : null}
             {g.skill && g.items.length === 0 ? <p className="sg-t-s sg-muted">Aún sin unidades en tu ruta.</p> : null}
-            {g.items.map(({ u, ui }) => renderUnit(u, ui))}
+            {renderGroupItems(g)}
           </section>
         ))}
       </section>
