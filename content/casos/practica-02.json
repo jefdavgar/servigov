@@ -1,0 +1,23 @@
+{
+  "id": "caso-prac-02",
+  "tipo": "practica",
+  "unitId": "unidad-claridad",
+  "titulo": "Cómo radicar un derecho de petición",
+  "canal": "telefonico",
+  "personaSimulada": "Hernán Castro, 64 años, líder de la junta de acción comunal de su barrio en Usme; es amable pero se confunde con las siglas.",
+  "situacion": "Hernán quiere pedir información sobre una obra que dejaron a medias frente al salón comunal y le dijeron que haga un derecho de petición, pero no sabe qué es ni cómo hacerlo.",
+  "objetivo": "Explicar sin tecnicismos qué es un derecho de petición, qué debe incluir y por qué canal radicarlo.",
+  "vozId": null,
+  "datosCorrectos": [
+    "Un derecho de petición es una solicitud respetuosa a una entidad pública, que puede ser verbal o escrita.",
+    "Debe incluir quién pide, qué pide, por qué lo pide y un dato de contacto para la respuesta.",
+    "Se radica por los canales de la entidad o en el sistema distrital de peticiones, y se entrega un número de radicado."
+  ],
+  "guion": [
+    { "texto": "Buenas tardes, señorita o señor. Me dijeron que hiciera un derecho de petición por lo de la obra del salón comunal, pero yo no sé qué es eso.", "emocion": 2 },
+    { "texto": "¿Y eso lo tengo que hacer con abogado? ¿Qué le pongo?", "emocion": 2 },
+    { "texto": "Me dijeron algo de un SDQS, ¿eso qué es?", "emocion": 2 },
+    { "texto": "¿Y cómo sé que sí lo recibieron?", "emocion": 1 }
+  ],
+  "cierre": "Ya entendí. Mañana mismo lo hago con los vecinos. Gracias."
+}
