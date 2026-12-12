@@ -1,28 +1,65 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import type { RouteObject } from 'react-router';
 import { AdminLayout, AppLayout, PublicLayout } from './layouts/ZoneLayout';
 import { NOT_FOUND, PAGES, type Zone } from './pages/catalog';
 import { Placeholder } from './pages/Placeholder';
+import { ActivatePage } from './pages/public/Activate';
+import { CodePage } from './pages/public/Code';
+import { LandingPage } from './pages/public/Landing';
+import { LoginPage } from './pages/public/Login';
+import { RecoverPage } from './pages/public/Recover';
+import { WelcomePage } from './pages/public/Welcome';
+import { Root } from './root';
+import { MyRoutePage } from './pages/app/MyRoute';
+import { PracticePage } from './pages/app/Practice';
+import { PracticeSessionPage } from './pages/app/PracticeSession';
+import { FeedbackPage } from './pages/app/Feedback';
+import { MentorPage } from './pages/app/Mentor';
+import { UsersPage } from './pages/admin/Users';
+import { ReviewPage } from './pages/admin/Review';
 
 const ROOTS: Record<Zone, string> = { publica: '/', app: '/app', admin: '/admin' };
 
+/** Pantallas construidas, por ruta del catálogo. El resto muestra su placeholder. */
+export const SCREENS: Record<string, () => ReactNode> = {
+  '/': () => <LandingPage />,
+  '/entrar': () => <LoginPage />,
+  '/entrar/codigo': () => <CodePage />,
+  '/activar': () => <ActivatePage />,
+  '/recuperar': () => <RecoverPage />,
+  '/bienvenida': () => <WelcomePage />,
+  '/app': () => <MyRoutePage />,
+  '/app/practicar': () => <PracticePage />,
+  '/app/practica/:id': () => <PracticeSessionPage />,
+  '/app/devolucion/:attemptId': () => <FeedbackPage />,
+  '/app/devolucion/:attemptId/mentora': () => <MentorPage />,
+  '/admin/servidores': () => <UsersPage />,
+  '/admin/revision': () => <ReviewPage />,
+};
+
 /** Ruta relativa a su zona (`/app/avance` → `avance`; la raíz de la zona es índice). */
-const childrenOf = (zone: Zone): RouteObject[] =>
+const childrenOf = (zone: Zone, standalone = false): RouteObject[] =>
   PAGES.filter((p) => p.zone === zone).map((page) => {
     const rel = page.path === ROOTS[zone] ? '' : page.path.slice(ROOTS[zone].length).replace(/^\//, '');
-    const element = <Placeholder page={page} />;
+    const screen = SCREENS[page.path];
+    const element = screen ? screen() : <Placeholder page={page} standalone={standalone} />;
     return rel === '' ? { index: true, element } : { path: rel, element };
   });
 
 const notFound: RouteObject = { path: '*', element: <Placeholder page={NOT_FOUND} /> };
 
 export const routes: RouteObject[] = [
-  { path: '/app', element: <AppLayout />, children: [...childrenOf('app'), notFound] },
-  { path: '/admin', element: <AdminLayout />, children: [...childrenOf('admin'), notFound] },
   {
-    path: '/',
-    element: <PublicLayout />,
-    children: [...childrenOf('publica'), notFound],
+    element: <Root />,
+    children: [
+      { path: '/app', element: <AppLayout />, children: [...childrenOf('app'), notFound] },
+      { path: '/admin', element: <AdminLayout />, children: [...childrenOf('admin'), notFound] },
+      {
+        path: '/',
+        element: <PublicLayout />,
+        children: [...childrenOf('publica', true), { path: '*', element: <Placeholder page={NOT_FOUND} standalone /> }],
+      },
+    ],
   },
 ];
 
