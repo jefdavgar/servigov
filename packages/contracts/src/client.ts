@@ -54,6 +54,10 @@ export interface ApiClient {
   meActivate?(body: A.MeActivateRequest): Promise<A.MeActivateResponse>;
   myAttempts?(): Promise<A.MyAttemptsResponse>;
   adminResendInvitation?(userId: Id): Promise<A.AdminResendInvitationResponse>;
+  adminTramites?(query?: A.AdminTramitesQuery): Promise<A.AdminTramitesResponse>;
+  adminCases?(query?: A.AdminCasesQuery): Promise<A.AdminCasesResponse>;
+  adminCaseFromTramite?(body: A.AdminCaseFromTramiteRequest): Promise<A.AdminCaseDraftResponse>;
+  adminApproveCase?(caseId: Id): Promise<A.AdminCaseDraftResponse>;
 }
 
 /** Error que lanzan ambas implementaciones del cliente. */

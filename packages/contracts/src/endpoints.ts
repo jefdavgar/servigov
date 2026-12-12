@@ -61,6 +61,10 @@ export const endpoints = {
   meActivate: { method: 'POST', path: '/api/me/activar', body: A.MeActivateRequest, response: A.MeActivateResponse },
   myAttempts: { method: 'GET', path: '/api/me/attempts', response: A.MyAttemptsResponse },
   adminResendInvitation: { method: 'POST', path: '/api/admin/users/:id/reenviar', response: A.AdminResendInvitationResponse },
+  adminTramites: { method: 'GET', path: '/api/admin/tramites', query: A.AdminTramitesQuery, response: A.AdminTramitesResponse },
+  adminCases: { method: 'GET', path: '/api/admin/cases', query: A.AdminCasesQuery, response: A.AdminCasesResponse },
+  adminCaseFromTramite: { method: 'POST', path: '/api/admin/cases/desde-tramite', body: A.AdminCaseFromTramiteRequest, response: A.AdminCaseDraftResponse },
+  adminApproveCase: { method: 'POST', path: '/api/admin/cases/:id/aprobar', response: A.AdminCaseDraftResponse },
 } as const satisfies Record<string, EndpointDef>;
 
 export type EndpointName = keyof typeof endpoints;

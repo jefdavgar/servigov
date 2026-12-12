@@ -497,3 +497,49 @@ export type MyAttemptsResponse = z.infer<typeof MyAttemptsResponse>;
 /** Reenvío de la invitación a quien aún no ha entrado. */
 export const AdminResendInvitationResponse = z.object({ usuario: User, invitacionEnviada: z.boolean(), estadoAcceso: AccessState });
 export type AdminResendInvitationResponse = z.infer<typeof AdminResendInvitationResponse>;
+
+// ---------- admin: casos desde trámites reales (aditivo, frente API) ----------
+/** Trámites SUIT (Croma o fichas guardadas) para elegir de dónde sale un caso. */
+export const AdminTramitesQuery = z.object({ texto: z.string().trim().max(300).default('') });
+export type AdminTramitesQuery = z.input<typeof AdminTramitesQuery>;
+export const AdminTramitesResponse = z.object({
+  asOf: z.string().nullable(),
+  resultados: z.array(z.object({ id: z.string(), nombre: z.string(), entidad: z.string(), ejemplo: z.boolean() })),
+});
+export type AdminTramitesResponse = z.infer<typeof AdminTramitesResponse>;
+
+export const AdminCaseFromTramiteRequest = z.object({
+  tramiteId: z.string().trim().min(1),
+  /** Unidad de la ruta a la que pertenece el caso. */
+  unitId: Id,
+  canal: Channel.optional(),
+});
+export type AdminCaseFromTramiteRequest = z.input<typeof AdminCaseFromTramiteRequest>;
+
+/** Caso propuesto desde una ficha SUIT. Nace en `borrador`: no aparece en la práctica hasta que una persona lo aprueba. */
+export const AdminCaseDraft = z.object({
+  caso: Case,
+  estado: z.enum(['borrador', 'aprobado']),
+  canal: Channel,
+  /** Lo que el servidor debería decir; sale solo de la ficha y termina con la fuente citada. */
+  datosCorrectos: z.array(z.string()),
+  fuente: z.object({
+    tramite: z.string(),
+    entidad: z.string(),
+    enlace: z.url(),
+    asOf: z.string().nullable(),
+    ejemplo: z.boolean(),
+  }),
+  advertencias: z.array(z.string()),
+  propuestoPor: z.enum(['generador', 'ia']),
+  creadoPor: PersonRef.nullable(),
+  aprobadoPor: PersonRef.nullable(),
+  aprobadoEn: IsoDateTime.nullable(),
+});
+export type AdminCaseDraft = z.infer<typeof AdminCaseDraft>;
+export const AdminCaseDraftResponse = z.object({ caso: AdminCaseDraft });
+export type AdminCaseDraftResponse = z.infer<typeof AdminCaseDraftResponse>;
+export const AdminCasesQuery = z.object({ estado: z.enum(['borrador', 'aprobado']).optional() });
+export type AdminCasesQuery = z.input<typeof AdminCasesQuery>;
+export const AdminCasesResponse = z.object({ casos: z.array(AdminCaseDraft) });
+export type AdminCasesResponse = z.infer<typeof AdminCasesResponse>;
