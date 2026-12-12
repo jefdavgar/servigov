@@ -1,4 +1,5 @@
 import type {
+  ActivityProposer,
   CitizenSimulator,
   Evaluator,
   SpeechToText,
@@ -8,10 +9,12 @@ import type {
 } from '@servigov/contracts';
 import { z } from 'zod';
 import { RUBRICA, type Rubric } from './content';
+import { MockActivityProposer } from './mock/actividades';
 import { MockCitizen } from './mock/citizen';
 import { MockEvaluator, MOCK_EVALUATOR_MODEL } from './mock/evaluator';
 import { MockTutor } from './mock/tutor';
 import { MockSpeechToText, MockTextToSpeech, MockVoiceSessionIssuer } from './mock/voice';
+import { ClaudeActivityProposer } from './real/actividades';
 import { ClaudeCitizen } from './real/citizen';
 import { createClaudeClient, type ClaudeClient } from './real/claude';
 import {
@@ -71,6 +74,8 @@ export interface Ai {
   stt: SpeechToText;
   tts: TextToSpeech;
   voiceSession: VoiceSessionIssuer;
+  /** Actividades propias por entidad: la IA arma el borrador (modelo rápido). */
+  actividades: ActivityProposer;
 }
 
 export interface CreateAiOptions {
@@ -128,6 +133,7 @@ export const createAi = ({ mode, env, deps = {} }: CreateAiOptions): Ai => {
       tutor: new MockTutor(),
       citizen: new MockCitizen(),
       evaluator: new MockEvaluator(),
+      actividades: new MockActivityProposer(),
       ...servicioVoz,
     };
   }
@@ -146,6 +152,7 @@ export const createAi = ({ mode, env, deps = {} }: CreateAiOptions): Ai => {
     tutor: new ClaudeTutor(claude, rapido),
     citizen: new ClaudeCitizen(claude, rapido),
     evaluator: new ClaudeEvaluator(claude, evaluador),
+    actividades: new ClaudeActivityProposer(claude, rapido),
   };
 
   return { ...base, modo: { llm: 'real', voz: modoVoz }, ...servicioVoz };

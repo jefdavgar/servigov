@@ -9,6 +9,8 @@ export { disclosesAi, looksLikeGrade, findManipulation, renderTranscript } from 
 export { MockTutor } from './mock/tutor';
 export { MockCitizen } from './mock/citizen';
 export { MockEvaluator, MOCK_EVALUATOR_MODEL } from './mock/evaluator';
+export { MockActivityProposer } from './mock/actividades';
+export { ClaudeActivityProposer, ACTIVITY_ATTEMPTS } from './real/actividades';
 export { MockSpeechToText, MockTextToSpeech, MockVoiceSessionIssuer } from './mock/voice';
 export { ClaudeTutor } from './real/tutor';
 export { ClaudeCitizen, MAX_CITIZEN_TURNS } from './real/citizen';
