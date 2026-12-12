@@ -7,12 +7,12 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter @servigov/web --filter @servigov/api dev",
-    "dev:web": "pnpm --filter @servigov/web dev",
-    "dev:api": "pnpm --filter @servigov/api dev",
-    "build": "pnpm -r build",
-    "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck"
+    "dev": "corepack pnpm --parallel --filter @servigov/web --filter @servigov/api dev",
+    "dev:web": "corepack pnpm --filter @servigov/web dev",
+    "dev:api": "corepack pnpm --filter @servigov/api dev",
+    "build": "corepack pnpm -r build",
+    "test": "corepack pnpm -r test",
+    "typecheck": "corepack pnpm -r typecheck"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
