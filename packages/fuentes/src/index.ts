@@ -10,3 +10,17 @@ export {
   type CromaOpciones,
   type FetchLike,
 } from './croma';
+export {
+  generarCasoDesdeFicha,
+  redactarConIa,
+  aprobarBorrador,
+  casoParaContenido,
+  citarFuente,
+  fuenteDeFicha,
+  BorradorCaso,
+  CasoContenido,
+  FuenteCitada,
+  RedaccionCaso,
+  type OpcionesCaso,
+  type RedactorDeCasos,
+} from './caso';
