@@ -1,0 +1,1514 @@
+{
+  "version": "0.1.0",
+  "estado": "borrador",
+  "fuentes": [
+    "https://sdmujer.gov.co/sites/default/files/2026-03/manual_servicio_a_la_ciudadania_distrito_capital_v3.pdf",
+    "https://www.who.int/publications/i/item/9789241548205"
+  ],
+  "unidades": [
+    {
+      "clave": "tec-01-gestantes",
+      "habilidad": "tecnica",
+      "nivel": 1,
+      "titulo": "Protocolo: personas gestantes, lactantes o con niños de primera infancia",
+      "criterioPrincipal": "empatia",
+      "resumen": "Las personas gestantes, lactantes y quienes llevan niños de brazos o hasta 5 años tienen atención prioritaria. Dales turno preferente, indica la zona cómoda o la sala de lactancia, orienta rápido y, si hace falta, explica con respeto a la sala que es una atención preferencial.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 1.1",
+      "verificado": true,
+      "protocolo": 1,
+      "preguntas": [
+        {
+          "enunciado": "¿Hasta qué edad se considera primera infancia en este protocolo?",
+          "opciones": [
+            "Hasta los cinco años cumplidos",
+            "Hasta los 12 años",
+            "Hasta el año y medio"
+          ],
+          "correcta": 0
+        },
+        {
+          "enunciado": "Llega una mujer gestante y la sala está llena. ¿Qué haces primero?",
+          "opciones": [
+            "Le pides esperar su turno normal para ser justo con todos",
+            "Le asignas turno prioritario y le indicas la zona cómoda de espera",
+            "La atiendes sin turno y sin avisar a nadie"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "Otras personas reclaman por la prioridad. ¿Cómo respondes?",
+          "opciones": [
+            "Ignoras el comentario",
+            "Les dices que, si no les gusta, pueden irse",
+            "Explicas con respeto que es atención preferencial y que seguirás con el orden después"
+          ],
+          "correcta": 2
+        }
+      ]
+    },
+    {
+      "clave": "tec-02-nna",
+      "habilidad": "tecnica",
+      "nivel": 1,
+      "titulo": "Protocolo: niñas, niños y adolescentes",
+      "criterioPrincipal": "claridad",
+      "resumen": "Su atención es prioritaria y prima su interés superior. Llámalos por su nombre, sin diminutivos ni apelativos, usa lenguaje claro sin tecnicismos, dales la palabra aunque vengan con un adulto, maneja la información con reserva y nunca tengas contacto físico ni uses sus datos para otros fines.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 1.2",
+      "verificado": true,
+      "protocolo": 2,
+      "preguntas": [
+        {
+          "enunciado": "¿Cómo te diriges a un adolescente que llega a consultar?",
+          "opciones": [
+            "Por su nombre, sin diminutivos ni apelativos como «chino» o «muchachito»",
+            "Con apelativos cariñosos para que se sienta cómodo",
+            "Solo a través del adulto que lo acompaña"
+          ],
+          "correcta": 0
+        },
+        {
+          "enunciado": "Una adolescente de 15 años llega sola a preguntar por un subsidio escolar. ¿Qué haces?",
+          "opciones": [
+            "Le pides volver con un adulto antes de orientarla",
+            "Escuchas su solicitud, explicas sin tecnicismos y confirmas que entendió",
+            "Le entregas un folleto y no más"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "Un niño cuenta algo que te parece difícil de creer. ¿Qué haces?",
+          "opciones": [
+            "Le dices que no puede ser verdad",
+            "Cambias de tema para no incomodarlo",
+            "Preguntas con calma para entender, sin mostrar incredulidad"
+          ],
+          "correcta": 2
+        }
+      ]
+    },
+    {
+      "clave": "tec-03-habitante-calle",
+      "habilidad": "tecnica",
+      "nivel": 1,
+      "titulo": "Protocolo: persona habitante de calle",
+      "criterioPrincipal": "empatia",
+      "resumen": "Atiende con respeto y dignidad, sin juzgar la apariencia ni preguntar por su pasado. Llámala por su nombre o «señor/señora», evita términos despectivos, no niegues el saludo (por ejemplo, de puño) y, si el trámite no es de tu entidad, oriéntala con claridad hacia la que corresponde.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 1.3",
+      "verificado": true,
+      "protocolo": 3,
+      "preguntas": [
+        {
+          "enunciado": "¿Cómo te diriges a una persona habitante de calle?",
+          "opciones": [
+            "Por su nombre o «señor/señora»",
+            "Con el término «indigente», que es el formal",
+            "Evitas dirigirte a ella para no incomodarla"
+          ],
+          "correcta": 0
+        },
+        {
+          "enunciado": "La persona te extiende la mano para saludar. ¿Qué haces?",
+          "opciones": [
+            "Te niegas por higiene",
+            "La saludas, por ejemplo con puño contra puño o puño contra palma",
+            "Haces un gesto de lejos y sigues con otra cosa"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "Su consulta no es de tu entidad. ¿Qué haces?",
+          "opciones": [
+            "Le dices que no te compete y que vaya a otro lado",
+            "Le preguntas qué le pasó para entender su caso",
+            "La orientas con claridad hacia la entidad que sí puede ayudarla"
+          ],
+          "correcta": 2
+        }
+      ]
+    },
+    {
+      "clave": "tec-04-fuerza-publica",
+      "habilidad": "tecnica",
+      "nivel": 1,
+      "titulo": "Protocolo: Fuerza Pública",
+      "criterioPrincipal": "informacion_correcta",
+      "resumen": "El personal uniformado de la Fuerza Pública que adelanta trámites o solicitudes portando el uniforme tiene atención preferencial y prioritaria (Decreto 428 de 2018). Saluda, escucha, explica requisitos, costos y pasos con precisión, y cierra agradeciendo e indicando los canales virtual y telefónico, sin menoscabar la atención de los demás.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 1.4",
+      "verificado": true,
+      "protocolo": 4,
+      "preguntas": [
+        {
+          "enunciado": "¿Cuándo aplica la atención preferencial a la Fuerza Pública?",
+          "opciones": [
+            "Cuando personal uniformado, portando el uniforme, adelanta trámites o presenta solicitudes",
+            "Siempre que alguien diga ser policía, sin ninguna señal",
+            "Solo para oficiales de alto rango"
+          ],
+          "correcta": 0
+        },
+        {
+          "enunciado": "¿Qué debe incluir tu explicación del trámite?",
+          "opciones": [
+            "Solo el nombre del trámite",
+            "Requisitos, costos si aplican y pasos a seguir, de forma clara y precisa",
+            "Una promesa de rapidez para cerrar pronto"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "¿Cómo equilibras la prioridad con los demás ciudadanos?",
+          "opciones": [
+            "Suspendes los turnos de los demás mientras lo atiendes",
+            "No das prioridad, para evitar reclamos",
+            "Das atención prioritaria sin menoscabar la atención a otras personas"
+          ],
+          "correcta": 2
+        }
+      ]
+    },
+    {
+      "clave": "tec-05-veterano",
+      "habilidad": "tecnica",
+      "nivel": 2,
+      "titulo": "Protocolo: veterano de la Fuerza Pública",
+      "criterioPrincipal": "informacion_correcta",
+      "resumen": "Para dar turno prioritario verifica que la persona presente el certificado de distinción como veterano y que esté vigente. Si está vencido o no lo tiene, explica la razón y sigue con la atención normal, o la de otra población preferencial a la que sí pertenezca (por ejemplo, persona mayor).",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 1.5",
+      "verificado": true,
+      "protocolo": 5,
+      "preguntas": [
+        {
+          "enunciado": "¿Qué verificas antes de dar turno prioritario a un veterano?",
+          "opciones": [
+            "El certificado de distinción como veterano y su fecha de vencimiento",
+            "Solo que diga ser veterano",
+            "Su grado militar"
+          ],
+          "correcta": 0
+        },
+        {
+          "enunciado": "El certificado está vencido y la persona no pertenece a otro grupo preferencial. ¿Qué haces?",
+          "opciones": [
+            "Le das turno prioritario por cortesía",
+            "Le explicas la razón y sigues con la atención normal",
+            "Le niegas la atención"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "No trae el certificado, pero es una persona mayor. ¿Qué haces?",
+          "opciones": [
+            "Le niegas todo turno preferencial",
+            "Le pides regresar otro día",
+            "Le asignas turno preferencial como persona mayor"
+          ],
+          "correcta": 2
+        }
+      ]
+    },
+    {
+      "clave": "tec-06-escoltas",
+      "habilidad": "tecnica",
+      "nivel": 2,
+      "titulo": "Protocolo: personas con protección personal (escoltas)",
+      "criterioPrincipal": "informacion_correcta",
+      "resumen": "Se prioriza la atención para que la persona protegida no permanezca mucho tiempo en el punto, porque eso puede ser un riesgo para ella y para los demás. Verifica credenciales y el permiso de porte de arma (se puede validar en el sitio del DCCAE o con su app) y mantén comunicación con el equipo de seguridad del punto.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 1.6",
+      "verificado": true,
+      "protocolo": 6,
+      "preguntas": [
+        {
+          "enunciado": "¿Por qué se prioriza la atención de una persona con esquema de protección?",
+          "opciones": [
+            "Para que no permanezca mucho tiempo, lo que puede ser un riesgo para ella y para los demás",
+            "Porque su trámite es más importante",
+            "Porque así evita pagar"
+          ],
+          "correcta": 0
+        },
+        {
+          "enunciado": "Llega un escolta armado. ¿Qué verificas?",
+          "opciones": [
+            "Nada: los escoltas no requieren verificación",
+            "Su identificación y el permiso de porte de arma, validable con el DCCAE",
+            "Solo que tenga uniforme"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "¿Con quién mantienes comunicación durante la atención?",
+          "opciones": [
+            "Con nadie, para no alarmar",
+            "Con los ciudadanos de la sala, para tranquilizarlos",
+            "Con el equipo de seguridad del punto"
+          ],
+          "correcta": 2
+        }
+      ]
+    },
+    {
+      "clave": "tec-07-animales-asistencia",
+      "habilidad": "tecnica",
+      "nivel": 2,
+      "titulo": "Protocolo: personas con animales de asistencia o apoyo",
+      "criterioPrincipal": "informacion_correcta",
+      "resumen": "Recepción hace el control de acceso: verifica que el animal sea de asistencia o apoyo emocional certificado y cumpla los requisitos (carné de vacunación, identificación, traílla, arnés o chaleco; otras especies en guacal) y registra el ingreso. Distingue animal de asistencia (ayuda a una discapacidad) de apoyo emocional.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 1.7",
+      "verificado": true,
+      "protocolo": 7,
+      "preguntas": [
+        {
+          "enunciado": "¿Quién hace el control de acceso del animal de asistencia?",
+          "opciones": [
+            "El personal de recepción, verificando requisitos y registrando el ingreso",
+            "El servidor de la ventanilla, a mitad de la atención",
+            "Nadie: entran siempre"
+          ],
+          "correcta": 0
+        },
+        {
+          "enunciado": "¿Qué se espera de un canino de asistencia al ingresar?",
+          "opciones": [
+            "Que circule libre, porque está entrenado",
+            "Que entre y permanezca con traílla, con arnés o chaleco de identificación",
+            "Que se quede afuera con el vigilante"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "¿Qué es un animal de apoyo emocional certificado?",
+          "opciones": [
+            "Cualquier mascota que la persona quiera traer",
+            "Un animal entrenado solo para guiar a personas ciegas",
+            "Uno que ayuda a su dueño a aliviar síntomas como ansiedad o depresión"
+          ],
+          "correcta": 2
+        }
+      ]
+    },
+    {
+      "clave": "tec-08-migrante",
+      "habilidad": "tecnica",
+      "nivel": 2,
+      "titulo": "Protocolo: población migrante, refugiada y retornada",
+      "criterioPrincipal": "empatia",
+      "resumen": "Recibe con actitud de servicio, escucha sin interrumpir y no estereotipes ni des por hecho la nacionalidad, condición o necesidad. Indaga con amabilidad hasta entender, orienta por las rutas existentes y comprométete solo con lo que realmente puedes cumplir.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 1.8",
+      "verificado": true,
+      "protocolo": 8,
+      "preguntas": [
+        {
+          "enunciado": "Una persona migrante empieza a explicar su caso. ¿Qué evitas?",
+          "opciones": [
+            "Dar por hecho su nacionalidad, condición o necesidad",
+            "Escucharla sin interrumpir",
+            "Mantener una postura abierta"
+          ],
+          "correcta": 0
+        },
+        {
+          "enunciado": "No entiendes un término que usa. ¿Qué haces?",
+          "opciones": [
+            "Asientes para no hacerla sentir mal",
+            "Indagas con amabilidad hasta entender su necesidad",
+            "Le pides que hable «bien»"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "No sabes si puedes resolver su solicitud. ¿Qué haces?",
+          "opciones": [
+            "Prometes resolverlo para tranquilizarla",
+            "Le dices que no hay nada que hacer",
+            "Analizas las rutas disponibles y prometes solo lo que puedes cumplir"
+          ],
+          "correcta": 2
+        }
+      ]
+    },
+    {
+      "clave": "tec-09-personas-mayores",
+      "habilidad": "tecnica",
+      "nivel": 1,
+      "titulo": "Protocolo: personas mayores",
+      "criterioPrincipal": "empatia",
+      "resumen": "Atiende a las personas mayores respetando su autonomía: no asocies dificultades físicas con deterioro mental, evita el paternalismo (decidir por ellas) y el infantilismo (tratarlas como niños) y no las sobreatiendas; ayuda solo en lo que necesiten o te indiquen. Conoce las rutas de atención para dar información completa.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 1.9",
+      "verificado": true,
+      "protocolo": 9,
+      "preguntas": [
+        {
+          "enunciado": "¿Qué es paternalismo en la atención a personas mayores?",
+          "opciones": [
+            "Decidir por ellas «para protegerlas», restándoles autonomía",
+            "Darles turno preferencial",
+            "Explicarles con paciencia"
+          ],
+          "correcta": 0
+        },
+        {
+          "enunciado": "Una persona mayor camina despacio y pregunta mucho. ¿Qué haces?",
+          "opciones": [
+            "Hablas con su acompañante como si ella no estuviera",
+            "No lo asocias con deterioro mental; ofreces ayuda concreta si ella la quiere",
+            "Le hablas con diminutivos para tranquilizarla"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "¿Cuál de estas frases evitas?",
+          "opciones": [
+            "«¿Le puedo ayudar con algo?»",
+            "«Le explico el paso a paso, ¿le parece?»",
+            "«Abuelito, no se preocupe, yo lo hago todo por usted»"
+          ],
+          "correcta": 2
+        }
+      ]
+    },
+    {
+      "clave": "tec-10-discapacidad",
+      "habilidad": "tecnica",
+      "nivel": 1,
+      "titulo": "Protocolo: personas con discapacidad",
+      "criterioPrincipal": "claridad",
+      "resumen": "Pregunta cómo puedes ayudar antes de asumir, habla directamente con la persona (no con su acompañante) y adapta la forma de dar la información a lo que necesite: lectura en voz alta, letra grande, escritura, intérprete o ayudas de movilidad. Revisa el apartado de accesibilidad del manual.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 1.10 (resumen propio; contenido detallado pp. 24-31 sin revisar)",
+      "verificado": false,
+      "protocolo": 10,
+      "preguntas": [
+        {
+          "enunciado": "Llega una persona con discapacidad. ¿Cuál es tu primer paso?",
+          "opciones": [
+            "Preguntarle cómo puedes ayudarle antes de asumir lo que necesita",
+            "Ayudarla de inmediato sin preguntar",
+            "Llamar a otra persona para que la atienda"
+          ],
+          "correcta": 0
+        },
+        {
+          "enunciado": "Viene con un acompañante. ¿A quién te diriges?",
+          "opciones": [
+            "Al acompañante, que seguro entiende mejor",
+            "A la persona usuaria, directamente",
+            "A ninguno hasta que alguien te lo pida"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "Una persona sorda necesita un trámite. ¿Qué haces?",
+          "opciones": [
+            "Hablas más fuerte",
+            "Le pides que venga con alguien que oiga",
+            "Confirmas cómo prefiere comunicarse (escritura, gestos, intérprete) y lo adaptas"
+          ],
+          "correcta": 2
+        }
+      ]
+    },
+    {
+      "clave": "tec-11-etnica",
+      "habilidad": "tecnica",
+      "nivel": 2,
+      "titulo": "Protocolo: personas de comunidades étnicas",
+      "criterioPrincipal": "empatia",
+      "resumen": "Las personas de comunidades étnicas tienen derecho a ser atendidas en su lengua. Si alguien no se expresa con fluidez en español, no pidas que hable «bien»: gestiona un intérprete certificado, frena los comentarios irrespetuosos de quienes esperan y reafirma su derecho a ser atendida.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 1.11 (basado en el caso práctico; texto completo pp. 32-36 sin revisar)",
+      "verificado": false,
+      "protocolo": 11,
+      "preguntas": [
+        {
+          "enunciado": "Una persona wayuu no se expresa con fluidez en español. ¿Qué haces?",
+          "opciones": [
+            "Gestionas apoyo con un intérprete y reafirmas su derecho a ser atendida en su lengua",
+            "Le pides que venga con alguien que hable español",
+            "La atiendes sin entender para no demorar"
+          ],
+          "correcta": 0
+        },
+        {
+          "enunciado": "Quienes esperan hacen comentarios despectivos. ¿Qué haces?",
+          "opciones": [
+            "Los ignoras para no generar conflicto",
+            "Pides respeto y recuerdas que tiene derecho a ser atendida en su lengua",
+            "Terminas rápido la atención para que se vaya"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "El hijo de la persona intenta traducir pero no lo logra del todo. ¿Qué haces?",
+          "opciones": [
+            "Sigues con la traducción del niño",
+            "Das por cerrada la atención",
+            "Pides apoyo de un intérprete certificado en lugar de depender del niño"
+          ],
+          "correcta": 2
+        }
+      ]
+    },
+    {
+      "clave": "tec-12-victimas",
+      "habilidad": "tecnica",
+      "nivel": 3,
+      "titulo": "Protocolo: víctimas del conflicto armado",
+      "criterioPrincipal": "empatia",
+      "resumen": "Las víctimas del conflicto armado tienen una atención especializada en los Centros de Encuentro del Distrito. Escucha sin cuestionar su relato, evita pedir que repita detalles dolorosos que no necesitas, explica con claridad el proceso y sus tiempos y orienta hacia el centro que le corresponde.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 1.12 (resumen parcial; texto completo pp. 37-40 sin revisar)",
+      "verificado": false,
+      "protocolo": 12,
+      "preguntas": [
+        {
+          "enunciado": "Una persona víctima del conflicto armado te cuenta su caso. ¿Qué evitas?",
+          "opciones": [
+            "Pedirle que repita detalles dolorosos que no necesitas para el trámite",
+            "Escucharla con atención",
+            "Explicarle los tiempos del proceso"
+          ],
+          "correcta": 0
+        },
+        {
+          "enunciado": "¿Dónde se desarrolla la atención integral especializada a víctimas en el Distrito?",
+          "opciones": [
+            "Solo en la entidad donde ella lo pida",
+            "En los Centros de Encuentro para la Paz y la Integración Local de Víctimas",
+            "Solo por la línea telefónica"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "El trámite tardará varias semanas y la persona se frustra. ¿Qué haces?",
+          "opciones": [
+            "Prometes que será rápido",
+            "Le dices que no depende de ti y cierras",
+            "Explicas con claridad el proceso y sus tiempos, sin excusas ni promesas imposibles"
+          ],
+          "correcta": 2
+        }
+      ]
+    },
+    {
+      "clave": "tec-13-campesinos",
+      "habilidad": "tecnica",
+      "nivel": 2,
+      "titulo": "Protocolo: personas campesinas",
+      "criterioPrincipal": "claridad",
+      "resumen": "El campesinado es un grupo con identidad cultural propia y sujeto de derechos. No es lo mismo ser campesino que ser rural: toda persona campesina es rural, pero no toda persona rural es campesina. Pregunta, no asumas, y explica el trámite con un lenguaje claro y cercano.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 1.13 (resumen parcial; texto completo pp. 41-42 sin revisar)",
+      "verificado": false,
+      "protocolo": 13,
+      "preguntas": [
+        {
+          "enunciado": "¿Cuál afirmación es correcta?",
+          "opciones": [
+            "Toda persona campesina es rural, pero no toda persona rural es campesina",
+            "Campesino y rural significan exactamente lo mismo",
+            "Ninguna persona rural es campesina"
+          ],
+          "correcta": 0
+        },
+        {
+          "enunciado": "Un campesino llega con una duda de trámite. ¿Cómo explicas?",
+          "opciones": [
+            "Con la norma citada completa",
+            "Con lenguaje claro y sin tecnicismos",
+            "Rápido, porque ya sabrá cómo funciona"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "No sabes si la persona se identifica como campesina. ¿Qué haces?",
+          "opciones": [
+            "Supones que sí por su ropa",
+            "Supones que no por su acento",
+            "No lo asumes; atiendes con respeto y, si cabe, le preguntas"
+          ],
+          "correcta": 2
+        }
+      ]
+    },
+    {
+      "clave": "tec-14-lgbti",
+      "habilidad": "tecnica",
+      "nivel": 2,
+      "titulo": "Protocolo: personas de sectores sociales LGBTI",
+      "criterioPrincipal": "empatia",
+      "resumen": "Trata a cada persona con el nombre y el trato con que se identifica, usa un lenguaje incluyente, no preguntes por su orientación sexual o identidad de género si no es necesario para el trámite y guarda reserva de lo que te cuente. Evita chistes, suposiciones y estereotipos.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 1.14 (resumen propio; texto pp. 43-46 sin revisar)",
+      "verificado": false,
+      "protocolo": 14,
+      "preguntas": [
+        {
+          "enunciado": "¿Cómo te diriges a una persona cuya identidad no coincide con su documento?",
+          "opciones": [
+            "Por el nombre y trato con que ella se identifica",
+            "Solo por el nombre del documento",
+            "Evitas nombrarla"
+          ],
+          "correcta": 0
+        },
+        {
+          "enunciado": "¿Cuándo preguntas por orientación sexual o identidad de género?",
+          "opciones": [
+            "Siempre, para atender mejor",
+            "Solo cuando sea necesario para el trámite",
+            "Nunca escuchas lo que la persona te cuente"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "La persona te cuenta algo personal. ¿Qué haces con esa información?",
+          "opciones": [
+            "La comentas con tus compañeros para ayudarla",
+            "La anotas en la solicitud sin que sea necesario",
+            "La manejas con reserva"
+          ],
+          "correcta": 2
+        }
+      ]
+    },
+    {
+      "clave": "tec-15-genero",
+      "habilidad": "tecnica",
+      "nivel": 2,
+      "titulo": "Protocolo: enfoque de género",
+      "criterioPrincipal": "claridad",
+      "resumen": "El enfoque de género ayuda a ver cómo los roles y estereotipos crean desigualdades entre mujeres y hombres. Usa un lenguaje incluyente (que visibiliza a mujeres, hombres y la diversidad), evita el sexismo y los estereotipos y no des por hecho lo que alguien «debería» hacer por su sexo.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 1.15",
+      "verificado": true,
+      "protocolo": 15,
+      "preguntas": [
+        {
+          "enunciado": "¿Qué es un estereotipo de género?",
+          "opciones": [
+            "Una creencia sobre lo «apropiado» para cada sexo, que condiciona cómo se espera que actúen",
+            "Una norma que protege a las mujeres",
+            "Un dato estadístico de la entidad"
+          ],
+          "correcta": 0
+        },
+        {
+          "enunciado": "¿Cuál es un ejemplo de lenguaje incluyente?",
+          "opciones": [
+            "Usar solo el masculino como genérico",
+            "Expresiones que incluyen a mujeres, hombres y la diversidad de género",
+            "Evitar hablar de género"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "¿Qué es el sexismo?",
+          "opciones": [
+            "Atender primero a las mujeres",
+            "Hablar de igualdad en el trabajo",
+            "Prácticas y actitudes que dan trato diferente por el sexo y asumen comportamientos esperados"
+          ],
+          "correcta": 2
+        }
+      ]
+    },
+    {
+      "clave": "tec-16-violencia-mujer-nnaj",
+      "habilidad": "tecnica",
+      "nivel": 3,
+      "titulo": "Protocolo: casos de violencia contra la mujer y contra niñas, niños, adolescentes y jóvenes",
+      "criterioPrincipal": "informacion_correcta",
+      "resumen": "Si en la atención observas o escuchas una posible violencia, escucha sin minimizar ni dudar, ofrece un espacio seguro y privado, evita preguntar detalles innecesarios y orienta la ruta: Línea 155 y Línea Púrpura para mujeres; ICBF (141) y Comisaría de Familia para NNAJ; 123 si el riesgo es inminente. Registra solo los datos esenciales.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 2.1",
+      "verificado": true,
+      "protocolo": 16,
+      "preguntas": [
+        {
+          "enunciado": "Una mujer te cuenta que sufre violencia en casa. ¿Qué haces?",
+          "opciones": [
+            "La escuchas sin dudar, le das un espacio privado y la orientas por la ruta institucional",
+            "Le recomiendas que lo piense bien antes de denunciar",
+            "Le pides todos los detalles para el informe"
+          ],
+          "correcta": 0
+        },
+        {
+          "enunciado": "Sospechas violencia contra un niño. ¿Qué línea del ICBF orienta la ruta de protección?",
+          "opciones": [
+            "La Línea 195",
+            "La Línea 141",
+            "No hay línea; se espera a su cuidador"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "Hay riesgo inminente. ¿A quién acudes de inmediato?",
+          "opciones": [
+            "A tu compañero de turno para que decida mañana",
+            "A la Línea 155 únicamente",
+            "A la Policía Nacional por la Línea 123"
+          ],
+          "correcta": 2
+        },
+        {
+          "enunciado": "¿Qué datos registras de un niño que pidió ayuda?",
+          "opciones": [
+            "Solo los esenciales (nombre, edad, contacto del adulto responsable si es posible)",
+            "Todo el relato con detalle",
+            "Ninguno, por reserva"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "clave": "tec-17-caida-canales",
+      "habilidad": "tecnica",
+      "nivel": 1,
+      "titulo": "Protocolo: caída de canales tecnológicos",
+      "criterioPrincipal": "claridad",
+      "resumen": "Si falla el sistema, la línea o la plataforma, informa de inmediato y con claridad que es una falla temporal, ofrece alternativas (esperar, reprogramar la cita o recibir respuesta por un medio oficial), atiende con las herramientas establecidas y avisa al líder del punto para que se registre la incidencia.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 2.2",
+      "verificado": true,
+      "protocolo": 17,
+      "preguntas": [
+        {
+          "enunciado": "El sistema de turnos se cae con una persona frente a ti. ¿Qué haces primero?",
+          "opciones": [
+            "Esperas en silencio a que vuelva",
+            "Le informas de inmediato que es una falla temporal y pides un momento",
+            "Le dices que vuelva otro día"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "¿Qué alternativas le ofreces?",
+          "opciones": [
+            "Solo esperar",
+            "Que lo intente desde su casa sin más",
+            "Esperar, reprogramar la cita o recibir respuesta por un medio oficial"
+          ],
+          "correcta": 2
+        },
+        {
+          "enunciado": "¿A quién notificas la falla?",
+          "opciones": [
+            "Al coordinador o líder del punto, para registrar la incidencia",
+            "A nadie, es temporal",
+            "A la ciudadanía en la fila, para que denuncie"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "clave": "tec-18-emergencias-internas",
+      "habilidad": "tecnica",
+      "nivel": 3,
+      "titulo": "Protocolo: emergencias internas (apagón, evacuación o alerta de seguridad)",
+      "criterioPrincipal": "claridad",
+      "resumen": "Ante un apagón, evacuación o alerta, mantén una postura tranquila, ubícate en un punto visible y da instrucciones claras y cortas. Guía ordenadamente hacia las salidas, no dejes solos a menores, personas con discapacidad ni a quien lo necesite y no emitas rumores: informa solo lo oficial.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 2.3",
+      "verificado": true,
+      "protocolo": 18,
+      "preguntas": [
+        {
+          "enunciado": "Suena una alarma de evacuación. ¿Cómo hablas a la ciudadanía?",
+          "opciones": [
+            "Con prisa, para que salgan lo antes posible",
+            "Con voz firme y tranquila, con instrucciones claras: salir ordenadamente por las salidas señalizadas",
+            "Preguntando si alguien sabe qué pasa"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "¿A quién no puedes dejar solo durante la evacuación?",
+          "opciones": [
+            "A los servidores de otras entidades",
+            "A quienes ya están cerca de la puerta",
+            "A menores de edad, personas con discapacidad y población vulnerable"
+          ],
+          "correcta": 2
+        },
+        {
+          "enunciado": "Alguien insiste en saber qué ocurre y no hay información. ¿Qué respondes?",
+          "opciones": [
+            "«Estamos siguiendo el protocolo de seguridad; apenas haya información oficial se la daremos»",
+            "Tu hipótesis sobre lo que pasó",
+            "Que no preguntes más"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "clave": "tec-19-congestion",
+      "habilidad": "tecnica",
+      "nivel": 1,
+      "titulo": "Protocolo: congestión de usuarios",
+      "criterioPrincipal": "empatia",
+      "resumen": "Cuando hay mucha demanda, anuncia de manera empática que la espera será mayor, ofrece alternativas (puntos cercanos, citas posteriores, canales virtuales), valida la incomodidad con frases como «entendemos su molestia» y, si ves agitación en la sala, avisa al líder del punto para que pida apoyo de seguridad.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 2.4",
+      "verificado": true,
+      "protocolo": 19,
+      "preguntas": [
+        {
+          "enunciado": "La sala se llena y la espera crece. ¿Qué haces?",
+          "opciones": [
+            "Esperas a que alguien reclame para explicar",
+            "Anuncias con empatia el mayor tiempo de espera y ofreces alternativas",
+            "Apuras a todos para acabar rápido"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "¿Qué alternativas puedes ofrecer?",
+          "opciones": [
+            "Ninguna, es normal esperar",
+            "Que vuelvan el próximo mes",
+            "Puntos cercanos, citas posteriores o canales virtuales"
+          ],
+          "correcta": 2
+        },
+        {
+          "enunciado": "Notas descontento y agitación en la sala. ¿Qué haces?",
+          "opciones": [
+            "Avisas al líder o coordinador para que solicite apoyo de seguridad",
+            "Les pides silencio",
+            "Cierras la atención temporalmente sin avisar"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "clave": "tec-20-crisis-ciudadania",
+      "habilidad": "tecnica",
+      "nivel": 3,
+      "titulo": "Protocolo: crisis emocional de la ciudadanía",
+      "criterioPrincipal": "empatia",
+      "resumen": "Ante una persona en crisis (llanto, ansiedad, desorientación) aplica primeros auxilios psicológicos: ofrece un espacio privado, habla bajo y pausado, no invadas su espacio personal, invítala a respirar contigo (inhalar 4 segundos, sostener 4, exhalar 6, tres veces) y no la dejes sola hasta que llegue apoyo (Línea 123, servicio médico o su red).",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 2.5",
+      "verificado": true,
+      "protocolo": 20,
+      "preguntas": [
+        {
+          "enunciado": "Una persona rompe en llanto con síntomas de ansiedad. ¿Qué haces primero?",
+          "opciones": [
+            "Le tocas el hombro para consolarla",
+            "Le ofreces un espacio privado y le hablas en tono bajo y pausado",
+            "Le pides que se calme para seguir con el trámite"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "¿Cómo es el ejercicio de respiración del manual?",
+          "opciones": [
+            "Respirar rápido varias veces",
+            "Contener el aire un minuto",
+            "Inhalar 4 segundos, sostener 4 y exhalar 6, repetido tres veces"
+          ],
+          "correcta": 2
+        },
+        {
+          "enunciado": "La persona no logra calmarse. ¿Qué haces?",
+          "opciones": [
+            "Pides apoyo especializado (Línea 123 o servicio médico) y no la dejas sola",
+            "La dejas con una compañera de fila",
+            "Continúas el trámite para distraerla"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "clave": "tec-21-sobrecarga-servidor",
+      "habilidad": "tecnica",
+      "nivel": 2,
+      "titulo": "Protocolo: sobrecarga emocional del servidor o servidora",
+      "criterioPrincipal": "empatia",
+      "resumen": "Cuando te sientas desbordado: detente unos segundos, respira profundo tres veces, reconoce lo que sientes («me siento tenso, pero puedo manejarlo») y recuerda que la molestia de la ciudadanía no es personal. Pide relevo temporal, retoma con voz calmada y, después, informa al líder o pide acompañamiento psicosocial si el impacto persiste.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 2.6",
+      "verificado": true,
+      "protocolo": 21,
+      "preguntas": [
+        {
+          "enunciado": "Un ciudadano te grita y sientes tensión. ¿Qué haces primero?",
+          "opciones": [
+            "Le respondes con el mismo tono para ponerle límite",
+            "Te detienes unos segundos y respiras profundo tres veces",
+            "Te levantas sin avisar"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "¿Cómo interpretas la molestia de la ciudadanía?",
+          "opciones": [
+            "Como una falta de respeto que debes corregir",
+            "Como una señal de que haces mal tu trabajo",
+            "Como una reacción a la situación, no algo personal contra ti"
+          ],
+          "correcta": 2
+        },
+        {
+          "enunciado": "Al terminar el episodio sigues agotado. ¿Qué haces?",
+          "opciones": [
+            "Informas al líder y pides acompañamiento psicosocial",
+            "Lo guardas para no preocupar a nadie",
+            "Pides cambio de puesto de inmediato"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "clave": "tec-22-personas-alteradas",
+      "habilidad": "tecnica",
+      "nivel": 3,
+      "titulo": "Protocolo: personas alteradas",
+      "criterioPrincipal": "empatia",
+      "resumen": "Con una persona alterada, escucha sin interrumpir, valida la emoción («le estoy escuchando», «entiendo su molestia»), evita frases como «cálmese», no discutas ni prometas lo que no puedes cumplir y ofrece soluciones realistas. Si la agresividad persiste, avisa al líder y a seguridad, regístralo y denuncia si hubo amenaza o agresión. Si te graba, no lo impidas.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 2.7",
+      "verificado": true,
+      "protocolo": 22,
+      "preguntas": [
+        {
+          "enunciado": "¿Cuál frase ayuda a desescalar?",
+          "opciones": [
+            "«Cálmese, por favor»",
+            "«Le estoy escuchando atentamente; vamos a revisar cómo solucionarlo»",
+            "«No grite»"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "Te piden algo que no puedes resolver. ¿Qué haces?",
+          "opciones": [
+            "Prometes resolverlo para calmar la situación",
+            "Dices que es culpa del sistema",
+            "Explicas con claridad qué sí puedes hacer y no prometes lo que no te compete"
+          ],
+          "correcta": 2
+        },
+        {
+          "enunciado": "La persona sube el tono con lenguaje ofensivo y se acerca. ¿Qué haces?",
+          "opciones": [
+            "Informas al líder del punto y a seguridad, y mantienes distancia segura",
+            "La confrontas para que respete",
+            "La ignoras hasta que se vaya"
+          ],
+          "correcta": 0
+        },
+        {
+          "enunciado": "Después del incidente, ¿qué acciones corresponden?",
+          "opciones": [
+            "Olvidarlo para no afectar el clima laboral",
+            "Registrar fecha, hora, lugar, hechos y testigos, y denunciar si hubo amenaza o agresión",
+            "Publicarlo en redes para dejar constancia"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "La persona te graba con el celular durante la atención. ¿Qué haces?",
+          "opciones": [
+            "Le pides que borre el video",
+            "Suspendes la atención",
+            "No lo impides ni lo cuestionas y sigues con trato profesional"
+          ],
+          "correcta": 2
+        }
+      ]
+    },
+    {
+      "clave": "tec-23-fallecimiento",
+      "habilidad": "tecnica",
+      "nivel": 3,
+      "titulo": "Protocolo: fallecimiento en un punto de atención",
+      "criterioPrincipal": "informacion_correcta",
+      "resumen": "Si una persona fallece en el punto: conserva la calma, suspende la actividad en el área y pide apoyo de seguridad, no manipules el cuerpo ni sus objetos, llama al 123 con la dirección exacta y avisa al coordinador. Acompaña a los familiares en un espacio privado, no des información médica ni conjeturas, colabora con las autoridades y levanta un acta interna.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 2.8",
+      "verificado": true,
+      "protocolo": 23,
+      "preguntas": [
+        {
+          "enunciado": "¿Qué haces con el cuerpo y las pertenencias de la persona fallecida?",
+          "opciones": [
+            "No los manipulas, para preservar la escena",
+            "Las guardas en un lugar seguro",
+            "Las entregas a un familiar de inmediato"
+          ],
+          "correcta": 0
+        },
+        {
+          "enunciado": "¿Qué informas al llamar a la Línea 123?",
+          "opciones": [
+            "Solo que hay una emergencia",
+            "La dirección exacta, que se trata de un fallecimiento y si la persona era usuaria o visitante",
+            "La causa probable del fallecimiento"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "Los familiares te preguntan qué le pasó. ¿Qué haces?",
+          "opciones": [
+            "Les cuentas lo que viste con detalle",
+            "Les sugieres una causa para tranquilizarlos",
+            "No das información médica ni conjeturas y los remites a la autoridad competente"
+          ],
+          "correcta": 2
+        }
+      ]
+    },
+    {
+      "clave": "tec-24-enfermedad-subita",
+      "habilidad": "tecnica",
+      "nivel": 3,
+      "titulo": "Protocolo: enfermedades de aparición súbita",
+      "criterioPrincipal": "informacion_correcta",
+      "resumen": "Ante una enfermedad repentina evalúa si es grave, evita aglomeraciones y llama de inmediato al 123 indicando dirección, síntomas y si hay brigadistas. Aplica primeros auxilios solo si tienes capacitación certificada, no des medicamentos ni alimentos, habla con calma y colabora con el personal de salud al llegar.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 2.9",
+      "verificado": true,
+      "protocolo": 24,
+      "preguntas": [
+        {
+          "enunciado": "Un ciudadano se siente mal de repente. ¿Qué haces?",
+          "opciones": [
+            "Evalúas la gravedad, evitas aglomeraciones y llamas al 123 si es necesario",
+            "Le pides que espere su turno",
+            "Le das una pastilla que tengas a la mano"
+          ],
+          "correcta": 0
+        },
+        {
+          "enunciado": "¿Cuándo aplicas maniobras de primeros auxilios?",
+          "opciones": [
+            "Siempre, es mejor hacer algo que nada",
+            "Solo si cuentas con capacitación certificada",
+            "Nunca, aunque estés capacitado"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "¿Qué informas a la Línea 123?",
+          "opciones": [
+            "Solo el nombre del punto",
+            "Un diagnóstico probable",
+            "Dirección exacta, síntomas y estado de la persona, y si hay brigadistas"
+          ],
+          "correcta": 2
+        }
+      ]
+    },
+    {
+      "clave": "tec-25-embriaguez",
+      "habilidad": "tecnica",
+      "nivel": 3,
+      "titulo": "Protocolo: personas en estado de embriaguez",
+      "criterioPrincipal": "claridad",
+      "resumen": "Identifica la situación y evalúa el riesgo. Con riesgo bajo (tranquila), habla en tono bajo y directo y facilita que salga con seguridad. Con riesgo alto (agresiva o sin poder cuidarse), aléjate y protégete, nunca la retengas a la fuerza, avisa a seguridad o a tu superior y contacta a la Policía si hay peligro inminente. Documenta el incidente.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, protocolo 2.10",
+      "verificado": true,
+      "protocolo": 25,
+      "preguntas": [
+        {
+          "enunciado": "¿Qué haces primero ante una persona con signos de embriaguez?",
+          "opciones": [
+            "Evaluar si representa un riesgo para sí misma, el personal u otras personas",
+            "Pedirle que se retire de inmediato",
+            "Atenderla rápido para que se vaya"
+          ],
+          "correcta": 0
+        },
+        {
+          "enunciado": "La persona es agresiva y no puede cuidarse. ¿Qué haces?",
+          "opciones": [
+            "La sujetas hasta que llegue la Policía",
+            "Te alejas y te proteges, y avisas a seguridad o a tu superior",
+            "La confrontas para que se calme"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "Está ebria pero tranquila. ¿Qué haces?",
+          "opciones": [
+            "La ignoras",
+            "La retienes hasta que llegue la Policía",
+            "Hablas en tono bajo y directo y facilitas su salida segura"
+          ],
+          "correcta": 2
+        },
+        {
+          "enunciado": "¿Por qué documentas el incidente?",
+          "opciones": [
+            "Para futuras referencias o por si se presenta una queja",
+            "Para sancionar a la persona",
+            "No se documenta"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "clave": "soc-01-primeros-auxilios-servidor",
+      "habilidad": "socioemocional",
+      "nivel": 1,
+      "titulo": "Primeros auxilios emocionales para ti: pausa y respiración",
+      "criterioPrincipal": "empatia",
+      "resumen": "Cuando una atención te desborda, haz una pausa corta: detente unos segundos, respira profundo tres veces, nombra lo que sientes («estoy tenso, pero puedo manejarlo») y recuerda que la molestia de la persona no es contra ti. Retoma con voz calmada y actitud neutral.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, 2.6 (sobrecarga emocional del servidor); guía de primeros auxilios psicológicos de la OMS (2011)",
+      "verificado": true,
+      "preguntas": [
+        {
+          "enunciado": "¿Qué haces apenas notas que la situación te desborda?",
+          "opciones": [
+            "Sigo atendiendo más rápido para terminar",
+            "Me detengo unos segundos y respiro profundo tres veces",
+            "Le respondo con firmeza a la persona"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "¿Qué te dices para reconocer la emoción?",
+          "opciones": [
+            "«Esta persona me odia»",
+            "«No debería sentir esto»",
+            "«Me siento tenso, pero puedo manejar esta situación»"
+          ],
+          "correcta": 2
+        },
+        {
+          "enunciado": "¿Cómo retomas la atención?",
+          "opciones": [
+            "Con actitud neutral y voz calmada",
+            "Con ironía para marcar límites",
+            "Evitando mirarla"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "clave": "soc-02-escucha-activa",
+      "habilidad": "socioemocional",
+      "nivel": 1,
+      "titulo": "Escucha activa en 3 gestos",
+      "criterioPrincipal": "empatia",
+      "resumen": "Escuchar es una herramienta de calma. Deja hablar sin interrumpir, mantén una postura abierta, mira a la persona y devuélvele lo que entendiste en tus palabras («entiendo que lleva tres visitas»). Mientras escuchas, no busques tu respuesta: busca entender qué necesita.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, 2.5 y 2.7 (escucha activa)",
+      "verificado": true,
+      "preguntas": [
+        {
+          "enunciado": "¿Cuándo hablas mientras la persona se desahoga?",
+          "opciones": [
+            "En cuanto ves el error en su relato",
+            "Después de que termine, sin interrumpirla",
+            "Cada vez que puedas aclarar algo"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "¿Qué muestra una postura abierta?",
+          "opciones": [
+            "Brazos cruzados y mirada en la pantalla",
+            "Distancia máxima del mostrador",
+            "Cuerpo hacia la persona, brazos sin cruzar y contacto visual"
+          ],
+          "correcta": 2
+        },
+        {
+          "enunciado": "¿Para qué sirve repetir con tus palabras lo que entendiste?",
+          "opciones": [
+            "Para confirmar que entendiste y que la persona se sienta escuchada",
+            "Para ganar tiempo",
+            "Para corregir su lenguaje"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "clave": "soc-03-desescalar-inconforme",
+      "habilidad": "socioemocional",
+      "nivel": 2,
+      "titulo": "Desescalar al ciudadano inconforme",
+      "criterioPrincipal": "empatia",
+      "resumen": "Para bajar la tensión: valida lo que siente, habla bajo y pausado, ofrece lo posible y evita discutir. Usa frases como «estoy aquí para ayudarle» o «entiendo su molestia» y evita «cálmese» o «no grite», que suelen escalar. No culpes al sistema ni a tus compañeros.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, 2.6 y 2.7",
+      "verificado": true,
+      "preguntas": [
+        {
+          "enunciado": "¿Cuál frase suele escalar el conflicto?",
+          "opciones": [
+            "«Entiendo su molestia»",
+            "«Cálmese»",
+            "«Estoy aquí para ayudarle»"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "La persona dice «esto siempre falla». ¿Qué respondes?",
+          "opciones": [
+            "«Sí, este sistema siempre falla»",
+            "«Usted no entiende cómo funciona»",
+            "«Entiendo su molestia; vamos a ver cómo resolverlo»"
+          ],
+          "correcta": 2
+        },
+        {
+          "enunciado": "¿Qué haces con tu tono de voz?",
+          "opciones": [
+            "Lo mantienes bajo y pausado, aunque la persona lo suba",
+            "Lo subes para que te escuche",
+            "Hablas rápido para terminar pronto"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "clave": "soc-04-limites",
+      "habilidad": "socioemocional",
+      "nivel": 2,
+      "titulo": "Poner límites con respeto",
+      "criterioPrincipal": "claridad",
+      "resumen": "Poner un límite no es confrontar. Compromete solo lo que puedes cumplir, no entres en debates sobre quién tiene la razón y, si la situación escala, di que necesitas ausentarte un momento y pide apoyo. Mantén una distancia segura y no te quedes solo con una persona amenazante.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, 2.7",
+      "verificado": true,
+      "preguntas": [
+        {
+          "enunciado": "Te exigen algo que no está en tus manos. ¿Qué haces?",
+          "opciones": [
+            "Lo prometes para ganar tiempo",
+            "Dices con claridad lo que sí puedes hacer y lo llevas al área correspondiente",
+            "Discutes por qué no se puede"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "La situación se escala. ¿Qué haces?",
+          "opciones": [
+            "Te quedas hasta que se calme",
+            "Elevas el tono para imponerte",
+            "Indicas que debes ausentarte un momento y pides apoyo"
+          ],
+          "correcta": 2
+        },
+        {
+          "enunciado": "¿Cómo mantienes una distancia segura?",
+          "opciones": [
+            "Sin confrontar y avisando a un compañero o a seguridad",
+            "Retirándote del puesto sin avisar",
+            "Poniendo una barrera de objetos"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "clave": "soc-05-despues-del-episodio",
+      "habilidad": "socioemocional",
+      "nivel": 3,
+      "titulo": "Después del episodio difícil: registrar y pedir apoyo",
+      "criterioPrincipal": "cierre",
+      "resumen": "Después de una situación fuerte, cierra bien: informa al líder, registra fecha, hora, lugar, hechos y testigos y, si hubo amenaza o agresión, interpón la denuncia. Si el impacto emocional persiste, pide acompañamiento psicosocial: cuidarte también es cuidar el servicio.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, 2.6 y 2.7 (acciones posteriores)",
+      "verificado": true,
+      "preguntas": [
+        {
+          "enunciado": "¿Qué incluye el registro del incidente?",
+          "opciones": [
+            "Tu opinión sobre la persona",
+            "Fecha, hora, lugar, descripción de los hechos y testigos",
+            "Solo el nombre de la persona"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "Hubo amenaza directa. ¿Qué corresponde?",
+          "opciones": [
+            "Dejarlo pasar si la persona se disculpó",
+            "Resolver tú mismo con la persona",
+            "Informar al líder y denunciar ante Fiscalía o Policía"
+          ],
+          "correcta": 2
+        },
+        {
+          "enunciado": "El episodio te dejó agotamiento emocional. ¿Qué haces?",
+          "opciones": [
+            "Informas al líder y solicitas acompañamiento psicosocial",
+            "Esperas a que se pase solo",
+            "Evitas el tema para no preocupar a nadie"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "clave": "soc-06-autocuidado",
+      "habilidad": "socioemocional",
+      "nivel": 3,
+      "titulo": "Autocuidado sostenido en la jornada",
+      "criterioPrincipal": "empatia",
+      "resumen": "El autocuidado es parte del servicio. Planea pausas cortas, acuerda con tu equipo relevos para los momentos difíciles, identifica a una persona de confianza en el punto y reconoce tus señales de agotamiento (irritabilidad, cansancio, pérdida de concentración) antes de que se acumulen.",
+      "fuente": "Principios del manual (2.6: «cuidarse es también cuidar a los demás»); las prácticas de pausas y relevos son propuesta del programa, pendientes de validar con el área de bienestar",
+      "verificado": false,
+      "preguntas": [
+        {
+          "enunciado": "¿Por qué el autocuidado importa para el servicio?",
+          "opciones": [
+            "Es un asunto personal sin efecto en el servicio",
+            "Tu equilibrio emocional protege tu bienestar y mejora la calidad del servicio",
+            "Solo sirve para evitar sanciones"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "¿Cuál es una señal temprana de agotamiento?",
+          "opciones": [
+            "Tener sed",
+            "Ver mucha gente en la sala",
+            "Irritabilidad y dificultad para concentrarte"
+          ],
+          "correcta": 2
+        },
+        {
+          "enunciado": "¿Qué acuerdo con el equipo ayuda?",
+          "opciones": [
+            "Un relevo corto cuando alguien lo necesite",
+            "Que nadie deje su puesto por ningún motivo",
+            "Que cada quien resuelva solo"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "clave": "est-01-anunciar-espera",
+      "habilidad": "estrategica",
+      "nivel": 1,
+      "titulo": "Anunciar una espera larga sin perder la confianza",
+      "criterioPrincipal": "claridad",
+      "resumen": "Cuando la demanda sube, el coordinador anuncia a la sala, con voz clara y empática, que la espera será mayor, agradece la comprensión y ofrece alternativas (otros puntos, citas, canales virtuales). Informar a tiempo reduce la tensión.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, 2.4 (congestión de usuarios)",
+      "verificado": true,
+      "preguntas": [
+        {
+          "enunciado": "¿Qué incluye un buen anuncio de espera larga?",
+          "opciones": [
+            "Solo «disculpen la demora»",
+            "La razón, que la espera será mayor, gracias por la comprensión y alternativas",
+            "Nada: es mejor no alarmar"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "¿Cuándo anuncias?",
+          "opciones": [
+            "Cuando alguien reclama",
+            "Al final de la jornada",
+            "Apenas notas que la espera supera lo habitual"
+          ],
+          "correcta": 2
+        },
+        {
+          "enunciado": "¿Cómo es el tono?",
+          "opciones": [
+            "Claro, sereno y pausado, validando la incomodidad",
+            "Autoritario, para ordenar la fila",
+            "Muy rápido, para ahorrar tiempo"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "clave": "est-02-falla-sistema",
+      "habilidad": "estrategica",
+      "nivel": 1,
+      "titulo": "Falla del sistema: tu plan B en el punto",
+      "criterioPrincipal": "claridad",
+      "resumen": "Si cae el sistema, el coordinador informa a la sala, ofrece opciones (esperar, reprogramar la cita, recibir respuesta por un medio oficial), organiza la atención con las herramientas disponibles y registra la incidencia en la mesa de servicio.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, 2.2 (caída de canales tecnológicos)",
+      "verificado": true,
+      "preguntas": [
+        {
+          "enunciado": "¿Qué haces primero ante una falla general?",
+          "opciones": [
+            "Esperas a ver si vuelve sola",
+            "Informas a la sala y organizas el plan B",
+            "Cierras el punto"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "¿Dónde se registra la incidencia?",
+          "opciones": [
+            "Solo en el cuaderno del punto",
+            "No se registra si fue temporal",
+            "En la mesa de servicio"
+          ],
+          "correcta": 2
+        },
+        {
+          "enunciado": "¿Qué ofreces a las personas afectadas?",
+          "opciones": [
+            "Esperar, reprogramar la cita o recibir respuesta por un medio oficial",
+            "Solo volver al día siguiente",
+            "Que vuelvan a hacer la fila"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "clave": "est-03-picos-demanda",
+      "habilidad": "estrategica",
+      "nivel": 2,
+      "titulo": "Anticipar picos de demanda",
+      "criterioPrincipal": "claridad",
+      "resumen": "Los picos suelen repetirse (inicio de mes, después de festivos, cierres de plazos). Revisa la fila y los turnos a lo largo del día, avisa con anticipación qué trámites tienen más espera y activa alternativas antes de que la sala se llene.",
+      "fuente": "Buena práctica general de gestión de colas; no está en el manual v3 (solo la congestión en 2.4). Validar con la Subsecretaría de Servicio a la Ciudadanía",
+      "verificado": false,
+      "preguntas": [
+        {
+          "enunciado": "¿Qué señal indica un pico próximo?",
+          "opciones": [
+            "La opinión de un compañero",
+            "Los registros de días anteriores y fechas de cierre de plazos",
+            "Que la sala esté vacía"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "¿Cuándo activas alternativas?",
+          "opciones": [
+            "Cuando hay reclamos",
+            "Al terminar el pico",
+            "Antes de que la sala se llene"
+          ],
+          "correcta": 2
+        },
+        {
+          "enunciado": "¿Qué comunicas con anticipación?",
+          "opciones": [
+            "Los trámites con más espera y los canales alternativos",
+            "Que todo está normal",
+            "Nada, para no generar alarma"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "clave": "est-04-disculpa-institucional",
+      "habilidad": "estrategica",
+      "nivel": 2,
+      "titulo": "Disculpa institucional que repara",
+      "criterioPrincipal": "cierre",
+      "resumen": "Una buena disculpa reconoce el problema sin culpar a nadie, explica con honestidad qué pasó, dice qué se hará y cuándo y se cumple. Evita culpar al sistema, al equipo o a superiores frente a la ciudadanía y no prometas lo que no puedes cumplir.",
+      "fuente": "Estructura propia del programa basada en las pautas del manual v3, 2.6 («nunca culpe al sistema, al equipo o a superiores»); no es un protocolo oficial",
+      "verificado": false,
+      "preguntas": [
+        {
+          "enunciado": "¿Qué incluye una disculpa institucional?",
+          "opciones": [
+            "Solo «lo sentimos»",
+            "Reconocimiento del problema, explicación honesta, qué se hará y cuándo",
+            "La explicación de por qué fue culpa de otra área"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "¿Qué evitas decir frente a la ciudadanía?",
+          "opciones": [
+            "«Entendemos su molestia»",
+            "«Vamos a revisar qué pasó»",
+            "«Esto siempre falla» o culpar al sistema o al equipo"
+          ],
+          "correcta": 2
+        },
+        {
+          "enunciado": "¿Qué haces después de prometer una solución?",
+          "opciones": [
+            "La cumples o informas a tiempo por qué no se pudo",
+            "Esperas a que la persona vuelva a preguntar",
+            "La dejas a criterio de cada servidor"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "clave": "est-05-redistribuir-personal",
+      "habilidad": "estrategica",
+      "nivel": 3,
+      "titulo": "Redistribuir el personal durante la jornada",
+      "criterioPrincipal": "claridad",
+      "resumen": "Cuando la demanda cambia, el coordinador mueve personas hacia donde más se necesitan (por ejemplo, de un módulo con poca fila a otro saturado), cuida los relevos de quienes atienden situaciones difíciles y comunica los cambios al equipo con claridad y sin dejar módulos sin cobertura.",
+      "fuente": "Buena práctica de gestión de punto; no figura en el manual v3. Validar con coordinadores de la red CADE",
+      "verificado": false,
+      "preguntas": [
+        {
+          "enunciado": "¿Qué mueves primero al redistribuir?",
+          "opciones": [
+            "Solo a quienes menos se quejan",
+            "Personas de módulos con poca fila a los saturados, con cobertura asegurada",
+            "A cualquiera, sin avisar"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "¿A quién cuidas especialmente en la redistribución?",
+          "opciones": [
+            "A quienes llevan menos tiempo",
+            "A nadie en particular",
+            "A quienes acaban de atender situaciones difíciles"
+          ],
+          "correcta": 2
+        },
+        {
+          "enunciado": "¿Cómo comunicas el cambio?",
+          "opciones": [
+            "Con claridad al equipo, indicando quién cubre cada módulo",
+            "Por rumores entre compañeros",
+            "Al final de la jornada"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "clave": "est-06-emergencia-en-el-punto",
+      "habilidad": "estrategica",
+      "nivel": 3,
+      "titulo": "Emergencias en el punto: la ruta del coordinador",
+      "criterioPrincipal": "informacion_correcta",
+      "resumen": "En emergencias (evacuación, fallecimiento, enfermedad súbita, agresión) el coordinador activa la ruta: llama al 123 con la dirección exacta, pide apoyo de seguridad, protege a quienes necesitan ayuda, controla la información, reorganiza el servicio y levanta el acta interna.",
+      "fuente": "Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), cap. III, 2.3, 2.7, 2.8 y 2.9",
+      "verificado": true,
+      "preguntas": [
+        {
+          "enunciado": "¿Qué informas al llamar al 123?",
+          "opciones": [
+            "Solo que necesitas ayuda",
+            "Dirección exacta, qué ocurrió y estado de la persona",
+            "Un diagnóstico"
+          ],
+          "correcta": 1
+        },
+        {
+          "enunciado": "¿Qué haces con la información durante la emergencia?",
+          "opciones": [
+            "Compartes tus hipótesis para tranquilizar",
+            "Pides a todos que publiquen lo que ven",
+            "Das solo lo oficial y evitas rumores"
+          ],
+          "correcta": 2
+        },
+        {
+          "enunciado": "¿Qué documentas al terminar?",
+          "opciones": [
+            "Acta interna con fecha, hora, descripción, quién activó la ruta y autoridades que atendieron",
+            "Nada si no hubo heridos",
+            "Solo el nombre de la persona afectada"
+          ],
+          "correcta": 0
+        }
+      ]
+    }
+  ]
+}
