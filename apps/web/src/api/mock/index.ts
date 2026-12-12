@@ -830,19 +830,26 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       const owner = db().users.get(found.userId);
       return { valido: true as const, codigo: found.codigo, nombre: owner?.nombre ?? '', ruta: db().route.nombre, entidad: ENTITY.nombre, emitidoEn: found.emitidoEn };
     },
+    adminListRoutes: async () => {
+      staff(['admin', 'mentora', 'contenido']);
+      return { rutas: [{ ...db().route }] };
+    },
     adminGetRoute: async (id) => {
       staff(['admin', 'mentora', 'contenido']);
       if (id !== db().route.id) throw notFound('ruta_no_encontrada', 'esa ruta');
       return routeView();
     },
     adminUpdateRoute: async (id, body) => {
-      staff(['admin']);
+      staff(['admin', 'contenido']);
       const d = db();
       if (id !== d.route.id) throw notFound('ruta_no_encontrada', 'esa ruta');
       if (body.unidades) {
+        // Mismas reglas que la API (`route-design.ts`): exactamente las unidades de la ruta y al menos una obligatoria.
         const ids = body.unidades.map((u) => u.unitId);
+        const actuales = d.routeUnits.map((u) => u.unitId);
         if (new Set(ids).size !== ids.length) throw rule('unidades_repetidas', 'Cada unidad va una sola vez');
-        if (ids.some((x) => !UNITS.some((u) => u.id === x))) throw rule('unidad_invalida', 'Esa unidad no existe');
+        if (ids.some((x) => !actuales.includes(x))) throw rule('unidad_ajena', 'Esas unidades no son de la ruta');
+        if (actuales.some((x) => !ids.includes(x))) throw rule('unidades_incompletas', 'Faltan unidades de la ruta');
         if (!body.unidades.some((u) => u.obligatoria)) throw rule('sin_obligatorias', 'La ruta necesita al menos una unidad obligatoria');
         d.routeUnits = [...body.unidades]
           .sort((a, b) => a.orden - b.orden)

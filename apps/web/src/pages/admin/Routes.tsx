@@ -5,7 +5,7 @@ import { Badge, Button, Card, IconButton, Segmented, Switch, TextField, Toast } 
 import { api, apiMode } from '../../api';
 import { LoadState } from '../../components/LoadState';
 import { PageHeader } from '../../components/PageHeader';
-import { sampleLearnerRoute, unitCatalog } from '../../lib/entityRoute';
+import { unitCatalog } from '../../lib/entityRoute';
 import { CHANNEL_LABEL, CRITERION_LABEL } from '../../lib/format';
 import { errorText, isMissingEndpoint, useLoad } from '../../lib/useLoad';
 
@@ -23,22 +23,12 @@ interface Loaded {
   catalogo: Unit[];
 }
 
-/** La analítica conoce las rutas de la entidad; si no, la ruta de un servidor. */
-async function findRouteId(): Promise<string | null> {
-  try {
-    const first = (await api.adminDashboard?.())?.avancePorRuta[0];
-    if (first) return first.routeId;
-  } catch (e) {
-    // Sin permiso: el rol no entra al panel. Si solo falta el tablero, se busca la ruta de otra forma.
-    if (e instanceof ApiError && e.status === 403) throw e;
-  }
-  return (await sampleLearnerRoute())?.ruta.id ?? null;
-}
-
+/** Primera ruta de la entidad de la sesión (`GET /admin/routes`). */
 async function loadRoute(): Promise<Loaded> {
-  const id = await findRouteId();
-  if (!id) throw new ApiError(404, 'sin_ruta', 'Tu entidad aún no tiene una ruta.');
   try {
+    if (!api.adminListRoutes) throw new ApiError(501, 'mock_pendiente', 'Sin lista de rutas');
+    const id = (await api.adminListRoutes()).rutas[0]?.id;
+    if (!id) throw new ApiError(404, 'sin_ruta', 'Tu entidad aún no tiene una ruta.');
     const route = await api.adminGetRoute(id);
     return { route, catalogo: await unitCatalog(route.catalogo) };
   } catch (e) {

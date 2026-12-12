@@ -2,6 +2,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@servigov/contracts';
 import { api } from '../src/api';
 import { MOCK_LOGIN_CODE, resetMockData } from '../src/api/mock';
 import { routes } from '../src/routes';
@@ -144,5 +145,30 @@ describe('D14 · diseñar una ruta', () => {
     expect(ruta.ruta.umbral).toBe(80);
     expect(ruta.unidades.map((u) => u.unidad.id)).toEqual(['un-1', 'un-2', 'un-3', 'un-5', 'un-4']);
     expect(ruta.unidades.find((u) => u.unidad.id === 'un-4')?.obligatoria).toBe(false);
+  });
+
+  it('abre la ruta con GET /admin/routes (sin buscarla en el tablero) y explica el rechazo del PUT', async () => {
+    const user = userEvent.setup();
+    await loginAs('carlos.ruiz@tramites.example');
+    const list = vi.spyOn(api, 'adminListRoutes');
+    const dash = vi.spyOn(api, 'adminDashboard');
+    vi.spyOn(api, 'adminUpdateRoute').mockRejectedValueOnce(new ApiError(400, 'unidades_incompletas', 'Faltan unidades de la ruta'));
+    renderAt('/admin/rutas');
+    await screen.findByRole('button', { name: 'Guardar ruta' });
+    expect(list).toHaveBeenCalled();
+    expect(dash).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('radio', { name: '80' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar ruta' }));
+    expect(await screen.findByText('Faltan unidades de la ruta. Recarga la página para ver todas y guarda de nuevo.')).toBeTruthy();
+  });
+
+  it('la API simulada rechaza una ruta sin obligatorias o con unidades faltantes, como la API', async () => {
+    await loginAs('carlos.ruiz@tramites.example');
+    const { rutas } = await api.adminListRoutes!();
+    const { unidades } = await api.adminGetRoute(rutas[0]!.id);
+    await expect(api.adminUpdateRoute(rutas[0]!.id, { unidades: unidades.slice(1).map((u) => ({ ...u })) })).rejects.toMatchObject({ code: 'unidades_incompletas' });
+    await expect(api.adminUpdateRoute(rutas[0]!.id, { unidades: unidades.map((u) => ({ ...u, obligatoria: false })) })).rejects.toMatchObject({
+      code: 'sin_obligatorias',
+    });
   });
 });

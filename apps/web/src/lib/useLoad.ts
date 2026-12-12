@@ -69,7 +69,11 @@ const ERROR_TEXT: Record<string, (e: ApiError) => string> = {
   caso_existente: () => 'Ya hay un caso de ese trámite. Búscalo en la lista.',
   caso_ya_aprobado: () => 'Ese caso ya estaba aprobado.',
   fuente_no_disponible: () => 'No pudimos consultar los trámites ahora. Intenta de nuevo en un momento.',
-  sin_obligatorias: () => 'Marca al menos una unidad como obligatoria.',
+  sin_obligatorias: () => 'Marca al menos una unidad como obligatoria: sin ella no hay certificado.',
+  unidades_incompletas: () => 'Faltan unidades de la ruta. Recarga la página para ver todas y guarda de nuevo.',
+  unidad_ajena: () => 'Hay una unidad que no es de esta ruta. Recarga la página y guarda de nuevo.',
+  unidades_repetidas: () => 'Una unidad quedó repetida. Recarga la página y guarda de nuevo.',
+  ruta_no_encontrada: () => 'No encontramos esa ruta en tu entidad.',
 };
 
 /** La API aún no tiene ese endpoint (404 `no_encontrado`, 405) o el mock no lo simula (501). */

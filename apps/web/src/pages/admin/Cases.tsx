@@ -37,7 +37,8 @@ interface Loaded {
 async function loadCases(): Promise<Loaded> {
   if (!api.adminCases) throw new Error('Casos no disponibles');
   const { casos, unidades } = await api.adminCases();
-  return { casos, unidades: await unitCatalog(unidades) };
+  // La API ya manda las unidades; solo sin ellas (servidor viejo) se buscan por otro camino.
+  return { casos, unidades: unidades ?? (await unitCatalog()) };
 }
 
 const StateBadge = ({ c }: { c: AdminCaseDraft }) =>

@@ -70,6 +70,7 @@ export function createHttpClient(baseUrl = '', fetchImpl: typeof fetch = (...a) 
     adminCases: (query) => call('adminCases', { query }),
     adminCaseFromTramite: (body) => call('adminCaseFromTramite', { body }),
     adminApproveCase: (id) => call('adminApproveCase', { params: { id } }),
+    adminListRoutes: () => call('adminListRoutes'),
     adminGetRoute: (id) => call('adminGetRoute', { params: { id } }),
     adminUpdateRoute: (id, body) => call('adminUpdateRoute', { params: { id }, body }),
     adminDashboard: (query) => call('adminDashboard', { query }),
