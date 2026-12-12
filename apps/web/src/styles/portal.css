@@ -114,6 +114,17 @@
   html[data-immersive] .convo-grid { gap: 0; }
   html[data-immersive] .chat { height: 100dvh; min-height: 0; border: 0; border-radius: 0; }
   html[data-immersive] .chat__scroll { max-height: none; min-height: 0; }
+  /* Pantallas inmersivas que no son chat (M11 video, M17 caso de voz, M19 evaluación): margen propio y CTA fijo abajo. */
+  html[data-immersive] .imm-page { min-height: 100dvh; padding: var(--sp-2) var(--sp-4) 0; }
+  html[data-immersive] .imm-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: 0 calc(-1 * var(--sp-4));
+    padding: var(--sp-3) var(--sp-4) var(--sp-4);
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+  }
 }
 
 /* ---------- M19 · Evaluación propuesta / M20-D07 · Devolución ---------- */

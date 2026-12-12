@@ -32,7 +32,7 @@ interface Ctx {
   lesson: Lesson;
   progreso: { completada: boolean; mensajes: ChatMessage[] } | null;
   unit: RouteUnit | null;
-  /** Posición de la lección en la ruta (1-based) y total, para «Lección 2 de 5». */
+  /** Posición de la lección dentro de su unidad (1-based) y total de la unidad: «Lección 2 de 5». */
   pos: number;
   total: number;
   /** Siguiente lección de la misma unidad (o de la ruta). */
@@ -48,13 +48,14 @@ async function loadLesson(id: string): Promise<Ctx> {
   const all = route?.unidades.flatMap((u) => u.lecciones) ?? [];
   const idx = all.findIndex((l) => l.id === id);
   const inUnit = unit?.lecciones ?? [];
-  const after = inUnit.slice(inUnit.findIndex((l) => l.id === id) + 1);
+  const at = inUnit.findIndex((l) => l.id === id);
+  const after = inUnit.slice(at + 1);
   return {
     lesson: res.leccion,
     progreso: res.progreso ?? null,
     unit,
-    pos: idx + 1,
-    total: all.length,
+    pos: at + 1,
+    total: inUnit.length,
     next: after[0] ?? all[idx + 1] ?? null,
     practice: inUnit.find((l) => l.tipo === 'practica') ?? null,
     video: inUnit.find((l) => l.tipo === 'video') ?? null,
@@ -120,6 +121,7 @@ function PracticeRedirect({ ctx }: { ctx: Ctx }) {
 function VideoLesson({ ctx }: { ctx: Ctx }) {
   const { lesson } = ctx;
   useDocTitle(`Video · ${lesson.titulo}`);
+  useImmersive();
   const dur = c<number>(lesson, 'duracionSeg') ?? 240;
   const pausas = c<Question[]>(lesson, 'pausas') ?? [];
   const capitulos = c<{ t: string; titulo: string }[]>(lesson, 'capitulos') ?? [];
@@ -129,7 +131,7 @@ function VideoLesson({ ctx }: { ctx: Ctx }) {
   const [subs, setSubs] = useState(true);
   const [answered, setAnswered] = useState<Record<string, { opcion: string; correcta: boolean | null; texto: string }>>({});
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(ctx.progreso?.completada ?? false);
+  const [skipped, setSkipped] = useState(false);
   const navigate = useNavigate();
   const pending = pausas.find((p) => (p.segundo ?? 0) <= time && !answered[p.id]);
   const finished = time >= dur;
@@ -150,7 +152,6 @@ function VideoLesson({ ctx }: { ctx: Ctx }) {
     try {
       const res = await api.answerLesson(lesson.id, { preguntaId: q.id, respuesta: opcion });
       setAnswered((a) => ({ ...a, [q.id]: { opcion, correcta: res.correcta, texto: replyOf(res.mensajes).map((m) => m.texto).join(' ') } }));
-      if (res.completada) setDone(true);
     } catch (e) {
       setError(errorText(e));
     }
@@ -161,16 +162,17 @@ function VideoLesson({ ctx }: { ctx: Ctx }) {
     setTime(Math.min(dur, Number(m) * 60 + Number(s)));
   };
   const nextHref = ctx.next ? lessonHref(ctx.next) : '/app';
-  const ready = finished || done;
+  // «Seguir» solo cuando el video terminó, la persona lo saltó a propósito o ya lo había completado antes.
+  const ready = finished || skipped || Boolean(ctx.progreso?.completada);
   const lastAnswer = Object.entries(answered).at(-1)?.[1];
 
   return (
-    <div className="lesson-page">
+    <div className="lesson-page imm-page">
       <div className="lesson-top">
         <Link to="/app" className="sg-iconbtn sg-iconbtn--plain" aria-label="Volver a mi ruta">
           <ChevronLeft size={24} aria-hidden="true" />
         </Link>
-        <span className="sg-t-s sg-muted grow">{ctx.total > 0 ? `Lección ${ctx.pos} de ${ctx.total}` : 'Lección'}</span>
+        <span className="sg-t-s sg-muted grow">{ctx.total > 0 && ctx.pos > 0 ? `Lección ${ctx.pos} de ${ctx.total}` : 'Lección'}</span>
         <button type="button" className="chip-toggle" aria-pressed={subs} onClick={() => setSubs((v) => !v)}>
           <Captions size={18} aria-hidden="true" /> Subtítulos
         </button>
@@ -262,10 +264,15 @@ function VideoLesson({ ctx }: { ctx: Ctx }) {
               </ul>
             </Card>
           ) : null}
-          <div className="lesson-actions">
+          <div className="lesson-actions imm-foot">
             <Button block onClick={() => navigate(nextHref)} disabled={!ready}>
               {ready ? (ctx.next?.tipo === 'clase' ? 'Seguir con Sofía' : 'Seguir') : 'Mira el video para seguir'}
             </Button>
+            {!ready ? (
+              <button type="button" className="link-strong link-btn" onClick={() => setSkipped(true)}>
+                Saltar el video
+              </button>
+            ) : null}
             {ctx.quiz ? (
               <Link to={lessonHref(ctx.quiz)} className="link-strong">
                 Ir directo a las preguntas

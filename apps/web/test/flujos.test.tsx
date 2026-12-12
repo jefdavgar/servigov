@@ -83,6 +83,31 @@ describe('M07–M09 · diagnóstico hasta la ruta sugerida', () => {
   });
 });
 
+describe('M11 · video', () => {
+  it('cuenta la lección dentro de su unidad', async () => {
+    renderAt('/app/leccion/l-5');
+    expect(await screen.findByText('Lección 1 de 4')).toBeTruthy();
+    // Ya la había completado antes: puede seguir con Sofía (la clase es la siguiente).
+    expect((screen.getByRole('button', { name: 'Seguir con Sofía' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('«Seguir» espera al final del video o a que la persona lo salte, no a la pausa', async () => {
+    const user = userEvent.setup();
+    renderAt('/app/leccion/l-14');
+    expect(await screen.findByText('Lección 1 de 2')).toBeTruthy();
+    const waitBtn = screen.getByRole('button', { name: 'Mira el video para seguir' }) as HTMLButtonElement;
+    expect(waitBtn.disabled).toBe(true);
+    // Contestar la pausa a mitad del video no habilita seguir.
+    await user.click(screen.getByRole('button', { name: /La frase clave/ }));
+    const pausa = await screen.findByRole('dialog');
+    await user.click(within(pausa).getByRole('button', { name: /Bajo el tono/ }));
+    await screen.findByText(/Sofía \(IA\):/);
+    expect((screen.getByRole('button', { name: 'Mira el video para seguir' }) as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Saltar el video' }));
+    expect((screen.getByRole('button', { name: 'Seguir' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
 describe('M14 · quiz con Sofía', () => {
   it('la API califica cada respuesta (sin exponer la correcta) y al final muestra el resultado', async () => {
     const user = userEvent.setup({ delay: null });
