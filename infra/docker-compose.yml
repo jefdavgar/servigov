@@ -1,0 +1,21 @@
+# Postgres 16 opcional para desarrollo local. Sin Docker, la API usa PGlite (Postgres embebido).
+# Uso: docker compose -f infra/docker-compose.yml up -d db
+# DATABASE_URL=postgres://servigov:servigov@localhost:5432/servigov
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: servigov
+      POSTGRES_PASSWORD: servigov
+      POSTGRES_DB: servigov
+    ports:
+      - "5432:5432"
+    volumes:
+      - servigov-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U servigov"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  servigov-db:
