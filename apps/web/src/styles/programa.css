@@ -202,3 +202,33 @@
 .reminder__days { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .reminder__day { min-width: var(--touch); justify-content: center; padding: 0; }
 .reminder__foot { display: flex; align-items: center; gap: var(--sp-3); }
+
+/* ---------- «Me pasó esto» y mis reportes ---------- */
+.report-page, .acts-page { display: flex; flex-direction: column; gap: var(--sp-4); max-width: 720px; }
+.report-form { display: flex; flex-direction: column; gap: var(--sp-4); }
+.report-voice { display: flex; align-items: center; gap: var(--sp-3); }
+.report-voice__err { margin: 0; color: var(--a800); }
+.report-name { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: var(--control); padding: 0 var(--sp-4); border-radius: var(--rad-m); background: var(--white); border: 1px solid var(--line); }
+.report-name__label { font-weight: 600; color: var(--ink); }
+.report-privacy { margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--rad-m); background: var(--t50); color: var(--t700); font-weight: 600; }
+.report-privacy svg { flex: none; }
+.report-text { margin: 0; white-space: pre-wrap; }
+.report-list, .acts-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
+.report-item { display: flex; flex-direction: column; gap: var(--sp-2); }
+.report-item__head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); }
+.report-reply { border-left: 3px solid var(--t600); background: var(--t50); border-radius: 0 var(--rad-s) var(--rad-s) 0; padding: var(--sp-2) var(--sp-3); }
+.report-reply p { margin: var(--sp-1) 0 0; }
+
+/* ---------- actividades de mi entidad ---------- */
+.act { display: flex; flex-direction: column; gap: var(--sp-2); }
+.act__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.act__title { margin: 0; color: var(--ink); }
+.act__goal { margin: 0; }
+.act__meta { list-style: none; margin: 0; padding: 0; }
+.act__place { white-space: normal; }
+.act__more summary { cursor: pointer; min-height: var(--touch); display: flex; align-items: center; font-weight: 600; color: var(--t700); }
+.act__more summary:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--rad-s); }
+.act__done { margin: 0; color: var(--g700); font-weight: 700; }
+.act > .sg-btn { align-self: flex-start; }
+@media (min-width: 768px) { .acts-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .acts-page { max-width: none; } }
+.report-page .stack-card > .sg-badge { align-self: flex-start; }

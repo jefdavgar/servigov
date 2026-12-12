@@ -4,9 +4,11 @@ import {
   Award,
   BookOpen,
   Radio,
+  CalendarDays,
   ClipboardCheck,
   LayoutDashboard,
   MessageCircle,
+  MessageSquareWarning,
   Route as RouteIcon,
   TrendingUp,
   Users,
@@ -36,6 +38,9 @@ const APP_NAV: NavDef[] = [
   { href: '/app/clase', label: 'Clase con Sofía', shortLabel: 'Sofía', only: 'mobile', fab: true, icon: <SofiaAvatar size={48} decorative /> },
   { href: '/app/certificado', label: 'Certificados', shortLabel: 'Logros', icon: <Award {...ICON} /> },
   { href: '/app/avance', label: 'Mi avance', shortLabel: 'Avance', icon: <TrendingUp {...ICON} /> },
+  // Programa: en el teléfono van como atajos en Mi ruta (la barra inferior ya tiene cinco).
+  { href: '/app/actividades', label: 'Actividades', only: 'desktop', icon: <CalendarDays {...ICON} /> },
+  { href: '/app/reportar', label: 'Me pasó esto', only: 'desktop', icon: <MessageSquareWarning {...ICON} /> },
 ];
 
 const ADMIN_NAV: NavDef[] = [
