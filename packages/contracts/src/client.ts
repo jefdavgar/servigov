@@ -2,6 +2,7 @@ import type * as A from './api';
 import type { Id } from './common';
 import type * as P from './programa';
 import type * as M from './metricas';
+import type * as G from './agenda';
 
 /**
  * Cliente de la API que usa el front. Un método por endpoint de `endpoints`.
@@ -89,6 +90,12 @@ export interface ApiClient {
   puntos?(): Promise<P.PuntosResponse>;
   programDashboard?(query?: P.ProgramDashboardQuery): Promise<P.ProgramDashboardResponse>;
   programMetrics?(query?: M.MetricasQuery): Promise<M.MetricasRetoResponse>;
+  agendaSemana?(query?: G.AgendaSemanaQuery): Promise<G.AgendaSemanaResponse>;
+  mySessions?(): Promise<G.MisSesionesResponse>;
+  bookSession?(body: G.SesionRequest): Promise<G.SesionResponse>;
+  rescheduleSession?(sessionId: Id, body: G.SesionRequest): Promise<G.SesionResponse>;
+  cancelSession?(sessionId: Id): Promise<G.SesionResponse>;
+  entitySessions?(query?: G.EntidadSesionesQuery): Promise<G.EntidadSesionesResponse>;
 }
 
 /** Error que lanzan ambas implementaciones del cliente. */

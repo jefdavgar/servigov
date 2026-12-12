@@ -47,6 +47,14 @@ export const EnvSchema = z
     DEMO_CODIGO: z.preprocess((v) => (v === '' ? undefined : v), z.string().regex(/^\d{6}$/).optional()),
     /** Carpeta con la web construida (`apps/web/dist`): la API la sirve en el mismo dominio. */
     WEB_DIST: optional,
+    /** Agendamiento de las 3 sesiones: local (por defecto) | graph (Microsoft 365, esqueleto). Ver docs/agendamiento.md. */
+    AGENDA_PROVIDER: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['local', 'graph']).default('local')),
+    /** Personas por franja (por defecto 20). */
+    AGENDA_CUPO: z.preprocess((v) => (v === '' ? undefined : v), z.coerce.number().int().positive().optional()),
+    AGENDA_GRAPH_TENANT_ID: optional,
+    AGENDA_GRAPH_CLIENT_ID: optional,
+    AGENDA_GRAPH_CLIENT_SECRET: optional,
+    AGENDA_GRAPH_CALENDAR_USER: optional,
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;

@@ -7,6 +7,7 @@ import type { Env } from './env';
 import { registerErrorHandler } from './http';
 import { registerSession, sessionSecret } from './plugins/session';
 import { activityRoutes } from './routes/actividades';
+import { agendaRoutes } from './routes/agenda';
 import { adminUserRoutes } from './routes/admin-users';
 import { apoyoRoutes } from './routes/apoyo';
 import { authRoutes } from './routes/auth';
@@ -90,5 +91,6 @@ export async function buildApp({ env, deps, logger = env.NODE_ENV !== 'test' }: 
   await app.register(async (i) => apoyoRoutes(i, deps));
   await app.register(async (i) => reportRoutes(i, deps));
   await app.register(async (i) => programaRoutes(i, deps));
+  await app.register(async (i) => agendaRoutes(i, deps, env));
   return app;
 }

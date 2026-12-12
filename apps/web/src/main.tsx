@@ -11,6 +11,7 @@ import './styles/voz.css';
 import './styles/lesson.css';
 import './styles/gestion.css';
 import './styles/programa.css';
+import './styles/agenda.css';
 import { routes } from './routes';
 
 const router = createBrowserRouter(routes);

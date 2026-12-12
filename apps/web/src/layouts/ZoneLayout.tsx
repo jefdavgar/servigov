@@ -4,6 +4,7 @@ import {
   GraduationCap,
   Award,
   BookOpen,
+  CalendarCheck,
   CalendarDays,
   Inbox,
   Radio,
@@ -44,6 +45,7 @@ const APP_NAV: NavDef[] = [
   { href: '/app/avance', label: 'Mi avance', shortLabel: 'Avance', icon: <TrendingUp {...ICON} /> },
   // Programa: en el teléfono van como atajos en Mi ruta (la barra inferior ya tiene cinco).
   { href: '/app/actividades', label: 'Actividades', only: 'desktop', icon: <CalendarDays {...ICON} /> },
+  { href: '/app/sesiones', label: 'Mis sesiones', only: 'desktop', icon: <CalendarCheck {...ICON} /> },
   { href: '/app/reportar', label: 'Me pasó esto', only: 'desktop', icon: <MessageSquareWarning {...ICON} /> },
 ];
 
@@ -56,6 +58,7 @@ const ADMIN_NAV: NavDef[] = [
   { href: '/admin/casos', label: 'Casos', icon: <BookOpen {...ICON} />, roles: ['admin', 'contenido'] },
   { href: '/admin/servidores', label: 'Servidores', icon: <Users {...ICON} />, roles: ['admin', 'mentora', 'enlace'] },
   { href: '/admin/rutas', label: 'Rutas', icon: <Waypoints {...ICON} />, roles: ['admin', 'mentora', 'contenido'] },
+  { href: '/admin/sesiones', label: 'Sesiones', icon: <CalendarCheck {...ICON} />, roles: ['admin', 'enlace'] },
 ];
 const MOBILE_TABS = 5;
 

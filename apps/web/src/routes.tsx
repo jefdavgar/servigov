@@ -32,6 +32,8 @@ import { ActivitiesPage } from './pages/admin/Activities';
 import { ApoyoPage } from './pages/app/Apoyo';
 import { MisReportesPage, ReportarPage } from './pages/app/Reportes';
 import { ActividadesPage } from './pages/app/Actividades';
+import { SesionesPage } from './pages/app/Sesiones';
+import { SessionsPage } from './pages/admin/Sessions';
 
 const ROOTS: Record<Zone, string> = { publica: '/', app: '/app', admin: '/admin' };
 
@@ -55,6 +57,7 @@ export const SCREENS: Record<string, () => ReactNode> = {
   '/app/reportar': () => <ReportarPage />,
   '/app/reportes': () => <MisReportesPage />,
   '/app/actividades': () => <ActividadesPage />,
+  '/app/sesiones': () => <SesionesPage />,
   '/verificar': () => <VerifyPage />,
   '/academia': () => <AcademiaPage />,
   '/verificar/:codigo': () => <VerifyPage />,
@@ -68,6 +71,7 @@ export const SCREENS: Record<string, () => ReactNode> = {
   '/admin/revision': () => <ReviewPage />,
   '/admin/reportes': () => <ReportsPage />,
   '/admin/actividades': () => <ActivitiesPage />,
+  '/admin/sesiones': () => <SessionsPage />,
 };
 
 /** Ruta relativa a su zona (`/app/avance` → `avance`; la raíz de la zona es índice). */

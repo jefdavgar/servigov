@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import * as A from './api';
 import * as P from './programa';
 import * as M from './metricas';
+import * as G from './agenda';
 
 /**
  * Registro de endpoints (specs §6). La API registra sus rutas con estos esquemas y el
@@ -104,6 +105,13 @@ export const endpoints = {
 
   // ---- métricas del reto (acceso, uso, recurrencia, satisfacción, recertificación) ----
   programMetrics: { method: 'GET', path: '/api/programa/metricas', query: M.MetricasQuery, response: M.MetricasRetoResponse },
+  // Agendamiento de las 3 sesiones (docs/agendamiento.md).
+  agendaSemana: { method: 'GET', path: '/api/me/agenda/semana', query: G.AgendaSemanaQuery, response: G.AgendaSemanaResponse },
+  mySessions: { method: 'GET', path: '/api/me/agenda', response: G.MisSesionesResponse },
+  bookSession: { method: 'POST', path: '/api/me/agenda', body: G.SesionRequest, response: G.SesionResponse },
+  rescheduleSession: { method: 'PUT', path: '/api/me/agenda/:id', body: G.SesionRequest, response: G.SesionResponse },
+  cancelSession: { method: 'POST', path: '/api/me/agenda/:id/cancelar', response: G.SesionResponse },
+  entitySessions: { method: 'GET', path: '/api/entidad/agenda', query: G.EntidadSesionesQuery, response: G.EntidadSesionesResponse },
 } as const satisfies Record<string, EndpointDef>;
 
 export type EndpointName = keyof typeof endpoints;

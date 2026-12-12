@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { BookOpenCheck, CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Compass, HeartHandshake, Inbox, Lock, MessageSquareWarning, MessagesSquare, Mic, Play, PlayCircle, Star, Video } from 'lucide-react';
+import { BookOpenCheck, CalendarCheck, CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Compass, HeartHandshake, Inbox, Lock, MessageSquareWarning, MessagesSquare, Mic, Play, PlayCircle, Star, Video } from 'lucide-react';
 import { DOMINIO_UMBRAL, SKILL_LABEL, SKILL_LEVEL_LABEL, SKILLS, type LessonType, type MyProgressResponse, type MyRouteResponse, type Skill } from '@servigov/contracts';
 import { SofiaAvatar, Badge, buttonClass, Card, ProgressBar, type ListRowKind } from '@servigov/ui';
 import { api } from '../../api';
@@ -51,11 +51,12 @@ export function MyRoutePage() {
 
 type SetProg = (f: (p: MyProgressResponse | null) => MyProgressResponse | null) => void;
 
-/** Atajos del programa: tres mosaicos de un toque (en computador también están en la barra lateral). */
+/** Atajos del programa: cuatro mosaicos de un toque (en computador también están en la barra lateral). */
 const ATAJOS = [
   { to: '/app/reportar', label: 'Me pasó esto', tono: 'naranja', icon: <MessageSquareWarning size={22} aria-hidden="true" /> },
   { to: '/app/reportes', label: 'Mis reportes', tono: 'azul', icon: <Inbox size={22} aria-hidden="true" /> },
   { to: '/app/actividades', label: 'Actividades', tono: 'verde', icon: <CalendarDays size={22} aria-hidden="true" /> },
+  { to: '/app/sesiones', label: 'Mis sesiones', tono: 'azul', icon: <CalendarCheck size={22} aria-hidden="true" /> },
 ];
 
 const SKILL_ICON: Record<Skill, React.ReactNode> = {

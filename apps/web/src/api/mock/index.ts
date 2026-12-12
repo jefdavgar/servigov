@@ -43,6 +43,7 @@ import {
 } from './data';
 import { CLASS_EXAMPLE, CLASS_REPLIES, type MockQuestion } from './lessons';
 import { evaluateTranscript } from './evaluate';
+import { programaAgendaMock } from './programa-agenda';
 import { programaGestion } from './programa-gestion';
 import { programaServidorMock } from './programa-servidor';
 
@@ -955,6 +956,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     programDashboard: pendiente('programDashboard'),
     programMetrics: pendiente('programMetrics'),
     ...programaGestion({ db, me, person }),
+    ...programaAgendaMock({ db, me }),
   };
 
   // Envoltura: valida entrada y salida con el contrato y simula la demora de red.

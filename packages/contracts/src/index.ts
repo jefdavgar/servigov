@@ -11,3 +11,4 @@ export * from './examples';
 export * from './analytics';
 export * from './programa';
 export * from './metricas';
+export * from './agenda';
