@@ -176,7 +176,7 @@ function lessonsFor(unitIndex: number, caseByUnit: Map<string, string>) {
 /** Borra todo y carga la demo. Idempotente. */
 export async function seed(db: Db): Promise<void> {
   await db.execute(
-    sql`truncate table events, certificates, human_reviews, ai_evaluations, attempts, enrollments, cases, lessons, route_units, units, routes, login_codes, users, entities cascade`,
+    sql`truncate table diagnostics, events, certificates, human_reviews, ai_evaluations, attempts, enrollments, cases, lessons, route_units, units, routes, login_codes, users, entities cascade`,
   );
 
   await db.insert(s.entities).values([

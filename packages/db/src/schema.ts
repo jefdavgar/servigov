@@ -251,3 +251,43 @@ export const events = pgTable(
   },
   (t) => [index('events_user_tipo_idx').on(t.userId, t.tipo)],
 );
+
+/** Sugerencia de ruta guardada (Jev, track B) y su confirmación humana. */
+export interface StoredRouteSuggestion {
+  sugeridas: string[];
+  saltables: string[];
+  paraPersona: string[];
+}
+
+/**
+ * Diagnóstico de 3 casos (specs §3). Una transcripción por caso. Nunca guarda una nota:
+ * solo fortalezas, focos y la ruta sugerida, que se aplica de inmediato y queda pendiente
+ * de que la mentora (o el admin) la confirme o la ajuste.
+ */
+export const diagnostics = pgTable(
+  'diagnostics',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    routeId: uuid('route_id')
+      .notNull()
+      .references(() => routes.id),
+    modo: text('modo').$type<Mode>().notNull(),
+    /** Ids de `content/casos` (tipo diagnóstico), en orden. */
+    casos: jsonb('casos').$type<string[]>().notNull(),
+    casoActual: integer('caso_actual').notNull().default(0),
+    transcripciones: jsonb('transcripciones').$type<ChatMessage[][]>().notNull(),
+    estado: text('estado').$type<'en_curso' | 'terminado'>().notNull().default('en_curso'),
+    fortalezas: jsonb('fortalezas').$type<string[]>().notNull().default([]),
+    focos: jsonb('focos').$type<string[]>().notNull().default([]),
+    sugerencia: jsonb('sugerencia_json').$type<StoredRouteSuggestion>(),
+    rutaEstado: text('ruta_estado').$type<'pendiente' | 'confirmada' | 'ajustada'>(),
+    rutaRevisadaPor: uuid('ruta_revisada_por').references(() => users.id),
+    rutaRevisadaEn: ts('ruta_revisada_en'),
+    creadoEn: creadoEn(),
+    terminadoEn: ts('terminado_en'),
+  },
+  (t) => [index('diagnostics_user_idx').on(t.userId, t.creadoEn)],
+);

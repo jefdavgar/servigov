@@ -76,6 +76,7 @@ export const toCase = (r: typeof s.cases.$inferSelect): Case => ({
 });
 
 export type AttemptRow = typeof s.attempts.$inferSelect;
+export type DiagnosticRow = typeof s.diagnostics.$inferSelect;
 
 export const toAttempt = (r: AttemptRow): Attempt => ({
   id: r.id,
@@ -418,6 +419,76 @@ export function createRepos(db: Db) {
         evaluacion: r.ai_evaluations?.evaluacion ?? null,
         banderasSistema: r.attempts.banderas,
       }));
+    },
+
+    async setSkippedUnits(userId: string, routeId: string, unidadesSaltadas: string[]) {
+      await db
+        .update(s.enrollments)
+        .set({ unidadesSaltadas })
+        .where(and(eq(s.enrollments.userId, userId), eq(s.enrollments.routeId, routeId)));
+    },
+
+    // ---------- diagnóstico ----------
+    async createDiagnostic(d: { userId: string; routeId: string; modo: Mode; casos: string[]; transcripciones: ChatMessage[][]; creadoEn?: Date }) {
+      const [r] = await db.insert(s.diagnostics).values(d).returning();
+      return r!;
+    },
+
+    async getDiagnostic(id: string): Promise<DiagnosticRow | null> {
+      return one(await db.select().from(s.diagnostics).where(eq(s.diagnostics.id, id)));
+    },
+
+    /** Guarda el turno solo si el diagnóstico sigue en curso. */
+    async saveDiagnosticTurn(id: string, casoActual: number, transcripciones: ChatMessage[][]): Promise<DiagnosticRow | null> {
+      return one(
+        await db
+          .update(s.diagnostics)
+          .set({ casoActual, transcripciones })
+          .where(and(eq(s.diagnostics.id, id), eq(s.diagnostics.estado, 'en_curso')))
+          .returning(),
+      );
+    },
+
+    async finishDiagnostic(
+      id: string,
+      f: { fortalezas: string[]; focos: string[]; sugerencia: s.StoredRouteSuggestion; terminadoEn: Date },
+    ): Promise<DiagnosticRow | null> {
+      return one(
+        await db
+          .update(s.diagnostics)
+          .set({ ...f, estado: 'terminado', rutaEstado: 'pendiente' })
+          .where(and(eq(s.diagnostics.id, id), eq(s.diagnostics.estado, 'en_curso')))
+          .returning(),
+      );
+    },
+
+    async latestFinishedDiagnostic(userId: string): Promise<DiagnosticRow | null> {
+      return one(
+        await db
+          .select()
+          .from(s.diagnostics)
+          .where(and(eq(s.diagnostics.userId, userId), eq(s.diagnostics.estado, 'terminado')))
+          .orderBy(desc(s.diagnostics.terminadoEn))
+          .limit(1),
+      );
+    },
+
+    async reviewDiagnosticRoute(id: string, estado: 'confirmada' | 'ajustada', by: string, at: Date) {
+      await db.update(s.diagnostics).set({ rutaEstado: estado, rutaRevisadaPor: by, rutaRevisadaEn: at }).where(eq(s.diagnostics.id, id));
+    },
+
+    /** Diagnósticos terminados con la ruta pendiente de confirmación en la entidad (el último por persona). */
+    async pendingRouteDiagnostics(entityId: string) {
+      const rows = await db
+        .select({ d: s.diagnostics, nombre: s.users.nombre })
+        .from(s.diagnostics)
+        .innerJoin(s.users, eq(s.users.id, s.diagnostics.userId))
+        .where(and(eq(s.users.entityId, entityId), eq(s.diagnostics.estado, 'terminado')))
+        .orderBy(desc(s.diagnostics.terminadoEn));
+      const seen = new Set<string>();
+      return rows
+        .filter((r) => (seen.has(r.d.userId) ? false : (seen.add(r.d.userId), true)))
+        .filter((r) => r.d.rutaEstado === 'pendiente');
     },
 
     // ---------- eventos ----------
