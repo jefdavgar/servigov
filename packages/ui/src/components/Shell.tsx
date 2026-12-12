@@ -31,6 +31,8 @@ export interface ShellProps {
   /** Barra superior (título de la pantalla, acciones, avatar). */
   top?: ReactNode;
   brand?: ReactNode;
+  /** Pie de la barra lateral en computador (tarjeta de Sofía, persona que entró). */
+  sideFooter?: ReactNode;
   /** Componente de enlace del router (por defecto `<a>`). */
   LinkComponent?: ComponentType<ShellLinkProps>;
   className?: string;
@@ -57,6 +59,7 @@ function ShellBase({
   children,
   top,
   brand = <Brand />,
+  sideFooter,
   LinkComponent = DefaultLink,
   className,
   layout,
@@ -88,6 +91,7 @@ function ShellBase({
         <nav className="sg-nav" aria-label={navLabel}>
           {nav.map((item) => link(item, 'sg-nav__item', body(item)))}
         </nav>
+        {sideFooter ? <div className="sg-shell__sidefoot">{sideFooter}</div> : null}
       </aside>
       <div className="sg-shell__main">
         {top ? <header className="sg-shell__top">{top}</header> : null}
