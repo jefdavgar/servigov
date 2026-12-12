@@ -1,5 +1,6 @@
-import { AnalyticsEvent, CRITERIA, type CriterionId } from '@servigov/contracts';
+import { AnalyticsEvent, CRITERIA, type CriterionId, type ProgramDashboardResponse } from '@servigov/contracts';
 import { z } from 'zod';
+import type { OpcionesTableroPrograma } from './programa';
 
 /*
  * La analítica es una COPIA de solo lectura de la tabla `events` de Postgres (la fuente de
@@ -30,6 +31,28 @@ export interface FilaEvento {
   mentora_claridad: number | null;
   mentora_informacion_correcta: number | null;
   mentora_cierre: number | null;
+  // ---- programa «Cuidadores de la Confianza» (sql/002_programa.sql) ----
+  case_id: string;
+  sesion_id: string;
+  /** Tipo de la sesión (`SessionKind`); '' fuera de las sesiones. */
+  sesion_tipo: string;
+  dispositivo: '' | 'movil' | 'pc';
+  /** Calificación 1-5 de `sesion_calificada`. */
+  puntaje: number | null;
+  habilidad: string;
+  nivel: number | null;
+  aciertos: number | null;
+  total_preguntas: number | null;
+  ejercicio: string;
+  /** 0/1: el apoyo en vivo se completó. */
+  completado: number | null;
+  /** ¿Te sirvió? 1 no, 2 algo, 3 sí. */
+  ayudo: number | null;
+  report_id: string;
+  categoria: string;
+  /** 0/1: reporte con riesgo. */
+  riesgo: number | null;
+  activity_id: string;
 }
 
 export const COLUMNAS: readonly (keyof FilaEvento)[] = [
@@ -37,7 +60,17 @@ export const COLUMNAS: readonly (keyof FilaEvento)[] = [
   'confianza', 'total_ia', 'total_final',
   'ia_empatia', 'ia_claridad', 'ia_informacion_correcta', 'ia_cierre',
   'mentora_empatia', 'mentora_claridad', 'mentora_informacion_correcta', 'mentora_cierre',
+  'case_id', 'sesion_id', 'sesion_tipo', 'dispositivo', 'puntaje', 'habilidad', 'nivel', 'aciertos', 'total_preguntas',
+  'ejercicio', 'completado', 'ayudo', 'report_id', 'categoria', 'riesgo', 'activity_id',
 ];
+
+/** Columnas numéricas que pueden ser null (ClickHouse las puede devolver como texto). */
+export const COLUMNAS_NUMERICAS = [
+  'confianza', 'total_ia', 'total_final',
+  'ia_empatia', 'ia_claridad', 'ia_informacion_correcta', 'ia_cierre',
+  'mentora_empatia', 'mentora_claridad', 'mentora_informacion_correcta', 'mentora_cierre',
+  'puntaje', 'nivel', 'aciertos', 'total_preguntas', 'completado', 'ayudo', 'riesgo',
+] as const satisfies readonly (keyof FilaEvento)[];
 
 export const colIa = (c: CriterionId) => `ia_${c}` as const;
 export const colMentora = (c: CriterionId) => `mentora_${c}` as const;
@@ -65,6 +98,22 @@ export const aFila = (e: AnalyticsEvent): FilaEvento => {
     mentora_claridad: null,
     mentora_informacion_correcta: null,
     mentora_cierre: null,
+    case_id: 'caseId' in e.payload ? e.payload.caseId : '',
+    sesion_id: 'sesionId' in e.payload ? e.payload.sesionId : '',
+    sesion_tipo: '',
+    dispositivo: '',
+    puntaje: null,
+    habilidad: '',
+    nivel: null,
+    aciertos: null,
+    total_preguntas: null,
+    ejercicio: '',
+    completado: null,
+    ayudo: null,
+    report_id: 'reportId' in e.payload ? e.payload.reportId : '',
+    categoria: '',
+    riesgo: null,
+    activity_id: 'activityId' in e.payload ? e.payload.activityId : '',
   };
   if (e.tipo === 'practica_enviada') {
     fila.confianza = e.payload.confianza;
@@ -79,6 +128,31 @@ export const aFila = (e: AnalyticsEvent): FilaEvento => {
       fila[colIa(p.criterio)] = p.ia;
       fila[colMentora(p.criterio)] = p.mentora;
     }
+  }
+  if (e.tipo === 'sesion_iniciada') {
+    fila.sesion_tipo = e.payload.tipo;
+    fila.dispositivo = e.payload.dispositivo;
+  }
+  if (e.tipo === 'sesion_calificada') {
+    fila.sesion_tipo = e.payload.tipo;
+    fila.puntaje = e.payload.puntaje;
+  }
+  if (e.tipo === 'nivel_subido') {
+    fila.habilidad = e.payload.habilidad;
+    fila.nivel = e.payload.nivel;
+  }
+  if (e.tipo === 'repaso_completado') {
+    fila.aciertos = e.payload.aciertos;
+    fila.total_preguntas = e.payload.total;
+  }
+  if (e.tipo === 'apoyo_usado') {
+    fila.ejercicio = e.payload.ejercicio ?? '';
+    fila.completado = e.payload.completado ? 1 : 0;
+    fila.ayudo = e.payload.ayudo;
+  }
+  if (e.tipo === 'reporte_enviado') {
+    fila.categoria = e.payload.categoria ?? '';
+    fila.riesgo = e.payload.riesgo ? 1 : 0;
   }
   return fila;
 };
@@ -175,6 +249,8 @@ export interface Analitica {
   certificadosEmitidos(filtro?: FiltroTablero): Promise<CertificadosMes[]>;
   /** Todas las filas de una entidad (para el corte de MotherDuck). */
   filasDeEntidad(entityId: string): Promise<FilaEvento[]>;
+  /** Tablero del programa «Cuidadores de la Confianza» sobre las entidades dadas (filas y totales). */
+  tableroPrograma(opciones: OpcionesTableroPrograma): Promise<ProgramDashboardResponse>;
   cerrar(): Promise<void>;
 }
 

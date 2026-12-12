@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AnaliticaClickHouse, AnaliticaMemoria, COLUMNAS, CONSULTAS, DDL, TABLA, type ClickHouseLike, type FiltroTablero } from '../src';
 import { CON_CORREO, EVENTOS } from './eventos';
+import { AHORA, ENTIDADES_PROGRAMA, EVENTOS_PROGRAMA } from './programa-eventos';
 
 /**
  * Doble de ClickHouse: guarda lo que recibe y, para cada consulta, devuelve los agregados
@@ -18,6 +19,7 @@ const doble = (memoria: AnaliticaMemoria) => {
     ...(p.desde && p.desde !== '1970-01-01 00:00:00.000' ? { desde: `${String(p.desde).replace(' ', 'T')}Z` } : {}),
     ...(p.hasta && p.hasta !== '2299-12-31 23:59:59.999' ? { hasta: `${String(p.hasta).replace(' ', 'T')}Z` } : {}),
   });
+  const ms = (v: unknown) => Date.parse(`${String(v).replace(' ', 'T')}Z`);
   const comoTexto = (rows: object[]) =>
     rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'number' ? String(v) : v])));
   const client: ClickHouseLike = {
@@ -32,6 +34,13 @@ const doble = (memoria: AnaliticaMemoria) => {
         : query === CONSULTAS.tiempo ? memoria.agregadosTiempo(f)
         : query === CONSULTAS.ajuste ? memoria.agregadosAjuste(f)
         : query === CONSULTAS.certificados ? memoria.agregadosCertificados(f)
+        : query === CONSULTAS.programa ? memoria.agregadosPrograma({
+            entidades: query_params.entidades as string[],
+            corte: ms(query_params.corte),
+            desde30: ms(query_params.desde30),
+            desde12m: ms(query_params.desde12m),
+            inicio: ms(query_params.inicio),
+          })
         : (await memoria.filasDeEntidad(String(query_params.entidad))).map((x) => ({ ...x, creado_en: x.creado_en.replace('T', ' ').replace('Z', '') }));
       return { json: async <T,>() => comoTexto(rows) as T[] };
     },
@@ -42,20 +51,26 @@ const doble = (memoria: AnaliticaMemoria) => {
 
 const preparar = async () => {
   const memoria = new AnaliticaMemoria();
-  await memoria.registrarLote(EVENTOS);
+  await memoria.registrarLote([...EVENTOS, ...EVENTOS_PROGRAMA]);
   const d = doble(memoria);
   return { memoria, ch: new AnaliticaClickHouse(d.client), ...d };
 };
 
 describe('DDL de ClickHouse (sql/001_eventos.sql)', () => {
   it('crea base y tabla ReplacingMergeTree con todas las columnas de la fila', () => {
-    expect(DDL).toHaveLength(2);
+    expect(DDL).toHaveLength(3);
     expect(DDL[0]).toMatch(/^CREATE DATABASE IF NOT EXISTS servigov$/);
     expect(DDL[1]).toContain(`CREATE TABLE IF NOT EXISTS ${TABLA}`);
     expect(DDL[1]).toContain('ENGINE = ReplacingMergeTree(copiado_en)');
     expect(DDL[1]).toContain('ORDER BY (entity_id, tipo, evento_id)');
-    for (const c of COLUMNAS) expect(DDL[1]).toMatch(new RegExp(`\\b${c}\\s+`));
-    expect(DDL[1]).not.toMatch(/email|correo|nombre/i);
+    for (const c of COLUMNAS) expect(DDL.join('\n')).toMatch(new RegExp(`\\b${c}\\s+`));
+    expect(DDL.join('\n')).not.toMatch(/email|correo|nombre/i);
+  });
+
+  it('la migración del programa es idempotente (ADD COLUMN IF NOT EXISTS)', () => {
+    expect(DDL[2]).toMatch(/^ALTER TABLE servigov\.eventos\s+ADD COLUMN IF NOT EXISTS case_id/);
+    expect(DDL[2]!.match(/ADD COLUMN/g)).toHaveLength(DDL[2]!.match(/ADD COLUMN IF NOT EXISTS/g)!.length);
+    for (const c of ['sesion_id', 'puntaje', 'habilidad', 'nivel', 'ayudo', 'report_id', 'riesgo', 'activity_id']) expect(DDL[2]).toContain(`IF NOT EXISTS ${c} `);
   });
 });
 
@@ -90,7 +105,7 @@ describe('AnaliticaClickHouse con cliente simulado', () => {
     expect(consultas[1]!.query_params).toMatchObject({ entidad: 'ent-a', desde: '2026-12-01 00:00:00.000' });
     for (const q of Object.values(CONSULTAS)) {
       expect(q).toContain('FROM servigov.eventos FINAL');
-      expect(q).toContain('{entidad:String}');
+      expect(q).toMatch(/\{entidad:String\}|\{entidades:Array\(String\)\}/);
     }
   });
 
@@ -118,5 +133,41 @@ describe('AnaliticaClickHouse con cliente simulado', () => {
       expect(await ch.certificadosEmitidos(f)).toEqual(await memoria.certificadosEmitidos(f));
     }
     expect(await ch.filasDeEntidad('ent-a')).toEqual(await memoria.filasDeEntidad('ent-a'));
+  });
+
+  it('tablero del programa: parámetros tipados y mismo resultado que memoria', async () => {
+    const { ch, memoria, consultas } = await preparar();
+    const casos = [
+      { anio: 2026, ahora: AHORA, entidades: ENTIDADES_PROGRAMA, puntos: 20 },
+      { anio: 2025, ahora: AHORA, entidades: ENTIDADES_PROGRAMA, puntos: 20 },
+      { anio: 2026, ahora: AHORA, entidades: [ENTIDADES_PROGRAMA[1]!], puntos: 3, datosDeEjemplo: true },
+    ];
+    for (const o of casos) {
+      const [c, m] = [await ch.tableroPrograma(o), await memoria.tableroPrograma(o)];
+      expect({ ...c, fuente: 'memoria' }).toEqual(m);
+      expect(c.fuente).toBe('clickhouse');
+    }
+    expect(consultas[0]!.query).toBe(CONSULTAS.programa);
+    expect(consultas[0]!.query_params).toEqual({
+      entidades: ['ent-a', 'ent-b', 'ent-c', 'ent-d'],
+      corte: '2026-12-12 15:00:00.000',
+      desde30: '2026-11-12 15:00:00.000',
+      desde12m: '2025-12-12 15:00:00.000',
+      inicio: '2026-01-01 05:00:00.000',
+    });
+  });
+
+  it('tablero sin entidades no consulta ClickHouse', async () => {
+    const { ch, consultas } = await preparar();
+    const t = await ch.tableroPrograma({ anio: 2026, ahora: AHORA, entidades: [], puntos: 0 });
+    expect(t.entidades).toEqual([]);
+    expect(consultas).toHaveLength(0);
+  });
+
+  it('la consulta del programa: FINAL, semanas en Bogotá, último nivel por (creado_en, evento_id)', () => {
+    expect(CONSULTAS.programa).toContain("toMonday(creado_en, 'America/Bogota')");
+    expect(CONSULTAS.programa).toContain('(creado_en, evento_id)');
+    expect(CONSULTAS.programa).toContain('has({entidades:Array(String)}, entity_id)');
+    expect(CONSULTAS.programa).toContain("creado_en <= {corte:DateTime64(3, 'UTC')}");
   });
 });

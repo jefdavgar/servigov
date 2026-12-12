@@ -45,6 +45,15 @@ Filtros (`FiltroTablero`): `entityId`, `routeId`, `desde`, `hasta` (ISO, inclusi
 | `practica_validada` | `attemptId`, `routeId`, `unitId`, `mentorId`, `decision`, `puntajes[] {criterio, ia, mentora}`, `totalIa`, `totalFinal` |
 | `certificado_solicitado` | `routeId` |
 | `certificado_emitido` | `certificateId`, `routeId`, `validadoPor` |
+| `acceso_activado` | — |
+| `sesion_iniciada` | `sesionId`, `tipo`, `dispositivo` |
+| `sesion_calificada` | `sesionId`, `tipo`, `puntaje` (1-5) |
+| `nivel_subido` | `habilidad`, `nivel` |
+| `repaso_completado` | `unitId`, `aciertos`, `total` |
+| `apoyo_usado` | `ejercicio`, `completado`, `ayudo` (1-3) |
+| `reporte_enviado` | `reportId`, `categoria`, `riesgo` |
+| `reporte_convertido` | `reportId`, `caseId` |
+| `actividad_aprobada`, `actividad_asistida` | `activityId` |
 
 Los payloads son estrictos: un campo de más (por ejemplo `email`) descarta el evento. Un evento inválido no lanza: vuelve en `descartados` con su motivo.
 
@@ -52,12 +61,42 @@ Los payloads son estrictos: un campo de más (por ejemplo `email`) descarta el e
 
 ## ClickHouse
 
-- DDL: `sql/001_eventos.sql` — base `servigov`, tabla `servigov.eventos` `ReplacingMergeTree(copiado_en)` ordenada por `(entity_id, tipo, evento_id)`: re-copiar un evento no lo duplica (las consultas usan `FINAL`). Se crea sola la primera vez (`CREATE … IF NOT EXISTS`).
+- DDL: `sql/001_eventos.sql` + `sql/002_programa.sql` (columnas del programa con `ADD COLUMN IF NOT EXISTS`: idempotente sobre la tabla que ya existe) — base `servigov`, tabla `servigov.eventos` `ReplacingMergeTree(copiado_en)` ordenada por `(entity_id, tipo, evento_id)`: re-copiar un evento no lo duplica (las consultas usan `FINAL`). Se crea sola la primera vez (`CREATE … IF NOT EXISTS`).
 - Inserción: una por lote, `JSONEachRow`.
 - Consultas: `sql/consultas/*.sql`, con parámetros tipados (`{entidad:String}`, `{desde:DateTime64(3, 'UTC')}`…). El SQL devuelve agregados crudos (sumas y conteos) y el redondeo se hace en TS, igual para memoria y ClickHouse. La mediana es la baja (`quantileExactLow(0.5)`).
+- Tablero del programa: `sql/consultas/tablero_programa.sql` (una fila por persona y luego por entidad; `{entidades:Array(String)}`).
 - Cliente: `@clickhouse/client` (`createClient({ url, username, password })`), importado solo si hay `CLICKHOUSE_URL`.
 
-Las pruebas verifican el SQL enviado con un cliente simulado y que ClickHouse y memoria den lo mismo. **El SQL aún no se ha ejecutado contra un ClickHouse real** (no hay instancia en esta máquina).
+Las pruebas verifican el SQL enviado con un cliente simulado y que ClickHouse y memoria den lo mismo. Con `CLICKHOUSE_URL` en el `.env`, `test/clickhouse.real.test.ts` corre el SQL contra el servicio real con entidades `humo-<marca>-*` y las borra al terminar.
+
+## Tablero del programa «Cuidadores de la Confianza»
+
+`tableroPrograma({ anio, ahora, entidades: [{ entityId, nombre, servidores }], puntos, datosDeEjemplo? })` → `ProgramDashboardResponse` (memoria y ClickHouse dan lo mismo; prueba real en `test/clickhouse.real.test.ts`). Las entidades y los puntos los pone quien llama (la API los saca de Postgres); filas y totales son solo de esas entidades.
+
+| Métrica | Definición |
+|---|---|
+| corte | min(ahora, 31-dic 23:59:59.999 del año en Bogotá); nada posterior cuenta |
+| acceso | personas con `acceso_activado` / servidores (tope 100) |
+| uso | con acceso y `sesion_iniciada` en (corte − 30 d, corte] / con acceso |
+| recurrencia | activos con sesiones en 2+ semanas ISO distintas (hora de Bogotá) / activos |
+| sesiones por semana | `sesionId` distintos de los activos en 30 días / activos / 4,3 |
+| satisfacción | promedio de `sesion_calificada` del año |
+| graduados vigentes | personas con `certificado_emitido` en (corte − 12 meses, corte] |
+| meta | ceil(10 % × servidores) |
+| estado | `en_meta` si graduados ≥ meta; `en_camino` si ≥ 50 % de meta × fracción del año; si no (o sin servidores), `rezagada` |
+| habilidades | último `nivel_subido` por persona y habilidad (desempate `evento_id`); sin evento = nivel 1; solo personas con acceso. `dominioPromedio` = null |
+| apoyo en vivo | usos del año; % con `ayudo` = 3 entre quienes respondieron |
+| reportes | del año: nuevos = enviados − convertidos (mín. 0), convertidos, con riesgo |
+
+Porcentajes y promedios con 1 decimal.
+
+### Datos de ejemplo
+
+`generarDemo({ semilla, ahora })`: 61 entidades (nombres de `content/programa/entidades.json` si existe; si no, «Entidad 01…»), 2.000 servidores, 20 puntos y un año de eventos (~27 mil con la semilla por defecto): unas entidades en meta, otras en camino y otras rezagadas. Todos los ids empiezan por `demo-`.
+
+- `corepack pnpm --filter @servigov/analitica demo:cargar`: con `CLICKHOUSE_URL`, borra la demo anterior y la vuelve a cargar (`DEMO_SEMILLA` cambia la semilla).
+- `corepack pnpm --filter @servigov/analitica demo:borrar`: borra todo lo que tenga el prefijo `demo-`.
+- La API con `ANALITICA_DEMO=1` muestra esos datos con `datosDeEjemplo: true` (en memoria los genera ella misma).
 
 ## MotherDuck (documentación oficial consultada el 2026-12-12)
 
@@ -76,6 +115,8 @@ Las pruebas verifican el SQL enviado con un cliente simulado y que ClickHouse y 
 | `CLICKHOUSE_URL` | URL HTTP(S) de ClickHouse (`https://<host>:8443`). Sin ella, memoria. |
 | `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD` | Credenciales de ClickHouse |
 | `MOTHERDUCK_TOKEN` | Subir cortes a MotherDuck (sin él, solo el archivo local) |
+| `ANALITICA_DEMO` | (API) `1` = tablero del programa con datos de ejemplo |
+| `DEMO_SEMILLA` | (`demo:cargar`) semilla de los datos de ejemplo |
 
 ## Pruebas
 

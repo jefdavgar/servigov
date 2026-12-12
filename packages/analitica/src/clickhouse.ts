@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import type { ProgramDashboardResponse } from '@servigov/contracts';
+import { parametrosPrograma, terminarPrograma, type AgregadoPrograma, type OpcionesTableroPrograma } from './programa';
 import {
+  COLUMNAS_NUMERICAS,
   FiltroTablero,
   terminarAjuste,
   terminarAvance,
@@ -30,9 +33,9 @@ export const TABLA = 'servigov.eventos';
 
 const sql = (archivo: string): string => readFileSync(fileURLToPath(new URL(`../sql/${archivo}`, import.meta.url)), 'utf8');
 
-/** DDL en `sql/001_eventos.sql`, separado en sentencias. */
-export const DDL: readonly string[] = sql('001_eventos.sql')
-  .split(/;\s*(?:\r?\n|$)/)
+/** DDL en `sql/00N_*.sql` (en orden), separado en sentencias. Todo idempotente (`IF NOT EXISTS`). */
+export const DDL: readonly string[] = ['001_eventos.sql', '002_programa.sql']
+  .flatMap((archivo) => sql(archivo).split(/;\s*(?:\r?\n|$)/))
   .map((s) => s.replace(/^\s*--.*$/gm, '').trim())
   .filter(Boolean);
 
@@ -43,6 +46,7 @@ export const CONSULTAS = {
   ajuste: sql('consultas/tasa_de_ajuste.sql'),
   certificados: sql('consultas/certificados_emitidos.sql'),
   filas: sql('consultas/filas_de_entidad.sql'),
+  programa: sql('consultas/tablero_programa.sql'),
 } as const;
 
 /** ISO → «YYYY-MM-DD HH:MM:SS.sss» (UTC), el formato de DateTime64 sin ajustes del servidor. */
@@ -117,22 +121,28 @@ export class AnaliticaClickHouse implements Analitica {
   }
   async filasDeEntidad(entityId: string): Promise<FilaEvento[]> {
     const filas = await this.consultar<FilaEvento>(CONSULTAS.filas, { entidad: entityId });
-    const n = (x: unknown) => (x === null ? null : Number(x));
+    const n = (x: unknown) => (x === null || x === undefined ? null : Number(x));
     return filas.map((f) => ({
       ...f,
       creado_en: deFechaClickHouse(f.creado_en),
-      confianza: n(f.confianza),
-      total_ia: n(f.total_ia),
-      total_final: n(f.total_final),
-      ia_empatia: n(f.ia_empatia),
-      ia_claridad: n(f.ia_claridad),
-      ia_informacion_correcta: n(f.ia_informacion_correcta),
-      ia_cierre: n(f.ia_cierre),
-      mentora_empatia: n(f.mentora_empatia),
-      mentora_claridad: n(f.mentora_claridad),
-      mentora_informacion_correcta: n(f.mentora_informacion_correcta),
-      mentora_cierre: n(f.mentora_cierre),
+      ...Object.fromEntries(COLUMNAS_NUMERICAS.map((c) => [c, n(f[c])])),
     }));
+  }
+
+  async tableroPrograma(opciones: OpcionesTableroPrograma): Promise<ProgramDashboardResponse> {
+    const { ventanas, parametros: p } = parametrosPrograma(opciones);
+    const fecha = (ms: number) => aFechaClickHouse(new Date(ms).toISOString());
+    const rows =
+      p.entidades.length === 0
+        ? []
+        : await this.consultar<AgregadoPrograma>(CONSULTAS.programa, {
+            entidades: [...p.entidades],
+            corte: fecha(p.corte),
+            desde30: fecha(p.desde30),
+            desde12m: fecha(p.desde12m),
+            inicio: fecha(p.inicio),
+          });
+    return terminarPrograma(rows, { opciones, ventanas, fuente: this.modo });
   }
   async cerrar(): Promise<void> {
     await this.client.close();

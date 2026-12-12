@@ -32,6 +32,22 @@ export const TIPOS_DUCKDB: Record<keyof FilaEvento, string> = {
   mentora_claridad: 'UTINYINT',
   mentora_informacion_correcta: 'UTINYINT',
   mentora_cierre: 'UTINYINT',
+  case_id: 'VARCHAR',
+  sesion_id: 'VARCHAR',
+  sesion_tipo: 'VARCHAR',
+  dispositivo: 'VARCHAR',
+  puntaje: 'UTINYINT',
+  habilidad: 'VARCHAR',
+  nivel: 'UTINYINT',
+  aciertos: 'USMALLINT',
+  total_preguntas: 'USMALLINT',
+  ejercicio: 'VARCHAR',
+  completado: 'UTINYINT',
+  ayudo: 'UTINYINT',
+  report_id: 'VARCHAR',
+  categoria: 'VARCHAR',
+  riesgo: 'UTINYINT',
+  activity_id: 'VARCHAR',
 };
 
 const celda = (v: unknown): string => {

@@ -1,4 +1,13 @@
-import { CRITERIA } from '@servigov/contracts';
+import { CRITERIA, SKILLS } from '@servigov/contracts';
+import {
+  agregadoVacio,
+  lunesBogota,
+  parametrosPrograma,
+  terminarPrograma,
+  type AgregadoPrograma,
+  type OpcionesTableroPrograma,
+  type ParametrosPrograma,
+} from './programa';
 import {
   colMentora,
   FiltroTablero,
@@ -159,6 +168,64 @@ export class AnaliticaMemoria implements Analitica {
   async certificadosEmitidos(filtro?: FiltroTablero) {
     return terminarCertificados(this.agregadosCertificados(filtro));
   }
+  /** Mismos agregados que `sql/consultas/tablero_programa.sql`: primero por persona, luego por entidad. */
+  agregadosPrograma(p: ParametrosPrograma): AgregadoPrograma[] {
+    const entidades = new Set(p.entidades);
+    const personas = new Map<string, FilaEvento[]>();
+    for (const x of this.filas.values()) {
+      if (!entidades.has(x.entity_id) || Date.parse(x.creado_en) > p.corte) continue;
+      const k = `${x.entity_id}\u0000${x.user_id}`;
+      personas.set(k, [...(personas.get(k) ?? []), x]);
+    }
+    const porEntidad = new Map<string, AgregadoPrograma>();
+    for (const evs of personas.values()) {
+      const entity = evs[0]!.entity_id;
+      const a = porEntidad.get(entity) ?? agregadoVacio(entity);
+      porEntidad.set(entity, a);
+      const t = (x: FilaEvento) => Date.parse(x.creado_en);
+      const de = (tipo: FilaEvento['tipo'], desde = -Infinity, inclusivo = false) =>
+        evs.filter((x) => x.tipo === tipo && (inclusivo ? t(x) >= desde : t(x) > desde));
+
+      const acceso = de('acceso_activado').length > 0;
+      const sesiones30 = de('sesion_iniciada', p.desde30);
+      const sesiones = distintos(sesiones30.map((x) => x.sesion_id));
+      const semanas = distintos(sesiones30.map((x) => lunesBogota(t(x))));
+      if (acceso) {
+        a.con_acceso += 1;
+        if (sesiones > 0) a.activos += 1;
+        if (semanas >= 2) a.recurrentes += 1;
+        a.sesiones_30d += sesiones;
+        for (const h of SKILLS) {
+          // Último nivel: mayor (creado_en, evento_id), como argMax con tupla en ClickHouse.
+          const ultimo = evs
+            .filter((x) => x.tipo === 'nivel_subido' && x.habilidad === h)
+            .sort((x, y) => t(x) - t(y) || (x.evento_id < y.evento_id ? -1 : x.evento_id > y.evento_id ? 1 : 0))
+            .at(-1);
+          const n = (ultimo?.nivel ?? 1) as 1 | 2 | 3;
+          a[`${h}_${n}`] += 1;
+        }
+      }
+      const calificadas = de('sesion_calificada', p.inicio, true);
+      a.suma_satisfaccion += calificadas.reduce((s, x) => s + (x.puntaje ?? 0), 0);
+      a.n_satisfaccion += calificadas.length;
+      if (de('certificado_emitido', p.desde12m).length > 0) a.graduados += 1;
+      const apoyos = de('apoyo_usado', p.inicio, true);
+      a.apoyo_usos += apoyos.length;
+      a.apoyo_respondidos += apoyos.filter((x) => x.ayudo !== null).length;
+      a.apoyo_si += apoyos.filter((x) => x.ayudo === 3).length;
+      const enviados = de('reporte_enviado', p.inicio, true);
+      a.reportes_enviados += distintos(enviados.map((x) => x.report_id));
+      a.reportes_convertidos += distintos(de('reporte_convertido', p.inicio, true).map((x) => x.report_id));
+      a.reportes_riesgo += distintos(enviados.filter((x) => x.riesgo === 1).map((x) => x.report_id));
+    }
+    return [...porEntidad.values()].sort((x, y) => x.entity_id.localeCompare(y.entity_id));
+  }
+
+  async tableroPrograma(opciones: OpcionesTableroPrograma) {
+    const { ventanas, parametros } = parametrosPrograma(opciones);
+    return terminarPrograma(this.agregadosPrograma(parametros), { opciones, ventanas, fuente: this.modo });
+  }
+
   async filasDeEntidad(entityId: string): Promise<FilaEvento[]> {
     return this.seleccion({ entityId }).sort((a, b) => a.creado_en.localeCompare(b.creado_en) || a.evento_id.localeCompare(b.evento_id));
   }
