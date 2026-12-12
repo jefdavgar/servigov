@@ -25,12 +25,14 @@ import { HttpError, parseInput } from '../http';
 import { currentUser, requireRole } from '../plugins/session';
 import { iaScores } from '../domain/analytics';
 import type { StoredEvent } from '../domain/analytics';
+import { notifyPendingReviews } from '../services/avisos';
 import { copyToAnalytics, emitEvent, recordEvent } from '../services/eventos';
+import type { Env } from '../env';
 
 /** Tope de mensajes por práctica: después el front debe cerrar con `finish`. */
 export const MAX_PRACTICE_MESSAGES = 60;
 
-export async function practiceRoutes(app: FastifyInstance, deps: AppDeps) {
+export async function practiceRoutes(app: FastifyInstance, deps: AppDeps, env: Pick<Env, 'APP_URL'>) {
   const { repos, ai } = deps;
 
   const message = (start: string, role: ChatMessage['role'], texto: string): ChatMessage => {
@@ -171,6 +173,7 @@ export async function practiceRoutes(app: FastifyInstance, deps: AppDeps) {
       return a2 satisfies Attempt;
     });
     await copyToAnalytics(deps, req.log, events);
+    if (attempt.estado === 'en_revision') await notifyPendingReviews(deps, req.log, user, env.APP_URL);
     const all = new Set<AiFlag>([...(propuesta?.banderas ?? []), ...banderas]);
     return { attemptId: attempt.id, estado: attempt.estado, propuesta, banderas: [...all] };
   });

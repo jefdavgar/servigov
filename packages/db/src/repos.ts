@@ -647,6 +647,19 @@ export function createRepos(db: Db) {
       return new Set(rows.map((r) => r.userId));
     },
 
+    /** Fecha del último evento de ese tipo de la persona (null si no hay). */
+    async lastEventAt(userId: string, tipo: string): Promise<Date | null> {
+      const r = one(
+        await db
+          .select({ creadoEn: s.events.creadoEn })
+          .from(s.events)
+          .where(and(eq(s.events.userId, userId), eq(s.events.tipo, tipo)))
+          .orderBy(desc(s.events.creadoEn))
+          .limit(1),
+      );
+      return r?.creadoEn ?? null;
+    },
+
     async eventPayloads(userId: string, tipo: string): Promise<Record<string, unknown>[]> {
       const rows = await db
         .select({ payload: s.events.payload })

@@ -1,63 +1,19 @@
-import nodemailer from 'nodemailer';
-import type { Env } from '../env';
+import type { MailMessage, Mensajero } from './mensajeria';
 
-export interface MailMessage {
-  to: string;
-  subject: string;
-  text: string;
-}
-
-/** Devuelve true si el correo salió (o quedó en consola en desarrollo). */
-export interface Mailer {
-  send(msg: MailMessage): Promise<boolean>;
-}
-
-interface Log {
-  info(msg: string): void;
-  warn(msg: string): void;
-  error(obj: unknown, msg: string): void;
-}
-
-/**
- * SMTP_URL → correo real. Sin SMTP_URL: en desarrollo el mensaje (con el código) se imprime
- * en consola; en pruebas y producción no se imprime nunca y se registra que no salió.
+/*
+ * Plantillas de los avisos y doble de pruebas. El envío vive en `mensajeria.ts`
+ * (consola en desarrollo, SMTP o Composio).
  */
-export function createMailer(env: Env, log: Log = console): Mailer {
-  if (env.SMTP_URL) {
-    const transport = nodemailer.createTransport(env.SMTP_URL);
-    const from = env.EMAIL_FROM ?? 'Servigov <no-responder@servigov.example>';
-    return {
-      async send(msg) {
-        try {
-          await transport.sendMail({ from, ...msg });
-          return true;
-        } catch (err) {
-          log.error(err, `No salió el correo a ${msg.to}`);
-          return false;
-        }
-      },
-    };
-  }
-  if (env.NODE_ENV === 'development') {
-    return {
-      async send(msg) {
-        log.info(`\n[correo de desarrollo, sin SMTP_URL]\nPara: ${msg.to}\nAsunto: ${msg.subject}\n${msg.text}\n`);
-        return true;
-      },
-    };
-  }
-  return {
-    async send(msg) {
-      log.warn(`Sin SMTP_URL: no se envió el correo a ${msg.to}`);
-      return false;
-    },
-  };
-}
+
+export type { MailMessage } from './mensajeria';
+/** Nombre anterior de la interfaz (la app la recibe como `deps.mailer`). */
+export type Mailer = Mensajero;
 
 /** Doble para pruebas: guarda los mensajes. */
 export function createMemoryMailer(): Mailer & { outbox: MailMessage[] } {
   const outbox: MailMessage[] = [];
   return {
+    variante: 'memoria',
     outbox,
     async send(msg) {
       outbox.push(msg);

@@ -6,7 +6,7 @@ import { createDb, createRepos, DEFAULT_PGLITE_DIR, type DbHandle } from '@servi
 import type { AppDeps } from '../deps';
 import type { Env } from '../env';
 import { createAiServices, type AiImplementations } from './ai';
-import { createMailer } from './mailer';
+import { createMensajero } from './mensajeria';
 
 export interface Services {
   deps: AppDeps;
@@ -19,7 +19,7 @@ export async function createServices(env: Env, ai: AiImplementations = {}): Prom
   await db.migrate();
   const deps: AppDeps = {
     repos: createRepos(db.db),
-    mailer: createMailer(env),
+    mailer: createMensajero(env),
     ai: createAiServices(process.env, ai),
     analitica: await createAnalitica({ env: process.env }),
     decisiones: await createDecisiones({ env: process.env }),

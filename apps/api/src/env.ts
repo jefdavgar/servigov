@@ -26,6 +26,13 @@ export const EnvSchema = z
     ELEVENLABS_VOICE_TUTOR: optional,
     CROMA_API_KEY: optional,
     COMPOSIO_API_KEY: optional,
+    /** Usuario de Composio con Gmail conectado y, si hay varias, la cuenta conectada. */
+    COMPOSIO_USER_ID: optional,
+    COMPOSIO_CONNECTED_ACCOUNT_ID: optional,
+    /** Versión fechada del toolkit de Gmail en Composio (p. ej. 20251027_00); vacío = la última. */
+    COMPOSIO_GMAIL_VERSION: optional,
+    /** consola (solo desarrollo) | smtp | composio. Vacío: composio con COMPOSIO_API_KEY, smtp con SMTP_URL, consola en desarrollo. */
+    MENSAJERIA: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['consola', 'smtp', 'composio']).optional()),
     CLICKHOUSE_URL: optionalUrl,
     SMTP_URL: optional,
     EMAIL_FROM: optional,

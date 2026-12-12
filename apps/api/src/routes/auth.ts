@@ -47,7 +47,11 @@ export async function authRoutes(app: FastifyInstance, deps: AppDeps, secret: st
       if (canIssueNewCode(last, now)) {
         const code = generateLoginCode();
         await repos.createLoginCode(user.id, hashLoginCode(code, user.id, secret), venceEn, now);
-        await deps.mailer.send(loginCodeMail(user.email, user.nombre, code));
+        // El Mensajero no lanza; si aun así falla, la respuesta no cambia (no revela si el correo existe).
+        await deps.mailer.send(loginCodeMail(user.email, user.nombre, code)).catch((err: unknown) => {
+          req.log.error({ err }, 'No salió el código de acceso');
+          return false;
+        });
         await emitEvent(deps, req.log, { userId: user.id, entityId: user.entityId, tipo: 'codigo_pedido' });
       } else if (last) {
         venceEn = last.venceEn;

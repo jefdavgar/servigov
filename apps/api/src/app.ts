@@ -40,7 +40,7 @@ export async function buildApp({ env, deps, logger = env.NODE_ENV === 'developme
   await app.register(async (i) => authRoutes(i, deps, secret));
   await app.register(async (i) => adminUserRoutes(i, deps, env));
   await app.register(async (i) => meRoutes(i, deps));
-  await app.register(async (i) => practiceRoutes(i, deps));
+  await app.register(async (i) => practiceRoutes(i, deps, env));
   await app.register(async (i) => reviewRoutes(i, deps));
   await app.register(async (i) => dashboardRoutes(i, deps));
   await app.register(async (i) => diagnosticRoutes(i, deps));
