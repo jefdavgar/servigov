@@ -7,6 +7,7 @@ import { api } from '../../api';
 import { LoadState } from '../../components/LoadState';
 import { PageHeader } from '../../components/PageHeader';
 import { useLoad } from '../../lib/useLoad';
+import { MetricasReto } from './MetricasReto';
 
 /*
  * Tablero del programa «Cuidadores de la Confianza» (`GET /programa/tablero`). El equipo del
@@ -111,6 +112,8 @@ function ProgramBody({ data, scope }: { data: ProgramDashboardResponse; scope: '
         <Kpi label="Recurrencia" value={pct(t.recurrenciaPct)} note="volvieron 2+ semanas" />
         <Kpi label="Satisfacción" value={sat(t.satisfaccion)} unit="/ 5" note="por sesión" />
       </div>
+
+      <MetricasReto scope={scope} />
 
       <EntitiesTable rows={data.entidades} single={scope === 'entidad'} />
 

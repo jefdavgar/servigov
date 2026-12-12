@@ -80,3 +80,22 @@ th[aria-sort='ascending'] .sort-btn, th[aria-sort='descending'] .sort-btn { colo
   .only-mobile { display: none; }
 }
 .qrow--static { cursor: default; }
+
+/* ---------- métricas del reto (tablero del programa) ---------- */
+.metricas { display: flex; flex-direction: column; gap: var(--sp-3); }
+.metricas h2 { margin: 0; }
+.metricas__chips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
+.metricas__chips li { overflow-wrap: anywhere; }
+.recert-bar { display: flex; height: 10px; border-radius: var(--rad-pill); background: var(--track); overflow: hidden; min-width: 64px; }
+.recert-bar__seg { display: block; height: 100%; }
+.recert-bar__seg--ok { background: var(--g600); }
+.recert-bar__seg--soon { background: var(--a500); }
+.recert-bar__seg--late { background: var(--r600); }
+.recert-nums { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); color: var(--muted); }
+.recert-nums b { font-family: var(--font-display); color: var(--ink); }
+.recert-nums b.text-soon { color: var(--a800); }
+.recert-list { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
+.recert-list li { display: flex; flex-direction: column; gap: var(--sp-1); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+@media (min-width: 900px) {
+  .recert-list li { display: grid; grid-template-columns: minmax(160px, 2fr) minmax(120px, 3fr) auto; align-items: center; gap: var(--sp-4); }
+}
