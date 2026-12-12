@@ -190,6 +190,7 @@ export const LessonAnswerRequest = z.object({
   preguntaId: Id.optional(),
   /** Opción elegida o texto libre (turno con Sofía). */
   respuesta: z.string().trim().min(1).max(4000),
+  /** Canal del turno: con `voz` la API devuelve la respuesta hablada de Sofía (`audioUrl`). */
   modo: Mode.default('chat'),
 });
 export type LessonAnswerRequest = z.input<typeof LessonAnswerRequest>;

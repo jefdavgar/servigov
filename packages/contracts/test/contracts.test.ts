@@ -10,6 +10,7 @@ import {
   canTransition,
   endpoints,
   findMissingEvidence,
+  voiceAudioUrl,
   CertificateStatusResponse,
   AdminRoutesResponse,
 } from '../src';
@@ -54,6 +55,15 @@ describe('estados e IA', () => {
     expect(ChatMessage.safeParse({ ...base, role: 'sofia', isAi: true }).success).toBe(true);
     expect(ChatMessage.safeParse({ ...base, role: 'ciudadano', isAi: false }).success).toBe(false);
     expect(ChatMessage.safeParse({ ...base, role: 'servidor', isAi: true }).success).toBe(false);
+  });
+
+  it('audioUrl acepta URL absoluta o ruta del mismo origen (respuesta hablada)', () => {
+    const base = { id: 'm1', role: 'sofia', isAi: true, texto: 'Hola', creadoEn: '2026-12-12T10:00:00Z' };
+    expect(voiceAudioUrl('a b')).toBe('/api/voice/audio/a%20b');
+    expect(ChatMessage.safeParse({ ...base, audioUrl: voiceAudioUrl('abc') }).success).toBe(true);
+    expect(ChatMessage.safeParse({ ...base, audioUrl: 'https://cdn.ejemplo.co/a.mp3' }).success).toBe(true);
+    expect(ChatMessage.safeParse({ ...base, audioUrl: '//otro.sitio/a.mp3' }).success).toBe(false);
+    expect(ChatMessage.safeParse({ ...base, audioUrl: 'audio.mp3' }).success).toBe(false);
   });
 
   it('ajustar exige motivo y puntajes', () => {
