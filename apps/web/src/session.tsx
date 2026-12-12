@@ -11,6 +11,28 @@ import { api } from './api';
 
 const KEY_USER = 'sg.usuario';
 const KEY_EMAIL = 'sg.correo';
+/**
+ * Indicio de que hay una cookie de sesión (sin datos personales: solo «1»). Sin él no se
+ * pregunta `authMe` al abrir, así la primera visita no deja 401 esperados en la consola.
+ */
+const KEY_HINT = 'sg.sesion';
+const hint = {
+  get: () => {
+    try {
+      return localStorage.getItem(KEY_HINT) === '1';
+    } catch {
+      return false;
+    }
+  },
+  set: (on: boolean) => {
+    try {
+      if (on) localStorage.setItem(KEY_HINT, '1');
+      else localStorage.removeItem(KEY_HINT);
+    } catch {
+      /* modo privado */
+    }
+  },
+};
 
 const read = <T,>(key: string): T | null => {
   try {
@@ -51,26 +73,32 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback((u: User) => {
     write(KEY_USER, u);
     write(KEY_EMAIL, null);
+    hint.set(true);
     setUser(u);
     setPending(null);
   }, []);
   const signOut = useCallback(() => {
     write(KEY_USER, null);
+    hint.set(false);
     setUser(null);
     api.authLogout().catch(() => undefined);
   }, []);
 
   useEffect(() => {
+    // Sin persona guardada ni indicio de sesión, `authMe` solo daría un 401 esperado.
+    if (!read<User>(KEY_USER) && !hint.get()) return;
     let alive = true;
     api.authMe().then(
       ({ usuario }) => {
         if (!alive) return;
         write(KEY_USER, usuario);
+        hint.set(true);
         setUser(usuario);
       },
       (e: unknown) => {
         if (alive && e instanceof ApiError && e.status === 401) {
           write(KEY_USER, null);
+          hint.set(false);
           setUser(null);
         }
       },

@@ -16,8 +16,16 @@
 .player__bar { width: 100%; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0 var(--sp-3); }
 .player__play { width: var(--touch); height: var(--touch); flex: none; border-radius: 50%; border: 0; background: var(--white); color: var(--b700); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .player__play:disabled { opacity: 0.6; cursor: default; }
-.player__track { flex: 1; height: 6px; border-radius: var(--rad-pill); background: var(--glass-strong); overflow: hidden; }
-.player__track i { display: block; height: 100%; background: var(--t300); }
+.player__seek { flex: 1; min-width: 0; height: var(--touch); margin: 0; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.player__seek:disabled { cursor: default; opacity: 0.6; }
+.player__seek::-webkit-slider-runnable-track { height: var(--sp-2); border-radius: var(--rad-pill); background: linear-gradient(to right, var(--t300) var(--seek, 0%), var(--glass-strong) var(--seek, 0%)); }
+.player__seek::-moz-range-track { height: var(--sp-2); border-radius: var(--rad-pill); background: var(--glass-strong); }
+.player__seek::-moz-range-progress { height: var(--sp-2); border-radius: var(--rad-pill); background: var(--t300); }
+.player__seek::-webkit-slider-thumb { -webkit-appearance: none; width: var(--sp-4); height: var(--sp-4); margin-top: calc((var(--sp-2) - var(--sp-4)) / 2); border-radius: 50%; background: var(--white); border: 0; }
+.player__seek::-moz-range-thumb { width: var(--sp-4); height: var(--sp-4); border-radius: 50%; background: var(--white); border: 0; }
+.player__seek:focus-visible { outline: none; }
+.player__seek:focus-visible::-webkit-slider-thumb { box-shadow: var(--focus-ring); }
+.player__seek:focus-visible::-moz-range-thumb { box-shadow: var(--focus-ring); }
 .player__time { font-size: var(--fs-xs); color: var(--on-call); white-space: nowrap; }
 
 .opt { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--touch); width: 100%; padding: var(--sp-2) var(--sp-3); border: 1.5px solid var(--line); border-radius: var(--rad-m); background: var(--white); color: var(--text); font: inherit; text-align: left; cursor: pointer; }

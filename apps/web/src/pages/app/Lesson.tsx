@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Captions, Check, ChevronLeft, Hand, Keyboard, Lightbulb, Mic, Pause, PhoneOff, Play, SendHorizontal } from 'lucide-react';
 import type { ChatMessage, Lesson, MyRouteResponse } from '@servigov/contracts';
@@ -211,9 +211,19 @@ function VideoLesson({ ctx }: { ctx: Ctx }) {
               >
                 {playing ? <Pause size={22} aria-hidden="true" /> : <Play size={22} aria-hidden="true" />}
               </button>
-              <div className="player__track" aria-hidden="true">
-                <i style={{ width: `${(100 * time) / dur}%` }} />
-              </div>
+              <input
+                type="range"
+                className="player__seek"
+                aria-label="Avance del video"
+                aria-valuetext={`${mmss(time)} de ${mmss(dur)}`}
+                min={0}
+                max={dur}
+                step={5}
+                value={time}
+                onChange={(e) => setTime(Math.min(dur, Math.max(0, Number(e.target.value))))}
+                disabled={Boolean(pending)}
+                style={{ '--seek': `${(100 * time) / dur}%` } as CSSProperties}
+              />
               <span className="sg-num player__time">
                 {mmss(time)} / {mmss(dur)}
               </span>

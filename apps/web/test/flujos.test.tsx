@@ -105,6 +105,9 @@ describe('M11 · video', () => {
     const user = userEvent.setup();
     renderAt('/app/leccion/l-14');
     expect(await screen.findByText('Lección 1 de 2')).toBeTruthy();
+    // H-09: el avance del video es un control con teclado (no una barra decorativa).
+    const seek = screen.getByRole('slider', { name: 'Avance del video' });
+    expect(seek.getAttribute('aria-valuetext')).toMatch(/^0:00 de /);
     const waitBtn = screen.getByRole('button', { name: 'Mira el video para seguir' }) as HTMLButtonElement;
     expect(waitBtn.disabled).toBe(true);
     // Contestar la pausa a mitad del video no habilita seguir.
@@ -158,6 +161,8 @@ describe('M14 · quiz con Sofía', () => {
 const loginAs = async (email: string) => {
   await api.authCode({ email });
   await api.authVerify({ email, codigo: MOCK_LOGIN_CODE });
+  // Como al entrar por la pantalla de código: indicio de sesión para que se pregunte `authMe`.
+  localStorage.setItem('sg.sesion', '1');
 };
 
 describe('M22/D08 · certificado y verificación', () => {

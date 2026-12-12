@@ -26,6 +26,8 @@ const renderAt = (path: string) => {
 const loginAs = async (email: string) => {
   await api.authCode({ email });
   await api.authVerify({ email, codigo: MOCK_LOGIN_CODE });
+  // Como al entrar por la pantalla de código: indicio de sesión para que se pregunte `authMe`.
+  localStorage.setItem('sg.sesion', '1');
 };
 
 describe('D11 · tablero del líder', () => {

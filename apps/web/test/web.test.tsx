@@ -25,6 +25,21 @@ const renderAt = (path: string) => {
   return router;
 };
 
+describe('sesión al abrir (H-09)', () => {
+  it('sin indicio de sesión no pregunta authMe (sin 401 esperados); con indicio sí', async () => {
+    const me = vi.spyOn(api, 'authMe');
+    renderAt('/');
+    await screen.findAllByRole('heading', { level: 1 });
+    expect(me).not.toHaveBeenCalled();
+    cleanup();
+    localStorage.setItem('sg.sesion', '1');
+    renderAt('/');
+    await waitFor(() => expect(me).toHaveBeenCalled());
+    // El 401 borra el indicio: la próxima visita no vuelve a preguntar.
+    await waitFor(() => expect(localStorage.getItem('sg.sesion')).toBeNull());
+  });
+});
+
 describe('rutas', () => {
   it('cada ruta del catálogo sin pantalla propia muestra su título y tableros', async () => {
     for (const page of PAGES.filter((p) => !SCREENS[p.path])) {
