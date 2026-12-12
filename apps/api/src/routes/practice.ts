@@ -27,6 +27,7 @@ import { iaScores } from '../domain/analytics';
 import type { StoredEvent } from '../domain/analytics';
 import { notifyPendingReviews } from '../services/avisos';
 import { copyToAnalytics, emitEvent, recordEvent } from '../services/eventos';
+import { alEnviarPractica } from '../services/programa';
 import { conVoz } from '../services/voz-respuesta';
 import type { Env } from '../env';
 
@@ -176,6 +177,7 @@ export async function practiceRoutes(app: FastifyInstance, deps: AppDeps, env: P
       return a2 satisfies Attempt;
     });
     await copyToAnalytics(deps, req.log, events);
+    await alEnviarPractica(deps, req.log, user, attempt.id);
     if (attempt.estado === 'en_revision') await notifyPendingReviews(deps, req.log, user, env.APP_URL);
     const all = new Set<AiFlag>([...(propuesta?.banderas ?? []), ...banderas]);
     return { attemptId: attempt.id, estado: attempt.estado, propuesta, banderas: [...all] };

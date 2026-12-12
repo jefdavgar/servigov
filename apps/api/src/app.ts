@@ -17,6 +17,7 @@ import { voiceRoutes } from './routes/voice';
 import { healthRoutes } from './routes/health';
 import { meRoutes } from './routes/me';
 import { practiceRoutes } from './routes/practice';
+import { programaRoutes } from './routes/programa';
 import { reviewRoutes } from './routes/reviews';
 
 export interface AppOptions {
@@ -51,5 +52,6 @@ export async function buildApp({ env, deps, logger = env.NODE_ENV === 'developme
   await app.register(async (i) => certificateRoutes(i, deps, env));
   await app.register(async (i) => adminCaseRoutes(i, deps));
   await app.register(async (i) => adminRouteRoutes(i, deps));
+  await app.register(async (i) => programaRoutes(i, deps));
   return app;
 }

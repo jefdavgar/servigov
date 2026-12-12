@@ -13,16 +13,18 @@ import type { AppDeps } from '../deps';
 import { HttpError, parseInput } from '../http';
 import { currentUser, requireRole } from '../plugins/session';
 import { emitEvent } from '../services/eventos';
+import { estadoPrograma } from '../services/programa';
 
 /** Ruta personalizada de una persona: contenido + avance validado. */
 export async function loadMyRoute(deps: AppDeps, userId: string): Promise<MyRouteResponse | null> {
   const { repos } = deps;
   const active = await repos.activeEnrollment(userId);
   if (!active) return null;
-  const [units, summaries, completed] = await Promise.all([
+  const [units, summaries, completed, programa] = await Promise.all([
     repos.routeContent(active.route.id),
     repos.attemptSummaries([userId]),
     repos.eventPayloads(userId, 'leccion_completada'),
+    estadoPrograma(deps, userId),
   ]);
   const practices = (summaries.get(userId) ?? [])
     .filter((s) => s.unitId !== null)
@@ -31,9 +33,11 @@ export async function loadMyRoute(deps: AppDeps, userId: string): Promise<MyRout
   return buildMyRoute({
     route: active.route,
     units,
-    unidadesSaltadas: active.enrollment.unidadesSaltadas,
+    // Programa: lo que falta de un nivel ya dominado deja de recomendarse (solo vuelve como repaso).
+    unidadesSaltadas: [...active.enrollment.unidadesSaltadas, ...programa.progreso.unidadesDominadas],
     leccionesHechas,
     practices,
+    logradas: new Set(programa.logradas.keys()),
   });
 }
 

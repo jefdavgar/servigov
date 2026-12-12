@@ -144,6 +144,8 @@ describe('certificado', () => {
       ruta: 'Atención a la ciudadanía · nivel 1',
       entidad: 'Secretaría Distrital de Trámites (ficticia)',
       emitidoEn: certificado.emitidoEn,
+      venceEn: certificado.venceEn,
+      vigente: true,
     });
     expect(v.body).not.toMatch(/@|Marta|attempt/);
     expect((await t.app.inject({ method: 'GET', url: '/api/certificates/SG-0000-0000/verificar' })).statusCode).toBe(404);
