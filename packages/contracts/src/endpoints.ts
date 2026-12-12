@@ -54,6 +54,9 @@ export const endpoints = {
 
   // Aditivos (frente API, segunda tanda).
   adminDashboard: { method: 'GET', path: '/api/admin/dashboard', query: A.AdminDashboardQuery, response: A.AdminDashboardResponse },
+  adminLearnerRoute: { method: 'GET', path: '/api/admin/servidores/:userId/ruta', response: A.AdminLearnerRouteResponse },
+  adminUpdateLearnerRoute: { method: 'PUT', path: '/api/admin/servidores/:userId/ruta', body: A.AdminLearnerRouteUpdateRequest, response: A.AdminLearnerRouteResponse },
+  adminPendingRoutes: { method: 'GET', path: '/api/admin/rutas/pendientes', response: A.AdminPendingRoutesResponse },
 } as const satisfies Record<string, EndpointDef>;
 
 export type EndpointName = keyof typeof endpoints;
