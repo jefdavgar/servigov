@@ -24,3 +24,4 @@ export {
   type OpcionesCaso,
   type RedactorDeCasos,
 } from './caso';
+export { createFuentes, resolverModoFuentes, FuentesEnv, type FuentesModo, type CrearFuentesOpciones } from './fabrica';
