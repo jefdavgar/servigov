@@ -1,5 +1,6 @@
 import type {
   AccessState,
+  AdminCaseDraft,
   Certificate,
   DiagnosticRouteSuggestion,
   AiEvaluation,
@@ -565,6 +566,11 @@ export interface MockDb {
   suggestions: Map<string, DiagnosticRouteSuggestion>;
   /** Certificado emitido por persona (con código y quién validó cada unidad). */
   certificates: Map<string, Certificate>;
+  /** Ruta de la entidad tal como la deja D14 (umbral, orden y obligatorias). */
+  route: Route;
+  routeUnits: RouteUnit[];
+  /** Casos propuestos desde fichas SUIT (D13): borrador hasta que contenido aprueba. */
+  sourcedCases: Map<string, AdminCaseDraft>;
 }
 
 export interface MockDiagnostic {
@@ -599,6 +605,9 @@ export function createDb(): MockDb {
     skipped: new Map(),
     suggestions: new Map(),
     certificates: new Map(),
+    route: { ...ROUTE },
+    routeUnits: ROUTE_UNITS.map((r) => ({ ...r })),
+    sourcedCases: new Map([[SEED_SOURCED_CASE.caso.id, structuredClone(SEED_SOURCED_CASE)]]),
   };
   const andreaCert: Certificate = {
     id: 'cert-1',
@@ -630,6 +639,146 @@ export function createDb(): MockDb {
   }
   return db;
 }
+
+// ---------- fichas de trámites (D13) ----------
+
+/** Ficha con forma SUIT. Las de ejemplo no traen montos ni normas exactas (como `content/fuentes`). */
+export interface MockTramite {
+  id: string;
+  nombre: string;
+  entidad: string;
+  ejemplo: boolean;
+  proposito: string;
+  requisitos: string[];
+  costos: string[];
+  gratuito: boolean;
+  canales: string[];
+  tiempo: string;
+}
+
+/** Copia corta de las 5 fichas de ejemplo de `content/fuentes` (sin créditos de Croma). */
+export const MOCK_TRAMITES: MockTramite[] = [
+  {
+    id: 'ejemplo-predial',
+    nombre: 'Declaración y pago del impuesto predial unificado',
+    entidad: 'Secretaría Distrital de Hacienda',
+    ejemplo: true,
+    proposito: 'Declarar y pagar el impuesto que se cobra cada año sobre los predios de la ciudad.',
+    requisitos: ['Número de CHIP o dirección del predio', 'Documento de identidad de quien declara', 'Medio de pago'],
+    costos: ['El valor depende del avalúo catastral y la tarifa que liquida la entidad'],
+    gratuito: false,
+    canales: ['Declaración y pago en línea en el portal de la Secretaría Distrital de Hacienda', 'Pago en bancos autorizados con el formulario'],
+    tiempo: 'Inmediato al pagar en línea',
+  },
+  {
+    id: 'ejemplo-estratificacion',
+    nombre: 'Certificado de estratificación socioeconómica',
+    entidad: 'Secretaría Distrital de Planeación',
+    ejemplo: true,
+    proposito: 'Obtener el documento que informa el estrato socioeconómico asignado a un inmueble residencial.',
+    requisitos: ['Dirección exacta del inmueble o su CHIP', 'Datos de contacto de quien solicita para recibir la respuesta'],
+    costos: ['El certificado no tiene costo'],
+    gratuito: true,
+    canales: ['Descarga del certificado en el portal de la Secretaría Distrital de Planeación', 'Solicitud en los puntos de atención a la ciudadanía o de la Red CADE'],
+    tiempo: 'Inmediato si se descarga en línea; unos días hábiles si se pide por radicado',
+  },
+  {
+    id: 'ejemplo-licencia-construccion',
+    nombre: 'Licencia de construcción',
+    entidad: 'Curaduría urbana de Bogotá',
+    ejemplo: true,
+    proposito: 'Obtener la autorización previa para construir, ampliar, adecuar, modificar o demoler una edificación.',
+    requisitos: ['Formulario único nacional de solicitud diligenciado', 'Certificado de tradición y libertad reciente del predio', 'Planos firmados por profesionales con matrícula vigente'],
+    costos: ['Se pagan expensas a la curaduría según el área y el uso del proyecto'],
+    gratuito: false,
+    canales: ['Radicación presencial en la curaduría urbana'],
+    tiempo: 'Varias semanas hábiles desde que la solicitud queda completa',
+  },
+  {
+    id: 'ejemplo-paz-y-salvo',
+    nombre: 'Certificado de paz y salvo de contribución de valorización',
+    entidad: 'Instituto de Desarrollo Urbano',
+    ejemplo: true,
+    proposito: 'Demostrar que un predio no tiene deudas pendientes por contribución de valorización.',
+    requisitos: ['Número de CHIP o dirección del predio', 'Documento de identidad de quien solicita'],
+    costos: ['El certificado no tiene costo'],
+    gratuito: true,
+    canales: ['Descarga en el portal del Instituto de Desarrollo Urbano', 'Atención presencial en la sede de la entidad'],
+    tiempo: 'Inmediato si el predio está al día',
+  },
+  {
+    id: 'ejemplo-acuerdo-pago-multas',
+    nombre: 'Acuerdo de pago de multas de tránsito',
+    entidad: 'Secretaría Distrital de Movilidad',
+    ejemplo: true,
+    proposito: 'Pagar por cuotas las multas de tránsito pendientes.',
+    requisitos: ['Documento de identidad del infractor', 'Pago de la cuota inicial que liquida la entidad', 'Firma del acuerdo'],
+    costos: ['La cuota inicial y los intereses los liquida la entidad'],
+    gratuito: false,
+    canales: ['Atención presencial en los puntos de la Secretaría Distrital de Movilidad', 'Solicitud en línea en el portal de la entidad'],
+    tiempo: 'El mismo día si se cumplen los requisitos',
+  },
+];
+
+const slug = (x: string) =>
+  x
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+const PERSONAS_SIMULADAS = [
+  'Marta Rodríguez, 58 años, pensionada; pregunta con calma pero quiere todo claro de una vez.',
+  'Julián Pardo, 34 años, trabaja en turnos; tiene poco tiempo y se impacienta si le dan vueltas.',
+  'Luz Dary Gómez, 47 años, comerciante; desconfía porque ya le dieron información distinta antes.',
+  'Andrés Cifuentes, 26 años, primera vez que hace un trámite; usa el celular para todo.',
+  'Carmen Ávila, 63 años, vive sola; prefiere que le expliquen paso a paso y sin siglas.',
+] as const;
+
+/** Como `generarCasoDesdeFicha` de `packages/fuentes`: datos solo de la ficha y la fuente citada al final. */
+export function draftFromTramite(t: MockTramite, unitId: string, canal: AdminCaseDraft['canal'], creadoPor: AdminCaseDraft['creadoPor']): AdminCaseDraft {
+  const h = [...t.id].reduce((a, c) => (a * 31 + c.codePointAt(0)!) >>> 0, 7);
+  const persona = PERSONAS_SIMULADAS[h % PERSONAS_SIMULADAS.length]!;
+  const nombre = persona.split(',')[0]!;
+  const tramite = t.nombre.charAt(0).toLowerCase() + t.nombre.slice(1);
+  const fuente = { tramite: t.nombre, entidad: t.entidad, enlace: 'https://www.gov.co/', asOf: null, ejemplo: t.ejemplo };
+  return {
+    caso: {
+      id: `caso-suit-${slug(t.id)}`,
+      unitId,
+      titulo: `Consulta sobre ${tramite}`.slice(0, 120),
+      personaSimulada: persona,
+      situacion: `${nombre} necesita hacer el trámite «${t.nombre}» ante ${t.entidad} y no sabe qué llevar, cuánto cuesta ni por dónde hacerlo.`,
+      objetivo: `Explicar en lenguaje sencillo los requisitos, el costo y los canales de «${t.nombre}» tal como los publica la ficha oficial, sin inventar datos.`,
+      vozId: null,
+    },
+    estado: 'borrador',
+    canal,
+    datosCorrectos: [
+      `El trámite sirve para: ${t.proposito.charAt(0).toLowerCase()}${t.proposito.slice(1)}`,
+      ...t.requisitos.map((r) => `Requisito: ${r}.`),
+      ...(t.gratuito ? ['El trámite no tiene costo.'] : t.costos.map((c) => `Costo: ${c}.`)),
+      ...t.canales.map((c) => `Canal: ${c}.`),
+      `Tiempo de respuesta: ${t.tiempo.charAt(0).toLowerCase()}${t.tiempo.slice(1)}.`,
+      `Fuente: ficha SUIT «${t.nombre}» de ${t.entidad} (https://www.gov.co/), ${t.ejemplo ? 'ficha de ejemplo sin fecha' : 'datos de Croma'}.`,
+    ],
+    fuente,
+    advertencias: t.ejemplo ? ['ficha_de_ejemplo'] : [],
+    propuestoPor: 'generador',
+    creadoPor,
+    aprobadoPor: null,
+    aprobadoEn: null,
+  };
+}
+
+/** Un caso ya aprobado por contenido (Diana) desde la ficha de ejemplo del predial. */
+const SEED_SOURCED_CASE: AdminCaseDraft = {
+  ...draftFromTramite(MOCK_TRAMITES[0]!, 'un-3', 'presencial', { id: 'u-diana', nombre: 'Diana Castro' }),
+  estado: 'aprobado',
+  aprobadoPor: { id: 'u-diana', nombre: 'Diana Castro' },
+  aprobadoEn: ago(2 * DAY),
+};
 
 /** Atajos de desarrollo: intentos sembrados de la persona demo. */
 export const DEMO_ATTEMPTS = { validado: 'a-101' } as const;
