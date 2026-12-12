@@ -170,7 +170,7 @@ export function VoiceCall({
   const lines: CallLineData[] = messages
     .filter((m) => m.role !== 'sistema')
     .map((m) => ({ id: m.id, who: m.isAi ? 'ia' : 'yo', label: m.isAi ? name : 'Tú', texto: m.texto }));
-  if (ptt.estado === 'escuchando') lines.push({ id: 'live', who: 'yo', label: 'Tú · escuchando', texto: '…', live: true });
+  if (ptt.estado !== 'lista') lines.push({ id: 'live', who: 'yo', label: 'Tú · escuchando', texto: ptt.parcial || '…', live: true });
   const status = done ? 'Llamada terminada' : sending ? 'Enviando…' : ptt.estado === 'escuchando' ? 'Te está escuchando' : 'Tu turno';
 
   return (

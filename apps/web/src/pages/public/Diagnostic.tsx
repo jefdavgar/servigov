@@ -205,7 +205,7 @@ function DiagnosticLive({
     label: m.isAi ? 'Ciudadano simulado' : 'Tú',
     texto: m.texto,
   }));
-  if (ptt.estado === 'escuchando') lines.push({ id: 'live', who: 'yo', label: 'Tú · escuchando', texto: '…', live: true });
+  if (ptt.estado !== 'lista') lines.push({ id: 'live', who: 'yo', label: 'Tú · escuchando', texto: ptt.parcial || '…', live: true });
   const casoN = live.listo ? live.total + 1 : live.caso;
 
   return (

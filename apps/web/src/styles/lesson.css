@@ -61,6 +61,7 @@
 .class-live__caption p { margin: 0; padding: var(--sp-3); border-radius: var(--rad-m); background: var(--glass); font-size: var(--fs-body); line-height: 1.45; }
 .class-live__caption small { display: block; font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--on-call); margin-bottom: var(--sp-1); }
 .class-live__caption .class-live__me { background: var(--call-me); align-self: flex-end; }
+.class-live__caption .class-live__me--live { background: transparent; border: 1.5px dashed var(--glass-strong); }
 .class-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
 .class-steps li { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--touch); }
 .class-steps__n { flex: none; width: var(--sp-8); height: var(--sp-8); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: var(--fs-s); font-weight: 800; background: var(--bg); color: var(--muted); }

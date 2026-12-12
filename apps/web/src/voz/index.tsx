@@ -22,7 +22,8 @@ export type PttEstado = 'lista' | 'escuchando' | 'procesando';
 
 /**
  * Pulsar para hablar: `alternar()` empieza a escuchar y, la segunda vez, transcribe y llama a
- * `onTexto`. Si la voz no está disponible llama a `onFallo` (la pantalla pasa a chat).
+ * `onTexto` (el turno normal). Mientras escucha, `parcial` trae lo que se va entendiendo.
+ * Si la voz no está disponible, o falla a mitad, llama a `onFallo` (la pantalla pasa a chat).
  */
 export function usePulsarParaHablar(
   opciones: VozOpciones,
@@ -31,10 +32,22 @@ export function usePulsarParaHablar(
   const crear = useContext(VozContext);
   const cliente = useRef<VozCliente | null>(null);
   const [estado, setEstado] = useState<PttEstado>('lista');
+  const [parcial, setParcial] = useState('');
+  const alFallar = useRef(onFallo);
+  alFallar.current = onFallo;
   const key = `${opciones.proposito}:${opciones.refId ?? ''}`;
 
   useEffect(() => {
-    cliente.current = crear(opciones);
+    cliente.current = crear({
+      ...opciones,
+      onParcial: setParcial,
+      onFallo: (motivo) => {
+        cliente.current?.cancelar();
+        setEstado('lista');
+        setParcial('');
+        alFallar.current(motivo);
+      },
+    });
     return () => {
       cliente.current?.cerrar();
       cliente.current = null;
@@ -47,6 +60,7 @@ export function usePulsarParaHablar(
     if (!c || estado === 'procesando') return;
     try {
       if (estado === 'lista') {
+        setParcial('');
         await c.escuchar();
         setEstado('escuchando');
         return;
@@ -54,10 +68,12 @@ export function usePulsarParaHablar(
       setEstado('procesando');
       const { texto } = await c.terminar();
       setEstado('lista');
+      setParcial('');
       await onTexto(texto);
     } catch (e) {
       c.cancelar();
       setEstado('lista');
+      setParcial('');
       onFallo(vozMotivo(e));
     }
   }, [estado, onTexto, onFallo]);
@@ -65,7 +81,8 @@ export function usePulsarParaHablar(
   const cancelar = useCallback(() => {
     cliente.current?.cancelar();
     setEstado('lista');
+    setParcial('');
   }, []);
 
-  return { estado, alternar, cancelar };
+  return { estado, parcial, alternar, cancelar };
 }

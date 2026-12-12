@@ -506,7 +506,11 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
                 {caption}
               </p>
             ) : null}
-            {messages.at(-1)?.role === 'servidor' ? <p className="class-live__me">Tú: {messages.at(-1)!.texto}</p> : null}
+            {ptt.estado !== 'lista' && ptt.parcial ? (
+              <p className="class-live__me class-live__me--live">Tú: {ptt.parcial}</p>
+            ) : messages.at(-1)?.role === 'servidor' ? (
+              <p className="class-live__me">Tú: {messages.at(-1)!.texto}</p>
+            ) : null}
           </div>
           <p className="class-live__tile" aria-hidden="true">
             Tú · {typing ? 'escribiendo' : ptt.estado === 'escuchando' ? 'micrófono abierto' : 'micrófono en pausa'}
