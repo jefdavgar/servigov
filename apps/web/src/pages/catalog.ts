@@ -20,6 +20,7 @@ export const PAGES: PageDef[] = [
   { path: '/bienvenida', title: 'Bienvenida con Sofía', boards: ['M06'], zone: 'publica' },
   { path: '/bienvenida/diagnostico', title: 'Diagnóstico inicial', boards: ['M07', 'M08', 'M09'], zone: 'publica' },
   { path: '/verificar', title: 'Verificar un certificado', boards: [], zone: 'publica' },
+  { path: '/academia', title: 'Academia · cómo usar Servigov', boards: [], zone: 'publica' },
   { path: '/verificar/:codigo', title: 'Verificar un certificado', boards: [], zone: 'publica' },
 
   { path: '/app', title: 'Mi ruta', boards: ['M10', 'D03'], zone: 'app' },

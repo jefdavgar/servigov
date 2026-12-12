@@ -199,3 +199,55 @@
 .diag__hero .badge-glass { align-self: flex-start; }
 .diag__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
 .diag__row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); background: var(--white); border: 1px solid var(--line); border-radius: var(--rad-m); }
+
+/* ================= Academia: guía visual por rol ================= */
+.aca { min-height: 100dvh; background: var(--bg); }
+.aca__top { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-4) var(--sp-5); max-width: 1120px; margin: 0 auto; }
+.aca__body { max-width: 1120px; margin: 0 auto; padding: 0 var(--sp-4) var(--sp-8); display: flex; flex-direction: column; gap: var(--sp-5); }
+.aca-hero { background: var(--hero); color: var(--on-hero); border-radius: var(--rad-xl); padding: var(--sp-6) var(--sp-5); display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
+.aca-hero__ico { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--glass-strong); color: var(--white); }
+.aca-hero__t { margin: 0; font-family: var(--font-display); font-size: clamp(30px, 7vw, 48px); line-height: 1.05; color: var(--white); }
+.aca-hero__s { margin: 0; font-size: 17px; color: var(--on-hero); }
+.aca-reglas { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.aca-reglas li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; border-radius: var(--rad-pill); background: var(--glass); color: var(--white); font-weight: 600; font-size: 14px; }
+.aca-reglas li > span { display: grid; color: var(--t500); }
+
+.aca-roles { display: flex; gap: var(--sp-2); overflow-x: auto; padding: 2px 2px var(--sp-1); scrollbar-width: none; }
+.aca-roles::-webkit-scrollbar { display: none; }
+.aca-rol { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: var(--control); padding: var(--sp-2) var(--sp-4); border-radius: 16px; border: 2px solid var(--line); background: var(--white); color: var(--muted); font: inherit; cursor: pointer; text-align: left; }
+.aca-rol b { color: var(--ink); font-size: 15px; }
+.aca-rol span { font-size: 12.5px; }
+.aca-rol.is-on { border-color: var(--b600); background: var(--b50); }
+.aca-rol.is-on b { color: var(--b700); }
+.aca-rol:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+.aca-panel { display: flex; flex-direction: column; gap: var(--sp-4); }
+.aca-panel__meta { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); font-weight: 600; }
+.aca-pasos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-5); counter-reset: none; }
+.aca-paso { display: grid; gap: var(--sp-4); background: var(--white); border: 1px solid var(--line); border-radius: var(--rad-l); padding: var(--sp-4); box-shadow: var(--sh1); }
+.aca-paso__txt { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
+.aca-paso__n { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--cta); color: var(--white); font-weight: 800; font-size: 18px; }
+.aca-paso__t { margin: 0; font-family: var(--font-display); font-size: 22px; color: var(--ink); }
+.aca-paso__d { margin: 0; font-size: 16px; color: var(--text); }
+.aca-fichas { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.aca-fichas li { padding: 4px 10px; border-radius: var(--rad-pill); background: var(--t50); border: 1px solid var(--t100); color: var(--t700); font-weight: 600; font-size: 13px; }
+.aca-paso__ir { display: inline-flex; align-items: center; gap: 4px; margin-top: var(--sp-1); }
+
+.aca-marco { margin: 0; justify-self: center; }
+.aca-marco img { display: block; width: 100%; height: auto; }
+.aca-marco--movil { width: min(240px, 70vw); border-radius: 30px; padding: 8px; background: var(--ink); box-shadow: var(--sh2); }
+.aca-marco--movil img { border-radius: 22px; }
+.aca-marco--pc { width: 100%; border-radius: 12px; border: 1px solid var(--line-strong); overflow: hidden; box-shadow: var(--sh2); padding-top: 18px; background: var(--lock) radial-gradient(circle at 12px 9px, var(--b600) 3.5px, transparent 4px) no-repeat, var(--lock); }
+.aca-marco--pc img { border-top: 1px solid var(--line-strong); }
+
+.aca-fin { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); padding: var(--sp-6); text-align: center; background: var(--g50); border: 1px solid var(--g100); border-radius: var(--rad-l); color: var(--g700); }
+.aca-fin b { color: var(--ink); font-size: 18px; }
+
+@media (min-width: 768px) {
+  .aca-hero { padding: var(--sp-8); }
+  .aca-paso { grid-template-columns: 260px 1fr; align-items: center; padding: var(--sp-5) var(--sp-6); }
+  .aca-paso--pc { grid-template-columns: 1.6fr 1fr; }
+  .aca-paso:nth-child(even) .aca-marco { order: 2; }
+  .aca-paso__t { font-size: 26px; }
+}
+.landing-academia { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; margin-right: var(--sp-3); font-weight: 700; color: var(--b700); text-decoration: none; min-height: var(--touch); }

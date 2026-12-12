@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { Award, ChevronRight, Link2, MessageSquareText, MessagesSquare, Mic, Plus, Route as RouteIcon } from 'lucide-react';
+import { Award, ChevronRight, GraduationCap, Link2, MessageSquareText, MessagesSquare, Mic, Plus, Route as RouteIcon } from 'lucide-react';
 import { AiTag, SofiaAvatar, Brand, buttonClass, Card, Chip } from '@servigov/ui';
 import { useDocTitle } from '../../components/PageHeader';
 
@@ -39,6 +39,9 @@ export function LandingPage() {
         </Link>
         <div className="landing__top-actions">
           <Chip className="landing__chip">Reto de empleabilidad · LatAm GovTech</Chip>
+          <Link to="/academia" className="landing-academia">
+            <GraduationCap size={18} aria-hidden="true" /> Academia
+          </Link>
           <Link to="/entrar" className={buttonClass({ size: 'sm' })}>
             Entrar
           </Link>

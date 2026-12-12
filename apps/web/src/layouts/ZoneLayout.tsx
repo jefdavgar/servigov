@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import {
+  GraduationCap,
   Award,
   BookOpen,
   CalendarDays,
@@ -22,6 +23,7 @@ import { ENTITY } from '../api/mock/data';
 import { PersonSideCard, SofiaSideCard } from '../components/Sofia';
 import { ApoyoBoton } from '../pages/app/Apoyo';
 import { useSession } from '../session';
+import { rolDeSesion } from '../pages/public/academia-data';
 
 const RouterLink = ({ href, ...rest }: ShellLinkProps) => <Link to={href} {...rest} />;
 
@@ -124,7 +126,12 @@ export function AppLayout() {
       root="/app"
       navLabel="Portal del servidor"
       who={who}
-      topExtra={<ApoyoBoton variante="barra" />}
+      topExtra={
+        <>
+          <ApoyoBoton variante="barra" />
+          <AcademiaLink rol="servidor" />
+        </>
+      }
       floating={<ApoyoBoton variante="fijo" />}
       sideFooter={
         <>
@@ -146,8 +153,19 @@ export function AdminLayout() {
       root="/admin"
       navLabel="Panel para entidades"
       who={name}
+      topExtra={<AcademiaLink rol={user?.rol} />}
       sideFooter={<PersonSideCard name={name} detail={`${who ? ROLE_LABEL[who.rol] : 'Mentora'} · ${ENTITY_NAME}`} />}
     />
+  );
+}
+
+/** Acceso a la Academia (guía visual) en la barra superior, abierto en el recorrido del rol. */
+export function AcademiaLink({ rol }: { rol?: string | null }) {
+  return (
+    <Link to={`/academia?rol=${rolDeSesion(rol)}`} className="academia-link" aria-label="Academia: cómo usar Servigov" title="Academia">
+      <GraduationCap size={20} aria-hidden="true" />
+      <span className="academia-link__txt">Academia</span>
+    </Link>
   );
 }
 

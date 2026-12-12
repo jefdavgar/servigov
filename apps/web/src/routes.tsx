@@ -10,6 +10,7 @@ import { LandingPage } from './pages/public/Landing';
 import { LoginPage } from './pages/public/Login';
 import { RecoverPage } from './pages/public/Recover';
 import { WelcomePage } from './pages/public/Welcome';
+import { AcademiaPage } from './pages/public/Academia';
 import { DiagnosticPage } from './pages/public/Diagnostic';
 import { Root } from './root';
 import { MyRoutePage } from './pages/app/MyRoute';
@@ -55,6 +56,7 @@ export const SCREENS: Record<string, () => ReactNode> = {
   '/app/reportes': () => <MisReportesPage />,
   '/app/actividades': () => <ActividadesPage />,
   '/verificar': () => <VerifyPage />,
+  '/academia': () => <AcademiaPage />,
   '/verificar/:codigo': () => <VerifyPage />,
   '/app/practica/:id': () => <PracticeSessionPage />,
   '/app/devolucion/:attemptId': () => <FeedbackPage />,

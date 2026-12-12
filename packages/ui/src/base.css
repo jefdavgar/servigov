@@ -85,3 +85,6 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Foco programático al cambiar de pantalla (lectores de pantalla): sin anillo visible en títulos. */
+:is(h1, h2)[tabindex='-1']:focus { outline: none; box-shadow: none; }

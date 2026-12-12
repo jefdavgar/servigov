@@ -327,3 +327,9 @@
 /* Mi avance: el nivel general va en su propia caja, separado de las habilidades. */
 .nivel-box { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border-radius: 14px; background: var(--v50); }
 .nivel-box__t { display: inline-flex; align-items: center; gap: 6px; color: var(--v700); }
+
+/* Academia en la barra superior */
+.academia-link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; min-width: 40px; padding: 0 var(--sp-3); margin-right: var(--sp-2); border-radius: var(--rad-pill); border: 1px solid var(--line); background: var(--white); color: var(--v700); font-weight: 700; text-decoration: none; }
+.academia-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.sg-shell:not(:has(.apoyo-btn--barra)) .academia-link { margin-left: auto; }
+@media (max-width: 767px) { .academia-link { padding: 0; } .academia-link__txt { display: none; } }
