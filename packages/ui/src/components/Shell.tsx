@@ -8,6 +8,14 @@ export interface NavItem {
   icon?: ReactNode;
   /** Página actual: se marca con `aria-current="page"` y el estado activo turquesa. */
   active?: boolean;
+  /** Texto corto de la barra inferior (teléfono), p. ej. «Ruta» en vez de «Mi ruta». */
+  shortLabel?: string;
+  /** Solo en la barra lateral (`desktop`) o solo en la barra inferior (`mobile`). */
+  only?: 'mobile' | 'desktop';
+  /** Botón central destacado de la barra inferior (Sofía). */
+  fab?: boolean;
+  /** Insignia junto al texto en la barra lateral (p. ej. «En vivo»). */
+  badge?: ReactNode;
 }
 
 export interface ShellLinkProps {
@@ -64,7 +72,9 @@ function ShellBase({
   className,
   layout,
 }: ShellProps & { layout: Layout }) {
-  const style = { '--tabs': nav.length } as CSSProperties;
+  const side = nav.filter((i) => i.only !== 'mobile');
+  const tabs = nav.filter((i) => i.only !== 'desktop');
+  const style = { '--tabs': tabs.length } as CSSProperties;
   const link = (item: NavItem, cls: string, withLabel: ReactNode) => (
     <LinkComponent
       key={item.href}
@@ -79,6 +89,17 @@ function ShellBase({
     <>
       {item.icon ? <span aria-hidden="true">{item.icon}</span> : null}
       <span>{item.label}</span>
+      {item.badge ? <span className="sg-nav__badge">{item.badge}</span> : null}
+    </>
+  );
+  const tabBody = (item: NavItem) => (
+    <>
+      {item.icon ? (
+        <span className={item.fab ? 'sg-tab__fab' : undefined} aria-hidden="true">
+          {item.icon}
+        </span>
+      ) : null}
+      <span>{item.shortLabel ?? item.label}</span>
     </>
   );
   return (
@@ -89,7 +110,7 @@ function ShellBase({
       <aside className="sg-shell__side">
         <div className="sg-shell__brand">{brand}</div>
         <nav className="sg-nav" aria-label={navLabel}>
-          {nav.map((item) => link(item, 'sg-nav__item', body(item)))}
+          {side.map((item) => link(item, 'sg-nav__item', body(item)))}
         </nav>
         {sideFooter ? <div className="sg-shell__sidefoot">{sideFooter}</div> : null}
       </aside>
@@ -100,7 +121,7 @@ function ShellBase({
         </main>
       </div>
       <nav className="sg-shell__tabbar" aria-label={navLabel}>
-        {nav.map((item) => link(item, 'sg-tab', body(item)))}
+        {tabs.map((item) => link(item, cx('sg-tab', item.fab && 'sg-tab--fab'), tabBody(item)))}
       </nav>
     </div>
   );

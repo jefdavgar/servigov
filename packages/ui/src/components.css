@@ -181,6 +181,20 @@ button.sg-chip:hover { border-color: var(--t300); }
   overflow: hidden;
 }
 
+/* ---------- SofiaAvatar (ilustración) ---------- */
+.sg-sofia > .sg-avatar__inner { background: var(--t50); }
+.sg-sofia svg { display: block; }
+.sg-sofia__bg { fill: var(--t50); }
+.sg-sofia__hair { fill: var(--sofia-hair); }
+.sg-sofia__skin { fill: var(--sofia-skin); }
+.sg-sofia__shirt { fill: var(--b600); }
+.sg-sofia__collar { fill: var(--white); }
+.sg-sofia__cheek { fill: var(--sofia-cheek); opacity: 0.55; }
+.sg-sofia__ink { fill: var(--ink); }
+.sg-sofia__smile { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; }
+.sg-sofia__band, .sg-sofia__boom { fill: none; stroke: var(--v700); stroke-width: 3; stroke-linecap: round; }
+.sg-sofia__set { fill: var(--v700); }
+
 /* ---------- Bubble ---------- */
 .sg-bubble {
   max-width: 82%;
@@ -294,6 +308,12 @@ button.sg-chip:hover { border-color: var(--t300); }
   text-decoration: none;
 }
 .sg-tab[aria-current='page'] { color: var(--t700); }
+.sg-tab--fab { color: var(--v700); }
+.sg-tab__fab { width: 56px; height: 56px; margin-top: -28px; border-radius: 50%; border: 4px solid var(--white); background: var(--tutor); box-shadow: var(--sh-ai); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sg-tab__fab .sg-avatar { --size: 48px !important; padding: 0; }
+.sg-tab:focus-visible, .sg-nav__item:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.sg-nav__item { white-space: nowrap; }
+.sg-nav__badge { margin-left: auto; font-size: var(--fs-xs); font-weight: 700; color: var(--v700); background: var(--v50); border-radius: var(--rad-pill); padding: 2px var(--sp-2); }
 
 /* teléfono: forzado (--mobile) o por ancho; --desktop nunca cambia */
 .sg-shell--mobile { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'main' 'tabbar'; grid-template-rows: 1fr auto; }

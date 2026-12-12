@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { Award, BookOpenCheck, ChevronRight, Lock, MessagesSquare, Mic, PlayCircle, Video } from 'lucide-react';
 import type { LessonType, MyRouteResponse } from '@servigov/contracts';
-import { Avatar, Badge, buttonClass, Card, ListRow, ProgressBar, type ListRowKind } from '@servigov/ui';
+import { SofiaAvatar, Badge, buttonClass, Card, ListRow, ProgressBar, type ListRowKind } from '@servigov/ui';
 import { api } from '../../api';
 import { LoadState } from '../../components/LoadState';
 import { PageHeader } from '../../components/PageHeader';
@@ -87,7 +87,7 @@ function RouteBody({ data, name }: { data: MyRouteResponse; name: string }) {
             <div className="route-next__thumb" aria-hidden="true">
               <span className="route-next__cap">{next?.titulo ?? 'Ruta completa'}</span>
               <span className="route-next__tut">
-                <Avatar name="Sofía" ai size={64} decorative />
+                <SofiaAvatar size={64} decorative />
               </span>
               <PlayCircle size={56} className="route-next__play" />
             </div>

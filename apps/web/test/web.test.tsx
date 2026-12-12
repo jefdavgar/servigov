@@ -41,7 +41,8 @@ describe('rutas', () => {
     await screen.findByRole('heading', { level: 1, name: 'Mi avance' });
     const current = screen.getAllByRole('link', { current: 'page' });
     expect(current.length).toBeGreaterThan(0);
-    expect(current.every((a) => a.textContent?.includes('Mi avance'))).toBe(true);
+    // Barra lateral «Mi avance» y barra inferior «Avance».
+    expect(current.every((a) => /Avance/i.test(a.textContent ?? ''))).toBe(true);
   });
 
   it('ruta desconocida muestra M24', async () => {

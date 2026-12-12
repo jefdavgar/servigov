@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { Award, ChevronRight, Link2, MessageSquareText, MessagesSquare, Mic, Plus, Route as RouteIcon } from 'lucide-react';
-import { AiTag, Avatar, Brand, buttonClass, Card, Chip } from '@servigov/ui';
+import { AiTag, SofiaAvatar, Brand, buttonClass, Card, Chip } from '@servigov/ui';
 import { useDocTitle } from '../../components/PageHeader';
 
 const FEATURES = [
@@ -12,9 +12,9 @@ const FEATURES = [
 
 const TOUR = [
   { n: '2.1', label: 'Mi ruta', to: '/app' },
-  { n: '2.2', label: 'Clase en vivo con Sofía', to: '/app/leccion/l-3' },
+  { n: '2.2', label: 'Clase en vivo con Sofía', to: '/app/clase?modo=voz' },
   { n: '2.3', label: 'Practicar', to: '/app/practicar' },
-  { n: '2.4', label: 'Práctica con ciudadana simulada', to: '/app/practica/l-5' },
+  { n: '2.4', label: 'Práctica con ciudadana simulada', to: '/app/practica/l-8' },
   { n: '2.5', label: 'Devolución', to: '/app/devolucion/a-101' },
   { n: '2.6', label: 'Certificado', to: '/app/certificado' },
   { n: '2.7', label: 'Mi avance', to: '/app/avance' },
@@ -61,7 +61,7 @@ export function LandingPage() {
               una tutora de voz, práctica con ciudadanos simulados y certificados que llevas a tu hoja de vida.
             </p>
             <div className="landing-hero__actions">
-              <Link to="/app/leccion/l-3" className={buttonClass({ variant: 'secondary' })}>
+              <Link to="/app/clase?modo=voz" className={buttonClass({ variant: 'secondary' })}>
                 Ver una clase en vivo
               </Link>
               <Link to="/app" className={buttonClass({ variant: 'ghost' })}>
@@ -71,7 +71,7 @@ export function LandingPage() {
           </div>
           <figure className="landing-hero__sofia">
             <span className="ring">
-              <Avatar name="Sofía" ai size={176} decorative />
+              <SofiaAvatar size={176} decorative />
             </span>
             <figcaption className="landing-hero__say">
               <span className="wave" aria-hidden="true">
@@ -181,7 +181,7 @@ export function LandingPage() {
               </div>
             </Card>
             <Card tone="ai" className="row-card">
-              <Avatar name="Sofía" ai size={40} decorative />
+              <SofiaAvatar size={40} decorative />
               <p className="sg-t-s">
                 Sofía es una tutora con IA y lo dice al empezar. Se siente cercana, uno a uno, pero nunca se hace pasar por una persona.
               </p>

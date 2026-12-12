@@ -11,6 +11,7 @@ import {
   DesktopShell,
   MobileShell,
   ProgressBar,
+  SofiaAvatar,
   TextField,
   tokens,
   type NavItem,
@@ -100,7 +101,7 @@ export default function UiGallery() {
         </div>
         <div className="gallery__row">
           <Avatar name="Andrea Rincón" />
-          <Avatar name="Sofía" ai size={56} />
+          <SofiaAvatar size={56} />
           <Avatar name="Don Julio" ai />
         </div>
       </section>

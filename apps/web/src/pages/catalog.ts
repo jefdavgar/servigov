@@ -21,6 +21,7 @@ export const PAGES: PageDef[] = [
 
   { path: '/app', title: 'Mi ruta', boards: ['M10', 'D03'], zone: 'app' },
   { path: '/app/leccion/:id', title: 'Lección', boards: ['M11', 'M12', 'M13', 'M14', 'D04'], zone: 'app' },
+  { path: '/app/clase', title: 'Clase con Sofía', boards: ['M12', 'M13', 'D04'], zone: 'app' },
   { path: '/app/practicar', title: 'Practicar', boards: ['M15'], zone: 'app' },
   { path: '/app/practica/:id', title: 'Práctica con ciudadano simulado', boards: ['M16', 'M17', 'M18', 'D05', 'D06'], zone: 'app' },
   { path: '/app/devolucion/:attemptId', title: 'Devolución', boards: ['M19', 'M20', 'D07'], zone: 'app' },

@@ -9,6 +9,7 @@ export { TextField, type TextFieldProps } from './components/TextField';
 export { CodeInput, type CodeInputProps } from './components/CodeInput';
 export { AiTag } from './components/AiTag';
 export { Avatar, initials, type AvatarProps } from './components/Avatar';
+export { SofiaAvatar, type SofiaAvatarProps } from './components/SofiaAvatar';
 export { Bubble, type BubbleProps } from './components/Bubble';
 export { Dialog, type DialogProps } from './components/Dialog';
 export { Segmented, type SegmentedProps, type SegmentedOption } from './components/Segmented';

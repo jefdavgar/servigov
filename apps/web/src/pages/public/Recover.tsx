@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { MailWarning, RefreshCw, UserCog } from 'lucide-react';
 import { WorkEmail } from '@servigov/contracts';
-import { Avatar, Button, buttonClass, Card, TextField } from '@servigov/ui';
+import { SofiaAvatar, Button, buttonClass, Card, TextField } from '@servigov/ui';
 import { api } from '../../api';
 import { AuthFrame } from '../../components/AuthFrame';
 import { useDocTitle } from '../../components/PageHeader';
@@ -93,7 +93,7 @@ export function RecoverPage() {
           </form>
         )}
         <Card tone="ai" className="row-card">
-          <Avatar name="Sofía" ai size={36} decorative />
+          <SofiaAvatar size={36} decorative />
           <p className="sg-t-s">Tu progreso queda guardado. Cuando vuelvas, sigues donde ibas.</p>
         </Card>
       </div>

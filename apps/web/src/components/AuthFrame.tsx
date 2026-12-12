@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ChevronLeft } from 'lucide-react';
-import { Avatar, Brand, Card, Chip, cx } from '@servigov/ui';
+import { Award, ChevronLeft, Flame, MessagesSquare } from 'lucide-react';
+import { SofiaAvatar, Brand, Card, Chip, cx } from '@servigov/ui';
 
 export interface AuthFrameProps {
   /** Barra superior en teléfono (M03-M05): volver y nombre del paso. */
@@ -41,7 +41,7 @@ export function AuthFrame({ top, taglineIsTitle = false, mobileHero = false, des
         </Link>
         <div className="auth-hero__middle">
           <span className="auth-hero__sofia">
-            <Avatar name="Sofía" ai size={156} />
+            <SofiaAvatar size={156} />
           </span>
           <Tagline as={taglineIsTitle ? 'h1' : 'p'} />
           <p className="auth-hero__lead auth-hero__lead--mobile">5 minutos al día con Sofía, tu tutora con IA, desde el celular.</p>
@@ -49,9 +49,15 @@ export function AuthFrame({ top, taglineIsTitle = false, mobileHero = false, des
             Clases de 5 minutos con Sofía, tu tutora con IA, prácticas con ciudadanos simulados y certificados para tu hoja de vida.
           </p>
           <div className="auth-hero__chips">
-            <Chip className="chip-glass">Racha diaria</Chip>
-            <Chip className="chip-glass">Práctica tipo chat</Chip>
-            <Chip className="chip-glass">Certificados</Chip>
+            <Chip className="chip-glass" icon={<Flame size={16} />}>
+              Racha diaria
+            </Chip>
+            <Chip className="chip-glass" icon={<MessagesSquare size={16} />}>
+              Práctica tipo chat
+            </Chip>
+            <Chip className="chip-glass" icon={<Award size={16} />}>
+              Certificados
+            </Chip>
           </div>
         </div>
         <p className="auth-hero__foot sg-t-s">Para servidoras y servidores públicos del Distrito.</p>
@@ -70,7 +76,7 @@ export function AuthFrame({ top, taglineIsTitle = false, mobileHero = false, des
           {children}
           {desktopHint ? (
             <Card tone="ai" className="auth-hint">
-              <Avatar name="Sofía" ai size={36} decorative />
+              <SofiaAvatar size={36} decorative />
               <p className="sg-t-s">¿Estás en el celular? Servigov funciona igual en el navegador del teléfono.</p>
             </Card>
           ) : null}

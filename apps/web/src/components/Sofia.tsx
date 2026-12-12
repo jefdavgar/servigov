@@ -1,11 +1,11 @@
-import { Avatar, Card } from '@servigov/ui';
+import { Avatar, Card, SofiaAvatar } from '@servigov/ui';
 
 /** Tarjeta de Sofía en la barra lateral (D03-D07): siempre dice que es IA. */
 export function SofiaSideCard() {
   return (
     <Card tone="ai" className="sofia-side">
       <div className="row-center">
-        <Avatar name="Sofía" ai size={40} decorative />
+        <SofiaAvatar size={40} decorative />
         <div>
           <b className="sg-t-s">Sofía</b>
           <p className="sg-t-s sofia-side__role">Tutora con IA · voz con IA</p>

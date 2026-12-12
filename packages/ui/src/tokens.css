@@ -82,6 +82,19 @@
   --glass-strong: rgba(255, 255, 255, 0.28);
   --overlay: rgba(10, 26, 51, 0.45);
 
+  /* llamada (voz en vivo: clase, práctica y diagnóstico) */
+  --call: radial-gradient(120% 80% at 50% 10%, #1D4FC4 0%, #0F2E78 45%, #0A1A33 100%);
+  --call-cz: radial-gradient(130% 80% at 50% 0%, #0E8FB5 0%, #0B4F66 42%, #081A33 100%);
+  --on-call: rgba(255, 255, 255, 0.8);
+  --call-me: rgba(20, 196, 180, 0.3);
+  --ring-ptt: rgba(20, 196, 180, 0.22);
+  --ring-rec: rgba(214, 59, 71, 0.28);
+
+  /* ilustración de Sofía */
+  --sofia-skin: #C98E6B;
+  --sofia-hair: #2B2320;
+  --sofia-cheek: #E79B8A;
+
   /* tipos de lección y chat */
   --k-vid: #C2410C;
   --k-vid-bg: #FFECE5;
@@ -100,6 +113,7 @@
   --sh2: 0 8px 28px rgba(10, 26, 51, 0.14);
   --sh-cta: 0 8px 20px rgba(11, 165, 160, 0.30);
   --sh-ok: 0 8px 20px rgba(22, 168, 98, 0.30);
+  --sh-ai: 0 8px 18px rgba(91, 63, 209, 0.35);
   --focus-ring: 0 0 0 4px rgba(20, 196, 180, 0.35);
 
   /* tipografía */

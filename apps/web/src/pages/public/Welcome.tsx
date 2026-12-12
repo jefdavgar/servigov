@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { BellRing, ChevronLeft, Clock, Flag } from 'lucide-react';
-import { Avatar, Badge, Button, Card, Dots, Segmented, Switch } from '@servigov/ui';
+import { SofiaAvatar, Badge, Button, Card, Dots, Segmented, Switch } from '@servigov/ui';
 import { useDocTitle } from '../../components/PageHeader';
 
 type Time = 'manana' | 'mediodia' | 'tarde';
@@ -62,7 +62,7 @@ export function WelcomePage() {
         {i === 0 ? (
           <section className="welcome__slide" aria-labelledby="w-title">
             <span className="welcome__sofia">
-              <Avatar name="Sofía" ai size={186} />
+              <SofiaAvatar size={186} />
               <Badge tone="ai" className="welcome__badge">
                 Tutora con IA
               </Badge>

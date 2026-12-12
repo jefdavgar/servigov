@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router';
 import {
   Award,
   BookOpen,
+  Radio,
   ClipboardCheck,
   LayoutDashboard,
   MessageCircle,
@@ -11,7 +12,7 @@ import {
   Users,
   Waypoints,
 } from 'lucide-react';
-import { AppShell, Avatar, Brand, type NavItem, type ShellLinkProps } from '@servigov/ui';
+import { AppShell, Avatar, Brand, SofiaAvatar, type NavItem, type ShellLinkProps } from '@servigov/ui';
 import { apiMode } from '../api';
 import { ENTITY } from '../api/mock/data';
 import { PersonSideCard, SofiaSideCard } from '../components/Sofia';
@@ -19,19 +20,21 @@ import { useSession } from '../session';
 
 const RouterLink = ({ href, ...rest }: ShellLinkProps) => <Link to={href} {...rest} />;
 
-interface NavDef {
-  href: string;
-  label: string;
-  icon: ReactNode;
-}
+type NavDef = Omit<NavItem, 'active'> & { icon: ReactNode };
 
 const ICON = { size: 22, strokeWidth: 2 } as const;
 
+/**
+ * Barra lateral (computador): Mi ruta, Clase en vivo, Practicar, Certificados, Mi avance.
+ * Barra inferior (teléfono): Ruta, Practicar, Sofía (botón central), Logros, Avance.
+ */
 const APP_NAV: NavDef[] = [
-  { href: '/app', label: 'Mi ruta', icon: <RouteIcon {...ICON} /> },
+  { href: '/app', label: 'Mi ruta', shortLabel: 'Ruta', icon: <RouteIcon {...ICON} /> },
+  { href: '/app/clase?modo=voz', label: 'Clase en vivo', only: 'desktop', badge: 'En vivo', icon: <Radio {...ICON} /> },
   { href: '/app/practicar', label: 'Practicar', icon: <MessageCircle {...ICON} /> },
-  { href: '/app/certificado', label: 'Certificado', icon: <Award {...ICON} /> },
-  { href: '/app/avance', label: 'Mi avance', icon: <TrendingUp {...ICON} /> },
+  { href: '/app/clase', label: 'Clase con Sofía', shortLabel: 'Sofía', only: 'mobile', fab: true, icon: <SofiaAvatar size={48} decorative /> },
+  { href: '/app/certificado', label: 'Certificados', shortLabel: 'Logros', icon: <Award {...ICON} /> },
+  { href: '/app/avance', label: 'Mi avance', shortLabel: 'Avance', icon: <TrendingUp {...ICON} /> },
 ];
 
 const ADMIN_NAV: NavDef[] = [
@@ -42,9 +45,11 @@ const ADMIN_NAV: NavDef[] = [
   { href: '/admin/revision', label: 'Revisión', icon: <ClipboardCheck {...ICON} /> },
 ];
 
-/** Activo: coincidencia exacta para la raíz de la zona y por prefijo para el resto. */
-export const isActive = (href: string, pathname: string, root: string): boolean =>
-  href === root ? pathname === root : pathname === href || pathname.startsWith(`${href}/`);
+/** Activo: coincidencia exacta para la raíz de la zona y por prefijo para el resto (sin la consulta). */
+export const isActive = (href: string, pathname: string, root: string): boolean => {
+  const path = href.split('?')[0]!;
+  return path === root ? pathname === root : pathname === path || pathname.startsWith(`${path}/`);
+};
 
 function ZoneLayout({
   defs,
