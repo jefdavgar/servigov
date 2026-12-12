@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { ReviewPriorityReason } from '@servigov/contracts';
 import { reviewPriority, sortReviewQueue, BIG_DIFFERENCE } from '../../src/domain/queue';
 import { evaluation } from './fixtures';
 
@@ -21,7 +22,7 @@ describe('prioridad de la bandeja', () => {
   });
 
   it('ordena: baja confianza, info incorrecta, diferencia, certificado, resto; empate = más antiguo primero', () => {
-    const item = (id: string, prioridad: string[], creadoEn: string) => ({ id, prioridad, creadoEn });
+    const item = (id: string, prioridad: ReviewPriorityReason[], creadoEn: string) => ({ id, prioridad, creadoEn });
     const sorted = sortReviewQueue([
       item('resto', [], '2026-12-01T00:00:00Z'),
       item('cert', ['solicitud_certificado'], '2026-12-02T00:00:00Z'),
@@ -29,7 +30,7 @@ describe('prioridad de la bandeja', () => {
       item('info-nuevo', ['posible_info_incorrecta'], '2026-12-05T00:00:00Z'),
       item('info-viejo', ['posible_info_incorrecta'], '2026-12-04T00:00:00Z'),
       item('baja', ['baja_confianza'], '2026-12-06T00:00:00Z'),
-    ] as never);
-    expect(sorted.map((i: { id: string }) => i.id)).toEqual(['baja', 'info-viejo', 'info-nuevo', 'dif', 'cert', 'resto']);
+    ]);
+    expect(sorted.map((i) => i.id)).toEqual(['baja', 'info-viejo', 'info-nuevo', 'dif', 'cert', 'resto']);
   });
 });
