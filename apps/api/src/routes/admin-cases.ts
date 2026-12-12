@@ -34,12 +34,16 @@ export async function adminCaseRoutes(app: FastifyInstance, deps: AppDeps) {
   const view = async (row: CaseRow): Promise<AdminCaseDraft> =>
     caseDraftView({ row, creadoPor: await person(row.creadoPor), aprobadoPor: await person(row.aprobadoPor) });
 
-  /** Unidades de las rutas de la entidad (sin repetir, en el orden de cada ruta) con su título. */
+  /**
+   * Unidades de las rutas de la entidad (sin repetir, en el orden de cada ruta) con su título.
+   * Si la entidad aún no tiene rutas, el catálogo completo: así D13 nunca busca por otro lado.
+   */
   const entityUnits = async (entityId: string): Promise<Unit[]> => {
-    const catalogo = new Map((await repos.listUnits()).map((u) => [u.id, u]));
+    const all = await repos.listUnits();
+    const catalogo = new Map(all.map((u) => [u.id, u]));
     const ids = new Set<string>();
     for (const r of await repos.listRoutes(entityId)) for (const ru of await repos.routeUnits(r.id)) ids.add(ru.unitId);
-    return [...ids].flatMap((id) => catalogo.get(id) ?? []);
+    return ids.size ? [...ids].flatMap((id) => catalogo.get(id) ?? []) : all;
   };
 
   app.get(endpoints.adminTramites.path, { preHandler: requireRole('contenido', 'admin') }, async (req): Promise<AdminTramitesResponse> => {
