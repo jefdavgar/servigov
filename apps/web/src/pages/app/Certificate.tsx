@@ -322,7 +322,7 @@ export function ResumePage() {
               {data.cert.codigo ? <span className="sg-muted">Verificable en {verifyUrl(data.cert.codigo)}</span> : null}
             </p>
           </Card>
-          <Button block onClick={apply} disabled={n === 0}>
+          <Button variant="ok" block onClick={apply} disabled={n === 0}>
             {n === 0 ? 'Elige al menos un lugar' : `Agregar en ${n} ${n === 1 ? 'lugar' : 'lugares'}`}
           </Button>
           {done ? (
