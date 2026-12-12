@@ -14,3 +14,4 @@ export {
   type FormatoCorte,
 } from './motherduck';
 export { createAnalitica, createExportador, resolverModoAnalitica, AnaliticaEnv, type ExportadorCortes } from './fabrica';
+export { generarDemo, cargarDemo, borrarDemo, leerNombresEntidades, DEMO_PREFIJO, DEMO_SEMILLA, type DemoPrograma } from './demo';
