@@ -61,6 +61,10 @@ export const users = pgTable(
     mentorId: uuid('mentor_id').references((): AnyPgColumn => users.id),
     /** null hasta el primer ingreso (primeraVez). */
     ultimoIngresoEn: ts('ultimo_ingreso_en'),
+    /** Última invitación enviada (vence a los 7 días si no entra). */
+    invitadoEn: ts('invitado_en').notNull().defaultNow(),
+    /** Activación de la cuenta (M03/D02): confirmó nombre y canal y autorizó el tratamiento de datos. */
+    datosAutorizadosEn: ts('datos_autorizados_en'),
     creadoEn: creadoEn(),
   },
   (t) => [uniqueIndex('users_email_uq').on(t.email), index('users_entity_idx').on(t.entityId)],

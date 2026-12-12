@@ -22,6 +22,13 @@
       "when": 1797087949086,
       "tag": "0002_lecciones_certificado",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797088084738,
+      "tag": "0003_activacion",
+      "breakpoints": true
     }
   ]
 }

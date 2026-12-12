@@ -75,12 +75,15 @@ export async function authRoutes(app: FastifyInstance, deps: AppDeps, secret: st
     await emitEvent(deps, req.log, { userId: user.id, entityId: user.entityId, tipo: 'codigo_verificado', payload: { primeraVez } });
     reply.startSession(user.id);
     const { ultimoIngresoEn: _omit, ...usuario } = user;
-    return { usuario, primeraVez };
+    const access = await repos.userAccess(user.id);
+    return { usuario, primeraVez, cuentaActivada: Boolean(access?.datosAutorizadosEn) };
   });
 
-  app.get(endpoints.authMe.path, { preHandler: requireRole() }, async (req): Promise<AuthMeResponse> => ({
-    usuario: currentUser(req),
-  }));
+  app.get(endpoints.authMe.path, { preHandler: requireRole() }, async (req): Promise<AuthMeResponse> => {
+    const usuario = currentUser(req);
+    const access = await repos.userAccess(usuario.id);
+    return { usuario, cuentaActivada: Boolean(access?.datosAutorizadosEn) };
+  });
 
   app.post(endpoints.authLogout.path, async (_req, reply): Promise<AuthLogoutResponse> => {
     reply.endSession();

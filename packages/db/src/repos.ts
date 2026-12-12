@@ -197,7 +197,33 @@ export function createRepos(db: Db) {
         conds.push(or(ilike(s.users.nombre, like), ilike(s.users.email, like))!);
       }
       const rows = await db.select().from(s.users).where(and(...conds)).orderBy(asc(s.users.nombre));
-      return rows.map((r) => ({ ...toUser(r), ultimoIngresoEn: r.ultimoIngresoEn }));
+      return rows.map((r) => ({ ...toUser(r), ultimoIngresoEn: r.ultimoIngresoEn, invitadoEn: r.invitadoEn }));
+    },
+
+    /** Datos de acceso de una persona (no salen por la API tal cual). */
+    async userAccess(id: string) {
+      const r = one(
+        await db
+          .select({ ultimoIngresoEn: s.users.ultimoIngresoEn, invitadoEn: s.users.invitadoEn, datosAutorizadosEn: s.users.datosAutorizadosEn })
+          .from(s.users)
+          .where(eq(s.users.id, id)),
+      );
+      return r;
+    },
+
+    async activateUser(id: string, data: { nombre: string; canal: Channel; now: Date }): Promise<User | null> {
+      const r = one(
+        await db
+          .update(s.users)
+          .set({ nombre: data.nombre, canal: data.canal, datosAutorizadosEn: data.now })
+          .where(eq(s.users.id, id))
+          .returning(),
+      );
+      return r && toUser(r);
+    },
+
+    async markInvited(id: string, now: Date) {
+      await db.update(s.users).set({ invitadoEn: now }).where(eq(s.users.id, id));
     },
 
     // ---------- códigos de acceso ----------
