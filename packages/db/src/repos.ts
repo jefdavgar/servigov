@@ -197,8 +197,8 @@ export function createRepos(db: Db) {
     },
 
     // ---------- códigos de acceso ----------
-    async createLoginCode(userId: string, codigoHash: string, venceEn: Date) {
-      const [r] = await db.insert(s.loginCodes).values({ userId, codigoHash, venceEn }).returning();
+    async createLoginCode(userId: string, codigoHash: string, venceEn: Date, creadoEn: Date = new Date()) {
+      const [r] = await db.insert(s.loginCodes).values({ userId, codigoHash, venceEn, creadoEn }).returning();
       return r!;
     },
 

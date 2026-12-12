@@ -17,8 +17,8 @@ declare module 'fastify' {
 /** Secreto de firma: SESSION_SECRET; en desarrollo sin él, uno aleatorio por proceso. */
 export const sessionSecret = (env: Env): string => env.SESSION_SECRET ?? randomBytes(32).toString('hex');
 
-export async function registerSession(app: FastifyInstance, env: Env, deps: AppDeps) {
-  await app.register(cookie, { secret: sessionSecret(env) });
+export async function registerSession(app: FastifyInstance, secret: string, env: Env, deps: AppDeps) {
+  await app.register(cookie, { secret });
   app.decorateRequest('user', null);
 
   app.addHook('onRequest', async (req) => {

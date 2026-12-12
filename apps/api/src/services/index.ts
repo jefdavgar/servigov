@@ -2,6 +2,7 @@
 import { createDb, createRepos, DEFAULT_PGLITE_DIR, type DbHandle } from '@servigov/db';
 import type { AppDeps } from '../deps';
 import type { Env } from '../env';
+import { createMailer } from './mailer';
 
 export interface Services {
   deps: AppDeps;
@@ -12,6 +13,6 @@ export interface Services {
 export async function createServices(env: Env): Promise<Services> {
   const db = createDb({ databaseUrl: env.DATABASE_URL, dataDir: env.PGLITE_DIR ?? DEFAULT_PGLITE_DIR });
   await db.migrate();
-  const deps: AppDeps = { repos: createRepos(db.db), now: () => new Date() };
+  const deps: AppDeps = { repos: createRepos(db.db), mailer: createMailer(env), now: () => new Date() };
   return { deps, db };
 }

@@ -3,7 +3,9 @@ import type { ApiErrorBody } from '@servigov/contracts';
 import type { AppDeps } from './deps';
 import type { Env } from './env';
 import { registerErrorHandler } from './http';
-import { registerSession } from './plugins/session';
+import { registerSession, sessionSecret } from './plugins/session';
+import { adminUserRoutes } from './routes/admin-users';
+import { authRoutes } from './routes/auth';
 import { healthRoutes } from './routes/health';
 import { meRoutes } from './routes/me';
 
@@ -22,8 +24,12 @@ export async function buildApp({ env, deps, logger = env.NODE_ENV === 'developme
     return reply.code(404).send(body);
   });
 
-  await registerSession(app, env, deps);
+  // Un solo secreto firma la cookie de sesión y los hash de los códigos.
+  const secret = sessionSecret(env);
+  await registerSession(app, secret, env, deps);
   await app.register(healthRoutes);
+  await app.register(async (i) => authRoutes(i, deps, secret));
+  await app.register(async (i) => adminUserRoutes(i, deps, env));
   await app.register(async (i) => meRoutes(i, deps));
   return app;
 }
