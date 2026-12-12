@@ -63,7 +63,7 @@ const deps = (over: Partial<VozRealDeps> = {}): VozRealDeps => ({
     return { detener: () => (pcmSink = null) };
   }) as AbrirCaptura,
   esperaMs: 500,
-  graciaMs: 10,
+  silencioFinMs: 10,
   ...over,
 });
 const fakeApi = (fn: ApiClient['voiceSession'] = async () => credencial()) => ({ voiceSession: vi.fn(fn) });
@@ -153,7 +153,7 @@ describe('voz real · protocolo de Scribe Realtime', () => {
 
   it('una pausa no corta la frase: si sigue hablando, los dos trozos van en un solo turno', async () => {
     const turnos: string[] = [];
-    const voz = crearVozReal({ voiceSession: vi.fn(async () => credencial()) }, { proposito: 'practica', manosLibres: true, onTurnoSolo: (t) => turnos.push(t) }, deps({ graciaMs: 60 }));
+    const voz = crearVozReal({ voiceSession: vi.fn(async () => credencial()) }, { proposito: 'practica', manosLibres: true, onTurnoSolo: (t) => turnos.push(t) }, deps({ silencioFinMs: 60 }));
     const listo = voz.escuchar();
     const ws = await iniciar();
     await listo;
@@ -161,6 +161,28 @@ describe('voz real · protocolo de Scribe Realtime', () => {
     ws.emit({ message_type: 'partial_transcript', text: 'Le cuento' });
     ws.emit({ message_type: 'committed_transcript', text: 'Le cuento que el recibo sale a las doce.' });
     await waitFor(() => expect(turnos).toEqual(['Sí, claro. Le cuento que el recibo sale a las doce.']));
+  });
+
+  it('mientras el micrófono oye voz no cierra el turno aunque Scribe ya haya confirmado', async () => {
+    let reloj = 0;
+    const turnos: string[] = [];
+    const voz = crearVozReal({ voiceSession: vi.fn(async () => credencial()) }, { proposito: 'practica', manosLibres: true, onTurnoSolo: (t) => turnos.push(t) }, deps({ silencioFinMs: 1500, ahora: () => reloj }));
+    const listo = voz.escuchar();
+    const ws = await iniciar();
+    await listo;
+    pcmSink!(new Int16Array(1600).fill(30)); // ruido de fondo
+    pcmSink!(new Int16Array(1600).fill(3000)); // voz
+    reloj = 1000;
+    ws.emit({ message_type: 'committed_transcript', text: 'Sí, claro.' });
+    reloj = 1200;
+    pcmSink!(new Int16Array(1600).fill(3000)); // vuelve a hablar antes de 1,5 s
+    reloj = 2600;
+    await new Promise((r) => setTimeout(r, 400));
+    expect(turnos).toEqual([]);
+    reloj = 2800;
+    ws.emit({ message_type: 'committed_transcript', text: 'Le cuento que el recibo sale hoy.' });
+    reloj = 4400;
+    await waitFor(() => expect(turnos).toEqual(['Sí, claro. Le cuento que el recibo sale hoy.']));
   });
 
   it('segunda pasada sin texto o con error: se queda el texto en vivo', async () => {

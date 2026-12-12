@@ -85,8 +85,10 @@ export interface VozRealDeps {
   modelo?: string;
   /** Espera de `session_started` y del texto final tras soltar. */
   esperaMs?: number;
-  /** Margen tras la confirmación por silencio para seguir hablando (llamada sin botones). */
-  graciaMs?: number;
+  /** Silencio del micrófono (por nivel de audio) que cierra el turno en la llamada sin botones. */
+  silencioFinMs?: number;
+  /** Reloj (pruebas). */
+  ahora?: () => number;
 }
 
 const OPEN = 1;
@@ -117,10 +119,16 @@ export function pcmBase64(pcm: Int16Array): string {
 const motivoDe = (tipo: string): VozMotivo => (tipo === 'auth_error' ? 'sin_credencial' : 'error');
 
 /**
- * Tras la confirmación por silencio se espera un poco más: si la persona sigue hablando, el turno
- * continúa (una pausa para pensar no corta la frase).
+ * Fin de turno en la llamada sin botones: Scribe confirma el texto tras 1 s de silencio, pero el turno
+ * se cierra solo cuando el micrófono lleva SILENCIO_FIN_MS sin voz (medido por nivel de audio, que
+ * reacciona al instante; el texto parcial llega tarde). Una pausa para pensar no corta la frase.
  */
-export const GRACIA_MS = 700;
+export const SILENCIO_FIN_MS = 1500;
+/** Si el texto no cambia en este tiempo, se cierra igual (ruido de fondo que parece voz). */
+const TEXTO_QUIETO_MS = 4000;
+/** Voz = nivel por encima de este múltiplo del ruido de fondo (y de un mínimo absoluto). */
+const VOZ_SOBRE_PISO = 2.5;
+const VOZ_MINIMA = 0.01;
 /** Más de esto no se manda a la segunda pasada (60 s). */
 const MAX_TURNO = SCRIBE_HZ * 60;
 /** Si la segunda pasada tarda más, se usa el texto en vivo. */
@@ -133,7 +141,8 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession' | 'voiceTranscr
     (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia ? (c: MediaStreamConstraints) => navigator.mediaDevices.getUserMedia(c) : undefined);
   const abrirCaptura = deps.abrirCaptura ?? (typeof AudioContext === 'undefined' ? undefined : capturaPcm16k);
   const espera = deps.esperaMs ?? 8000;
-  const gracia = deps.graciaMs ?? GRACIA_MS;
+  const silencioFin = deps.silencioFinMs ?? SILENCIO_FIN_MS;
+  const ahora = deps.ahora ?? (() => Date.now());
   // Con credencial simulada (API sin llave de ElevenLabs) los turnos se simulan.
   const simulada = crearVozSimulada(opciones);
 
@@ -310,11 +319,7 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession' | 'voiceTranscr
     }
     if (tipo === 'partial_transcript') {
       t.parcial = msg.text ?? '';
-      // Sigue hablando tras una pausa: el turno continúa.
-      if (t.gracia && t.parcial.trim()) {
-        clearTimeout(t.gracia);
-        t.gracia = null;
-      }
+      if (t.parcial.trim()) t.ultimoTexto = ahora();
       opciones.onParcial?.([...t.segmentos, t.parcial].join(' ').replace(/\s+/g, ' ').trim());
       return;
     }
@@ -326,8 +331,8 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession' | 'voiceTranscr
       // Puede haber confirmaciones automáticas antes de soltar; la de nuestro `commit` cierra el turno.
       if (t.terminando) t.alFinal?.();
       else if (opciones.manosLibres && t.segmentos.length) {
-        if (t.gracia) clearTimeout(t.gracia);
-        t.gracia = setTimeout(() => cerrarSolo(t), gracia);
+        t.ultimoTexto = ahora();
+        vigilarFin(t);
       }
       return;
     }
@@ -383,15 +388,31 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession' | 'voiceTranscr
     }
   }
 
+  /** Nivel cada ~100 ms: alimenta el medidor y la detección de voz (con ruido de fondo adaptativo). */
   function medir(t: Turno, pcm: Int16Array) {
-    if (!opciones.onNivel) return;
     for (let i = 0; i < pcm.length; i++) t.nivelSuma += (pcm[i]! / 32768) ** 2;
     t.nivelN += pcm.length;
     if (t.nivelN >= MUESTRAS_NIVEL) {
-      opciones.onNivel(Math.min(1, Math.sqrt(t.nivelSuma / t.nivelN) * 6));
+      const rms = Math.sqrt(t.nivelSuma / t.nivelN);
       t.nivelSuma = 0;
       t.nivelN = 0;
+      t.piso = t.piso === null || rms < t.piso ? rms : t.piso * 0.995 + rms * 0.005;
+      if (rms > Math.max(t.piso * VOZ_SOBRE_PISO, VOZ_MINIMA)) t.ultimaVoz = ahora();
+      opciones.onNivel?.(Math.min(1, rms * 6));
     }
+  }
+
+  /** Cierra el turno cuando ya hay texto confirmado y el micrófono lleva `silencioFin` sin voz. */
+  function vigilarFin(t: Turno) {
+    if (t.gracia) clearTimeout(t.gracia);
+    const revisar = () => {
+      t.gracia = null;
+      if (t.terminando || t.soltado) return;
+      const quieto = ahora() - Math.max(t.ultimaVoz, t.ultimoTexto);
+      if (quieto >= silencioFin || ahora() - t.ultimoTexto >= TEXTO_QUIETO_MS) cerrarSolo(t);
+      else t.gracia = setTimeout(revisar, Math.min(150, silencioFin - quieto));
+    };
+    t.gracia = setTimeout(revisar, Math.min(150, silencioFin));
   }
 
   function empujar(t: Turno, pcm: Int16Array) {
@@ -457,7 +478,12 @@ interface Turno {
   todoN: number;
   cancelado: boolean;
   soltado: boolean;
+  /** Temporizador del fin de turno. */
   gracia: ReturnType<typeof setTimeout> | null;
+  /** Ruido de fondo (RMS), última vez con voz y último cambio de texto (ms). */
+  piso: number | null;
+  ultimaVoz: number;
+  ultimoTexto: number;
   parcial: string;
   segmentos: string[];
   listo: boolean;
@@ -483,6 +509,9 @@ function nuevoTurno(stream: MediaStream): Turno {
     cancelado: false,
     soltado: false,
     gracia: null,
+    piso: null,
+    ultimaVoz: 0,
+    ultimoTexto: 0,
     parcial: '',
     segmentos: [],
     listo: false,
