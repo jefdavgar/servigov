@@ -36,8 +36,12 @@ export interface ApiClient {
   submitReview(attemptId: Id, body: A.ReviewSubmitRequest): Promise<A.ReviewSubmitResponse>;
 
   myFeedback(attemptId: Id): Promise<A.FeedbackResponse>;
+  /** Aditivo (frente web). */
+  myAttempts(): Promise<A.MyAttemptsResponse>;
 
   issueCertificate(routeId: Id): Promise<A.CertificateResponse>;
+  /** Aditivo (frente web): pública. */
+  verifyCertificate(codigo: string): Promise<A.CertificateVerifyResponse>;
 
   /** P1 */
   adminGetRoute(id: Id): Promise<A.AdminRouteResponse>;

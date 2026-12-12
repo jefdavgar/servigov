@@ -46,8 +46,12 @@ export const endpoints = {
   submitReview: { method: 'POST', path: '/api/reviews/:attemptId', body: A.ReviewSubmitRequest, response: A.ReviewSubmitResponse },
 
   myFeedback: { method: 'GET', path: '/api/me/feedback/:attemptId', response: A.FeedbackResponse },
+  /** Aditivo (frente web). */
+  myAttempts: { method: 'GET', path: '/api/me/attempts', response: A.MyAttemptsResponse },
 
   issueCertificate: { method: 'POST', path: '/api/certificates/:routeId', response: A.CertificateResponse },
+  /** Aditivo (frente web): pública, sin sesión. */
+  verifyCertificate: { method: 'GET', path: '/api/certificates/verify/:codigo', response: A.CertificateVerifyResponse },
 
   adminGetRoute: { method: 'GET', path: '/api/admin/routes/:id', response: A.AdminRouteResponse },
   adminUpdateRoute: { method: 'PUT', path: '/api/admin/routes/:id', body: A.AdminRouteUpdateRequest, response: A.AdminRouteResponse },

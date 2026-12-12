@@ -325,8 +325,54 @@ export const FeedbackResponse = z.object({
 });
 export type FeedbackResponse = z.infer<typeof FeedbackResponse>;
 
+/**
+ * Aditivo (frente web): intentos de práctica del servidor (M23/D10 «Mi avance»).
+ * La nota solo viaja con validación humana; la propuesta de la IA nunca sale aquí.
+ */
+export const MyAttemptItem = z.object({
+  attemptId: Id,
+  caso: z.object({ id: Id, titulo: z.string() }).nullable(),
+  unitId: Id.nullable(),
+  modo: Mode,
+  estado: AttemptState,
+  creadoEn: IsoDateTime,
+  validacion: z
+    .object({
+      totalFinal: Score,
+      /** Puntaje final de la mentora por criterio. */
+      puntajes: z.array(z.object({ criterio: CriterionId, puntaje: Score })),
+      validadoPor: PersonRef,
+      revisadoEn: IsoDateTime,
+    })
+    .nullable(),
+});
+export type MyAttemptItem = z.infer<typeof MyAttemptItem>;
+export const MyAttemptsResponse = z.object({ items: z.array(MyAttemptItem) });
+export type MyAttemptsResponse = z.infer<typeof MyAttemptsResponse>;
+
 // ---------- certificados ----------
-export const CertificateResponse = z.object({ certificado: Certificate });
+/**
+ * Aditivo (frente web): lo que se imprime en el certificado y lo que ve quien lo verifica.
+ * Solo nombre, entidad, ruta y quién validó: nunca notas ni conversaciones.
+ */
+export const CertificateView = z.object({
+  /** Código corto de verificación (`/verificar/:codigo`). */
+  codigo: z.string().min(4),
+  titular: z.string().min(1),
+  entidad: z.string().min(1),
+  ruta: z.string().min(1),
+  /** Títulos de las unidades certificadas. */
+  unidades: z.array(z.string()),
+  emitidoEn: IsoDateTime,
+  validadoPor: PersonRef,
+});
+export type CertificateView = z.infer<typeof CertificateView>;
+
+export const CertificateResponse = z.object({
+  certificado: Certificate,
+  /** Aditivo (frente web): datos para mostrar y verificar. */
+  vista: CertificateView.optional(),
+});
 export type CertificateResponse = z.infer<typeof CertificateResponse>;
 /** Cuerpo del 409 cuando aún no se puede certificar. */
 export const CertificateNotReady = z.object({
@@ -337,6 +383,10 @@ export const CertificateNotReady = z.object({
   }),
 });
 export type CertificateNotReady = z.infer<typeof CertificateNotReady>;
+
+/** Aditivo (frente web): verificación pública por código; código desconocido = 404 `certificado_no_encontrado`. */
+export const CertificateVerifyResponse = z.object({ valido: z.literal(true), certificado: CertificateView });
+export type CertificateVerifyResponse = z.infer<typeof CertificateVerifyResponse>;
 
 // ---------- admin: rutas (P1) ----------
 export const AdminRouteResponse = z.object({ ruta: Route, unidades: z.array(RouteUnit) });
