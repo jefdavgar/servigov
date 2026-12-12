@@ -1,0 +1,257 @@
+{
+  "version": "0.1.0",
+  "estado": "borrador",
+  "verificado": false,
+  "fuentes": [
+    "https://www.alcaldiabogota.gov.co/sisjur/normas/Norma1.jsp?i=22307",
+    "https://www.sdp.gov.co/sites/default/files/informe_seguimiento_pp_servicio_ciudadania_2020ii__0.pdf"
+  ],
+  "nota": "No se encontró el listado oficial de las 61 entidades. Esta lista sale de los sectores del Acuerdo 257 de 2006 y de conocimiento público de la estructura distrital; no está contrastada nombre por nombre. Un informe de 2020 habla de 70 entidades vinculadas al Sistema Distrital de Servicio a la Ciudadanía. Reemplazar por el listado oficial de la Dirección del Sistema Distrital de Servicio a la Ciudadanía.",
+  "meta": 61,
+  "entidades": [
+    {
+      "nombre": "Secretaría General de la Alcaldía Mayor de Bogotá",
+      "sector": "Gestión Pública"
+    },
+    {
+      "nombre": "Departamento Administrativo del Servicio Civil Distrital",
+      "sector": "Gestión Pública"
+    },
+    {
+      "nombre": "Secretaría Distrital de Gobierno",
+      "sector": "Gobierno"
+    },
+    {
+      "nombre": "Departamento Administrativo de la Defensoría del Espacio Público",
+      "sector": "Gobierno"
+    },
+    {
+      "nombre": "Instituto Distrital de la Participación y Acción Comunal",
+      "sector": "Gobierno"
+    },
+    {
+      "nombre": "Instituto Distrital de Gestión de Riesgos y Cambio Climático",
+      "sector": "Gobierno"
+    },
+    {
+      "nombre": "Alcaldías Locales de Bogotá",
+      "sector": "Gobierno"
+    },
+    {
+      "nombre": "Secretaría Distrital de Hacienda",
+      "sector": "Hacienda"
+    },
+    {
+      "nombre": "Unidad Administrativa Especial de Catastro Distrital",
+      "sector": "Hacienda"
+    },
+    {
+      "nombre": "Fondo de Prestaciones Económicas, Cesantías y Pensiones",
+      "sector": "Hacienda"
+    },
+    {
+      "nombre": "Lotería de Bogotá",
+      "sector": "Hacienda"
+    },
+    {
+      "nombre": "Agencia Analítica de Datos",
+      "sector": "Hacienda"
+    },
+    {
+      "nombre": "Secretaría Distrital de Planeación",
+      "sector": "Planeación"
+    },
+    {
+      "nombre": "Secretaría Distrital de Desarrollo Económico",
+      "sector": "Desarrollo Económico"
+    },
+    {
+      "nombre": "Instituto para la Economía Social",
+      "sector": "Desarrollo Económico"
+    },
+    {
+      "nombre": "Instituto Distrital de Turismo",
+      "sector": "Desarrollo Económico"
+    },
+    {
+      "nombre": "Invest in Bogotá",
+      "sector": "Desarrollo Económico"
+    },
+    {
+      "nombre": "Secretaría de Educación del Distrito",
+      "sector": "Educación"
+    },
+    {
+      "nombre": "Universidad Distrital Francisco José de Caldas",
+      "sector": "Educación"
+    },
+    {
+      "nombre": "Instituto para la Investigación Educativa y el Desarrollo Pedagógico",
+      "sector": "Educación"
+    },
+    {
+      "nombre": "Agencia Distrital para la Educación Superior, la Ciencia y la Tecnología",
+      "sector": "Educación"
+    },
+    {
+      "nombre": "Secretaría Distrital de Salud",
+      "sector": "Salud"
+    },
+    {
+      "nombre": "Subred Integrada de Servicios de Salud Norte",
+      "sector": "Salud"
+    },
+    {
+      "nombre": "Subred Integrada de Servicios de Salud Sur",
+      "sector": "Salud"
+    },
+    {
+      "nombre": "Subred Integrada de Servicios de Salud Sur Occidente",
+      "sector": "Salud"
+    },
+    {
+      "nombre": "Subred Integrada de Servicios de Salud Centro Oriente",
+      "sector": "Salud"
+    },
+    {
+      "nombre": "Capital Salud EPS-S",
+      "sector": "Salud"
+    },
+    {
+      "nombre": "Instituto Distrital de Ciencia, Biotecnología e Innovación en Salud",
+      "sector": "Salud"
+    },
+    {
+      "nombre": "Fondo Financiero Distrital de Salud",
+      "sector": "Salud"
+    },
+    {
+      "nombre": "Secretaría Distrital de Integración Social",
+      "sector": "Integración Social"
+    },
+    {
+      "nombre": "Instituto Distrital para la Protección de la Niñez y la Juventud",
+      "sector": "Integración Social"
+    },
+    {
+      "nombre": "Secretaría Distrital de Cultura, Recreación y Deporte",
+      "sector": "Cultura, Recreación y Deporte"
+    },
+    {
+      "nombre": "Instituto Distrital de Recreación y Deporte",
+      "sector": "Cultura, Recreación y Deporte"
+    },
+    {
+      "nombre": "Instituto Distrital de las Artes",
+      "sector": "Cultura, Recreación y Deporte"
+    },
+    {
+      "nombre": "Instituto Distrital de Patrimonio Cultural",
+      "sector": "Cultura, Recreación y Deporte"
+    },
+    {
+      "nombre": "Orquesta Filarmónica de Bogotá",
+      "sector": "Cultura, Recreación y Deporte"
+    },
+    {
+      "nombre": "Fundación Gilberto Alzate Avendaño",
+      "sector": "Cultura, Recreación y Deporte"
+    },
+    {
+      "nombre": "Canal Capital",
+      "sector": "Cultura, Recreación y Deporte"
+    },
+    {
+      "nombre": "Secretaría Distrital de Ambiente",
+      "sector": "Ambiente"
+    },
+    {
+      "nombre": "Jardín Botánico José Celestino Mutis",
+      "sector": "Ambiente"
+    },
+    {
+      "nombre": "Instituto Distrital de Protección y Bienestar Animal",
+      "sector": "Ambiente"
+    },
+    {
+      "nombre": "Secretaría Distrital de Movilidad",
+      "sector": "Movilidad"
+    },
+    {
+      "nombre": "Instituto de Desarrollo Urbano",
+      "sector": "Movilidad"
+    },
+    {
+      "nombre": "Unidad Administrativa Especial de Rehabilitación y Mantenimiento Vial",
+      "sector": "Movilidad"
+    },
+    {
+      "nombre": "Empresa de Transporte del Tercer Milenio - TransMilenio",
+      "sector": "Movilidad"
+    },
+    {
+      "nombre": "Empresa Metro de Bogotá",
+      "sector": "Movilidad"
+    },
+    {
+      "nombre": "Terminal de Transporte S.A.",
+      "sector": "Movilidad"
+    },
+    {
+      "nombre": "Secretaría Distrital del Hábitat",
+      "sector": "Hábitat"
+    },
+    {
+      "nombre": "Caja de la Vivienda Popular",
+      "sector": "Hábitat"
+    },
+    {
+      "nombre": "Unidad Administrativa Especial de Servicios Públicos",
+      "sector": "Hábitat"
+    },
+    {
+      "nombre": "Empresa de Acueducto y Alcantarillado de Bogotá",
+      "sector": "Hábitat"
+    },
+    {
+      "nombre": "Empresa de Renovación y Desarrollo Urbano de Bogotá",
+      "sector": "Hábitat"
+    },
+    {
+      "nombre": "Secretaría Distrital de la Mujer",
+      "sector": "Mujeres"
+    },
+    {
+      "nombre": "Secretaría Distrital de Seguridad, Convivencia y Justicia",
+      "sector": "Seguridad, Convivencia y Justicia"
+    },
+    {
+      "nombre": "Unidad Administrativa Especial Cuerpo Oficial de Bomberos",
+      "sector": "Seguridad, Convivencia y Justicia"
+    },
+    {
+      "nombre": "Secretaría Jurídica Distrital",
+      "sector": "Gestión Jurídica"
+    },
+    {
+      "nombre": "Personería de Bogotá",
+      "sector": "Órganos de control y otros"
+    },
+    {
+      "nombre": "Veeduría Distrital",
+      "sector": "Órganos de control y otros"
+    },
+    {
+      "nombre": "Contraloría de Bogotá",
+      "sector": "Órganos de control y otros"
+    },
+    {
+      "nombre": "Concejo de Bogotá",
+      "sector": "Órganos de control y otros"
+    },
+    {
+      "nombre": "Región Metropolitana Bogotá-Cundinamarca",
+      "sector": "Órganos de control y otros"
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "version": "0.1.0",
+  "estado": "borrador",
+  "verificado": false,
+  "fuentes": [
+    "https://bogota.gov.co/mi-ciudad/gestion-publica/conoce-la-ubicacion-de-los-cade-y-supercade-de-bogota-para-tramites",
+    "https://bogota.gov.co/mi-ciudad/gestion-publica/conoce-donde-podras-encontrar-los-servicios-del-cade-kennedy-en-bogota"
+  ],
+  "nota": "La fuente oficial habla de 22 puntos (13 CADE y 9 SuperCADE) y publica 21 en su lista. CADE Patio Bonito sale en la nota de traslado de CADE Kennedy y no en la lista; su localidad (Kennedy) es la que indica esa nota. CADE Kennedy dejó de prestar servicios desde el 14-ago-2026, por eso no está aquí. Quedan 21 puntos, no los 20 del enunciado: confirmar con el mapa oficial de la Red CADE. Algunos nombres pueden cambiar de tipo (p. ej. SuperCADE Social).",
+  "excluidos": [
+    {
+      "nombre": "CADE Kennedy",
+      "tipo": "cade",
+      "localidad": "Kennedy",
+      "motivo": "Servicios trasladados a otros puntos desde el 14-ago-2026"
+    }
+  ],
+  "puntos": [
+    {
+      "nombre": "SuperCADE Engativá",
+      "tipo": "supercade",
+      "localidad": "Engativá"
+    },
+    {
+      "nombre": "SuperCADE Suba",
+      "tipo": "supercade",
+      "localidad": "Suba"
+    },
+    {
+      "nombre": "SuperCADE Bosa",
+      "tipo": "supercade",
+      "localidad": "Bosa"
+    },
+    {
+      "nombre": "SuperCADE Manitas",
+      "tipo": "supercade",
+      "localidad": "Ciudad Bolívar"
+    },
+    {
+      "nombre": "SuperCADE Calle 13",
+      "tipo": "supercade",
+      "localidad": "Puente Aranda"
+    },
+    {
+      "nombre": "SuperCADE Américas",
+      "tipo": "supercade",
+      "localidad": "Kennedy"
+    },
+    {
+      "nombre": "SuperCADE 20 de Julio",
+      "tipo": "supercade",
+      "localidad": "San Cristóbal"
+    },
+    {
+      "nombre": "SuperCADE CAD",
+      "tipo": "supercade",
+      "localidad": "Teusaquillo"
+    },
+    {
+      "nombre": "SuperCADE Social",
+      "tipo": "supercade",
+      "localidad": "Fontibón"
+    },
+    {
+      "nombre": "CADE Toberín",
+      "tipo": "cade",
+      "localidad": "Usaquén"
+    },
+    {
+      "nombre": "CADE La Victoria",
+      "tipo": "cade",
+      "localidad": "San Cristóbal"
+    },
+    {
+      "nombre": "CADE Tunal",
+      "tipo": "cade",
+      "localidad": "Tunjuelito"
+    },
+    {
+      "nombre": "CADE Santa Lucía",
+      "tipo": "cade",
+      "localidad": "Rafael Uribe Uribe"
+    },
+    {
+      "nombre": "CADE Muzú",
+      "tipo": "cade",
+      "localidad": "Puente Aranda"
+    },
+    {
+      "nombre": "CADE Gaitana",
+      "tipo": "cade",
+      "localidad": "Suba"
+    },
+    {
+      "nombre": "CADE Santa Helenita",
+      "tipo": "cade",
+      "localidad": "Engativá"
+    },
+    {
+      "nombre": "CADE Luceros",
+      "tipo": "cade",
+      "localidad": "Ciudad Bolívar"
+    },
+    {
+      "nombre": "CADE Fontibón",
+      "tipo": "cade",
+      "localidad": "Fontibón"
+    },
+    {
+      "nombre": "CADE Yomasa",
+      "tipo": "cade",
+      "localidad": "Usme"
+    },
+    {
+      "nombre": "CADE Servitá",
+      "tipo": "cade",
+      "localidad": "Usaquén"
+    },
+    {
+      "nombre": "CADE Patio Bonito",
+      "tipo": "cade",
+      "localidad": "Kennedy"
+    }
+  ]
+}
