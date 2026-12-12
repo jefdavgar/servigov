@@ -23,6 +23,10 @@ export interface VozOpciones {
   refId?: string;
   /** Lo que «dice» la versión simulada en cada turno (en orden). */
   guion?: readonly string[];
+  /** Transcripción parcial mientras la persona habla (voz real). */
+  onParcial?: (texto: string) => void;
+  /** La voz falló mientras escuchaba (no al soltar): la pantalla pasa a chat. */
+  onFallo?: (motivo: VozMotivo) => void;
 }
 
 export interface VozCliente {

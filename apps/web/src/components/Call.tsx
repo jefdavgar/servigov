@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ChevronLeft, Mic, SendHorizontal } from 'lucide-react';
+import { ChevronLeft, Mic, SendHorizontal, UserRound } from 'lucide-react';
 import { AiTag, cx } from '@servigov/ui';
 import type { PttEstado } from '../voz';
 
@@ -48,9 +48,10 @@ export function CallWho({ avatar, name, role }: { avatar: ReactNode; name: strin
   );
 }
 
-export const CitizenFace = ({ name }: { name: string }) => (
+/** Inicial del nombre; sin nombre propio (diagnóstico), una figura genérica. */
+export const CitizenFace = ({ name }: { name?: string }) => (
   <span className="call__face" aria-hidden="true">
-    {name.trim()[0]?.toUpperCase() ?? 'C'}
+    {name?.trim() ? name.trim()[0]!.toUpperCase() : <UserRound size={36} />}
   </span>
 );
 

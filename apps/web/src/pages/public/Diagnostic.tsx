@@ -205,7 +205,7 @@ function DiagnosticLive({
     label: m.isAi ? 'Ciudadano simulado' : 'Tú',
     texto: m.texto,
   }));
-  if (ptt.estado === 'escuchando') lines.push({ id: 'live', who: 'yo', label: 'Tú · escuchando', texto: '…', live: true });
+  if (ptt.estado !== 'lista') lines.push({ id: 'live', who: 'yo', label: 'Tú · escuchando', texto: ptt.parcial || '…', live: true });
   const casoN = live.listo ? live.total + 1 : live.caso;
 
   return (
@@ -221,7 +221,7 @@ function DiagnosticLive({
           {tag}
         </h1>
       </div>
-      <CallWho avatar={<CitizenFace name="C" />} name="Ciudadano simulado" role="Simulado con IA · voz generada con IA" />
+      <CallWho avatar={<CitizenFace />} name="Ciudadano simulado" role="Simulado con IA · voz generada con IA" />
       <CallTranscript lines={lines} />
       {sofia ? (
         <div className="call__card">

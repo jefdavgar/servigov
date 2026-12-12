@@ -105,6 +105,9 @@ describe('M11 · video', () => {
     const user = userEvent.setup();
     renderAt('/app/leccion/l-14');
     expect(await screen.findByText('Lección 1 de 2')).toBeTruthy();
+    // H-09: el avance del video es un control con teclado (no una barra decorativa).
+    const seek = screen.getByRole('slider', { name: 'Avance del video' });
+    expect(seek.getAttribute('aria-valuetext')).toMatch(/^0:00 de /);
     const waitBtn = screen.getByRole('button', { name: 'Mira el video para seguir' }) as HTMLButtonElement;
     expect(waitBtn.disabled).toBe(true);
     // Contestar la pausa a mitad del video no habilita seguir.
@@ -118,6 +121,19 @@ describe('M11 · video', () => {
   });
 });
 
+describe('M13/D04 · clase en vivo', () => {
+  it('tiene colgar, pastilla «En vivo» y pasos con estado', async () => {
+    renderAt('/app/clase?modo=voz');
+    const colgar = await screen.findByRole('link', { name: 'Salir de la clase' });
+    expect(colgar.getAttribute('href')).toBe('/app');
+    expect(document.querySelector('.call__live')?.textContent).toBe('En vivo');
+    const pasos = screen.getByRole('list', { name: 'Pasos de la clase' });
+    const ahora = within(pasos).getAllByRole('listitem').filter((li) => li.getAttribute('aria-current') === 'step');
+    expect(ahora).toHaveLength(1);
+    expect(within(ahora[0]!).getByText('Ahora')).toBeTruthy();
+  });
+});
+
 describe('M14 · quiz con Sofía', () => {
   it('la API califica cada respuesta (sin exponer la correcta) y al final muestra el resultado', async () => {
     const user = userEvent.setup({ delay: null });
@@ -125,8 +141,13 @@ describe('M14 · quiz con Sofía', () => {
     expect(await screen.findByText(/no afectan tu certificado/)).toBeTruthy();
     expect(screen.getByText('Pregunta 1 de 3')).toBeTruthy();
     // Primera: la buena. Las otras dos: una errada.
+    expect(screen.getByRole('progressbar', { name: 'Preguntas respondidas' }).getAttribute('aria-valuenow')).toBe('0');
     await user.click(screen.getByRole('button', { name: /Lamento que le haya pasado dos veces/ }));
     expect(await screen.findByText(/Correcto\. Nombras lo que le pasó/)).toBeTruthy();
+    // H-08: la opción elegida queda marcada y la barra avanza.
+    const elegida = screen.getByRole('button', { name: /Lamento que le haya pasado dos veces/, pressed: true });
+    expect(elegida.className).toMatch(/opt--ok/);
+    expect(screen.getByRole('progressbar', { name: 'Preguntas respondidas' }).getAttribute('aria-valuenow')).toBe('1');
     await user.click(screen.getByRole('button', { name: 'Siguiente pregunta' }));
     await user.click(await screen.findByRole('button', { name: /Ofrecer una solución concreta/ }));
     await user.click(await screen.findByRole('button', { name: 'Siguiente pregunta' }));
@@ -140,6 +161,8 @@ describe('M14 · quiz con Sofía', () => {
 const loginAs = async (email: string) => {
   await api.authCode({ email });
   await api.authVerify({ email, codigo: MOCK_LOGIN_CODE });
+  // Como al entrar por la pantalla de código: indicio de sesión para que se pregunte `authMe`.
+  localStorage.setItem('sg.sesion', '1');
 };
 
 describe('M22/D08 · certificado y verificación', () => {
@@ -155,6 +178,7 @@ describe('M22/D08 · certificado y verificación', () => {
     expect(issue).not.toHaveBeenCalled();
     expect(screen.queryByText(/Código de verificación/)).toBeNull();
     expect(screen.queryByRole('link', { name: 'Agregar a mi hoja de vida' })).toBeNull();
+    expect(screen.queryByText(/Felicitaciones/)).toBeNull();
   });
 
   it('con la ruta validada, el certificado se emite solo al tocar «Solicitar certificado»', async () => {
@@ -178,6 +202,16 @@ describe('M22/D08 · certificado y verificación', () => {
     renderAt('/app/certificado');
     expect(await screen.findByText('SG-7Q2K-AR41')).toBeTruthy();
     expect(issue).not.toHaveBeenCalled();
+    // H-07: cabecera oscura de felicitación solo con el certificado emitido.
+    expect(screen.getByRole('heading', { level: 2, name: 'Ganaste tu certificado' })).toBeTruthy();
+    expect(screen.getByText('¡Felicitaciones, Andrea!')).toBeTruthy();
+  });
+
+  it('D09 marca la hoja de vida pública como «Según la entidad» (H-10)', async () => {
+    await loginAs('andrea.rincon@tramites.example');
+    renderAt('/app/certificado/hoja-de-vida');
+    const fila = (await screen.findByRole('switch', { name: 'Hoja de vida del servidor público' })).closest('li')!;
+    expect(within(fila).getByText('Según la entidad')).toBeTruthy();
   });
 
   it('la verificación pública muestra solo nombre, ruta, entidad y fecha; un código falso no existe', async () => {

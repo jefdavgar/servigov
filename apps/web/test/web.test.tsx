@@ -25,6 +25,21 @@ const renderAt = (path: string) => {
   return router;
 };
 
+describe('sesión al abrir (H-09)', () => {
+  it('sin indicio de sesión no pregunta authMe (sin 401 esperados); con indicio sí', async () => {
+    const me = vi.spyOn(api, 'authMe');
+    renderAt('/');
+    await screen.findAllByRole('heading', { level: 1 });
+    expect(me).not.toHaveBeenCalled();
+    cleanup();
+    localStorage.setItem('sg.sesion', '1');
+    renderAt('/');
+    await waitFor(() => expect(me).toHaveBeenCalled());
+    // El 401 borra el indicio: la próxima visita no vuelve a preguntar.
+    await waitFor(() => expect(localStorage.getItem('sg.sesion')).toBeNull());
+  });
+});
+
 describe('rutas', () => {
   it('cada ruta del catálogo sin pantalla propia muestra su título y tableros', async () => {
     for (const page of PAGES.filter((p) => !SCREENS[p.path])) {
@@ -70,6 +85,14 @@ describe('M24 · estados', () => {
     expect(within(alert).getByRole('heading', { level: 1, name: 'No encontramos esto' })).toBeTruthy();
     expect(within(alert).getByRole('link', { name: 'Volver a mi ruta' }).getAttribute('href')).toBe('/app');
     expect(screen.queryByRole('button', { name: 'Intentar de nuevo' })).toBeNull();
+  });
+
+  it('M23/D10 muestra las cuatro tarjetas del resumen y vuelve a la ruta (H-11)', async () => {
+    renderAt('/app/avance');
+    const resumen = await screen.findByRole('list', { name: 'Resumen' });
+    expect(within(resumen).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(resumen).getByText('Unidades logradas')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Volver a mi ruta' }).getAttribute('href')).toBe('/app');
   });
 
   it('un error de red sí ofrece reintentar', async () => {

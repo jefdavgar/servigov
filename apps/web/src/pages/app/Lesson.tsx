@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { Captions, ChevronLeft, Hand, Keyboard, Mic, Pause, Play, SendHorizontal } from 'lucide-react';
+import { Captions, Check, ChevronLeft, Hand, Keyboard, Lightbulb, Mic, Pause, PhoneOff, Play, SendHorizontal } from 'lucide-react';
 import type { ChatMessage, Lesson, MyRouteResponse } from '@servigov/contracts';
-import { AiTag, Badge, Bubble, Button, buttonClass, Card, Chip, IconButton, SofiaAvatar } from '@servigov/ui';
+import { AiTag, Badge, Bubble, Button, buttonClass, Card, Chip, cx, IconButton, SofiaAvatar } from '@servigov/ui';
 import { api } from '../../api';
 import { CallScreen, CallTop, CallWho, PttButton } from '../../components/Call';
 import { LoadState } from '../../components/LoadState';
@@ -211,9 +211,19 @@ function VideoLesson({ ctx }: { ctx: Ctx }) {
               >
                 {playing ? <Pause size={22} aria-hidden="true" /> : <Play size={22} aria-hidden="true" />}
               </button>
-              <div className="player__track" aria-hidden="true">
-                <i style={{ width: `${(100 * time) / dur}%` }} />
-              </div>
+              <input
+                type="range"
+                className="player__seek"
+                aria-label="Avance del video"
+                aria-valuetext={`${mmss(time)} de ${mmss(dur)}`}
+                min={0}
+                max={dur}
+                step={5}
+                value={time}
+                onChange={(e) => setTime(Math.min(dur, Math.max(0, Number(e.target.value))))}
+                disabled={Boolean(pending)}
+                style={{ '--seek': `${(100 * time) / dur}%` } as CSSProperties}
+              />
               <span className="sg-num player__time">
                 {mmss(time)} / {mmss(dur)}
               </span>
@@ -451,6 +461,7 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
   const [secs, setSecs] = useState(0);
   const [typing, setTyping] = useState<VozMotivo | 'elegido' | null>(null);
   const [draft, setDraft] = useState('');
+  const [hint, setHint] = useState(false);
   const navigate = useNavigate();
   const dur = c<number>(ctx.lesson, 'duracionSeg') ?? 180;
   const idea = c<string>(ctx.lesson, 'ideaClave');
@@ -477,7 +488,16 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
       <PageHeader title="Clase en vivo con Sofía" subtitle="3 minutos, uno a uno, con voz." srOnlyOnMobile />
       <div className="class-live__grid">
         <CallScreen tone="tutor" label="Clase en vivo con Sofía" landmark={false}>
-          <CallTop back="/app" backLabel="Salir de la clase" badge="Voz generada con IA" right={`${mmss(secs)} / ${mmss(dur)}`} />
+          <CallTop
+            back={`/app/leccion/${ctx.lesson.id}`}
+            backLabel="Volver a la clase por chat"
+            badge="Voz generada con IA"
+            right={
+              <>
+                {done ? null : <span className="call__live">En vivo</span>} {mmss(secs)} / {mmss(dur)}
+              </>
+            }
+          />
           <CallWho avatar={<SofiaAvatar size={96} />} name="Sofía" role={`Tutora con IA · clase en vivo · voz generada con IA`} />
           <div className="class-live__caption" aria-live="polite">
             {cc && caption ? (
@@ -486,8 +506,23 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
                 {caption}
               </p>
             ) : null}
-            {messages.at(-1)?.role === 'servidor' ? <p className="class-live__me">Tú: {messages.at(-1)!.texto}</p> : null}
+            {ptt.estado !== 'lista' && ptt.parcial ? (
+              <p className="class-live__me class-live__me--live">Tú: {ptt.parcial}</p>
+            ) : messages.at(-1)?.role === 'servidor' ? (
+              <p className="class-live__me">Tú: {messages.at(-1)!.texto}</p>
+            ) : null}
           </div>
+          <p className="class-live__tile" aria-hidden="true">
+            Tú · {typing ? 'escribiendo' : ptt.estado === 'escuchando' ? 'micrófono abierto' : 'micrófono en pausa'}
+          </p>
+          {hint && idea ? (
+            <div className="call__card" role="status">
+              <Lightbulb size={20} aria-hidden="true" />
+              <p>
+                <b>Pista de Sofía (IA):</b> {idea}
+              </p>
+            </div>
+          ) : null}
           {typing ? (
             <p className="call__notice" role="status">
               {typing === 'elegido' ? 'Escríbele a Sofía; ella te responde igual.' : VOZ_MOTIVO_TEXTO[typing].replace('la evaluación es la misma', 'Sofía te responde igual')}
@@ -542,6 +577,14 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
                   >
                     <Hand size={24} aria-hidden="true" />
                   </button>
+                  {idea ? (
+                    <button type="button" className="call__ctl" aria-label="Pedir una pista" aria-pressed={hint} onClick={() => setHint((v) => !v)}>
+                      <Lightbulb size={24} aria-hidden="true" />
+                    </button>
+                  ) : null}
+                  <Link to="/app" className="call__ctl call__ctl--end" aria-label="Salir de la clase">
+                    <PhoneOff size={24} aria-hidden="true" />
+                  </Link>
                 </div>
               </>
             )}
@@ -556,13 +599,22 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
           <Card className="stack-card">
             <span className="sg-t-s sg-muted">{ctx.unit ? `Unidad ${ctx.unit.orden + 1} · ${ctx.unit.unidad.titulo}` : ctx.lesson.titulo}</span>
             {pasos.length > 0 ? (
-              <ol className="class-steps">
-                {pasos.map((p, i) => (
-                  <li key={p} data-s={done || i < step ? 'ok' : i === step ? 'now' : ''}>
-                    <span>{p}</span>
-                    {!done && i === step ? <Badge tone="now">Ahora</Badge> : null}
-                  </li>
-                ))}
+              <ol className="class-steps" aria-label="Pasos de la clase">
+                {pasos.map((p, i) => {
+                  const s = done || i < step ? 'ok' : i === step ? 'now' : 'next';
+                  return (
+                    <li key={p} data-s={s} aria-current={s === 'now' ? 'step' : undefined}>
+                      <span className="class-steps__n" aria-hidden="true">
+                        {s === 'ok' ? <Check size={16} /> : i + 1}
+                      </span>
+                      <span className="grow">
+                        {p}
+                        {s === 'ok' ? <span className="sg-sr-only"> (hecho)</span> : s === 'next' ? <span className="sg-sr-only"> (pendiente)</span> : null}
+                      </span>
+                      {s === 'now' ? <Badge tone="now">Ahora</Badge> : null}
+                    </li>
+                  );
+                })}
               </ol>
             ) : null}
           </Card>
@@ -607,6 +659,7 @@ function QuizLesson({ ctx }: { ctx: Ctx }) {
   const navigate = useNavigate();
   const q = preguntas[i];
   const answeredCurrent = log.length > i;
+  const chosen = answeredCurrent ? log[i] : undefined;
   const finished = preguntas.length > 0 && log.length >= preguntas.length;
   const aciertos = log.filter((l) => l.correcta).length;
 
@@ -644,10 +697,27 @@ function QuizLesson({ ctx }: { ctx: Ctx }) {
             </b>
             <span className="sg-t-s chat__case">Comprobar lo aprendido</span>
           </div>
-          <span className="sg-t-s sg-muted" aria-live="polite">
-            {finished ? 'Listo' : `Pregunta ${Math.min(i + 1, preguntas.length)} de ${preguntas.length}`}
-          </span>
         </header>
+        {preguntas.length > 0 ? (
+          <div className="quiz-prog">
+            <div
+              className="qprog"
+              role="progressbar"
+              aria-label="Preguntas respondidas"
+              aria-valuemin={0}
+              aria-valuemax={preguntas.length}
+              aria-valuenow={log.length}
+              aria-valuetext={`${log.length} de ${preguntas.length}`}
+            >
+              {preguntas.map((p, k) => (
+                <i key={p.id} data-s={k < log.length ? 'ok' : k === i ? 'on' : ''} />
+              ))}
+            </div>
+            <span className="sg-t-xs sg-muted quiz-prog__txt" aria-live="polite">
+              {finished ? 'Listo' : `Pregunta ${Math.min(i + 1, preguntas.length)} de ${preguntas.length}`}
+            </span>
+          </div>
+        ) : null}
         <div className="chat__scroll" ref={list}>
           <div className="chat__list" role="log" aria-live="polite" aria-label="Preguntas de Sofía">
             <p className="chat__sys">Sofía es una tutora con IA. Estas preguntas no afectan tu certificado; te ayudan a repasar.</p>
@@ -699,21 +769,36 @@ function QuizLesson({ ctx }: { ctx: Ctx }) {
                 </Link>
               ) : null}
             </div>
-          ) : answeredCurrent ? (
-            <Button variant="secondary" block onClick={() => setI((n) => n + 1)}>
-              Siguiente pregunta
-            </Button>
           ) : q ? (
-            <div className="quiz-opts" role="group" aria-label="Opciones">
-              {q.opciones.map((o, k) => (
-                <button key={o} type="button" className="opt" onClick={() => void choose(o)} disabled={busy}>
-                  <span className="opt__l" aria-hidden="true">
-                    {LETTERS[k]}
-                  </span>
-                  {o}
-                </button>
-              ))}
-            </div>
+            <>
+              <div className="quiz-opts" role="group" aria-label="Opciones">
+                {q.opciones.map((o, k) => {
+                  const sel = chosen?.opcion === o;
+                  const tone = !chosen ? null : !sel ? 'opt--dim' : chosen.correcta === true ? 'opt--ok' : chosen.correcta === false ? 'opt--bad' : 'opt--sel';
+                  return (
+                    <button
+                      key={o}
+                      type="button"
+                      className={cx('opt', tone)}
+                      aria-pressed={sel}
+                      aria-disabled={chosen ? true : undefined}
+                      onClick={() => void choose(o)}
+                      disabled={busy}
+                    >
+                      <span className="opt__l" aria-hidden="true">
+                        {LETTERS[k]}
+                      </span>
+                      {o}
+                    </button>
+                  );
+                })}
+              </div>
+              {answeredCurrent ? (
+                <Button variant="secondary" block onClick={() => setI((n) => n + 1)}>
+                  Siguiente pregunta
+                </Button>
+              ) : null}
+            </>
           ) : (
             <p className="sg-muted">Esta lección aún no tiene preguntas.</p>
           )}

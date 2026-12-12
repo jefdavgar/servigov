@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { Award, BookOpen, MessagesSquare, TrendingUp } from 'lucide-react';
+import { Award, BookOpen, Flag, MessagesSquare, TrendingUp } from 'lucide-react';
 import type { MyAttemptsResponse, MyRouteResponse } from '@servigov/contracts';
 import { AiTag, buttonClass, Card, ProgressBar, SofiaAvatar } from '@servigov/ui';
 import { api } from '../../api';
@@ -43,6 +43,8 @@ function ProgressView({ route, intentos }: { route: MyRouteResponse; intentos: I
   const last = validados.at(-1);
   const mejora = first && last && validados.length > 1 ? last.totalFinal! - first.totalFinal! : null;
   const next = route.siguientePaso;
+  const unidades = route.unidades.filter((u) => u.estado !== 'saltada');
+  const logradas = unidades.filter((u) => u.estado === 'hecha').length;
 
   return (
     <div className="progress-page">
@@ -63,65 +65,72 @@ function ProgressView({ route, intentos }: { route: MyRouteResponse; intentos: I
           <b className="sg-num">{validados.length}</b>
           <span className="sg-t-s sg-muted">Validadas</span>
         </li>
+        <li className="stat">
+          <Flag size={22} aria-hidden="true" />
+          <b className="sg-num">
+            {logradas} de {unidades.length}
+          </b>
+          <span className="sg-t-s sg-muted">Unidades logradas</span>
+        </li>
       </ul>
       <div className="progress-grid">
         <Card className="stack-card">
           <h2 className="sg-t-m">Competencias</h2>
-          {route.unidades
-            .filter((u) => u.estado !== 'saltada')
-            .map((u) => {
-              const hechas = u.lecciones.filter((l) => l.estado === 'hecha').length;
-              return (
-                <ProgressBar
-                  key={u.unidad.id}
-                  label={u.unidad.titulo}
-                  value={u.estado === 'hecha' ? 100 : Math.round((100 * hechas) / Math.max(1, u.lecciones.length))}
-                  tone={u.estado === 'hecha' ? 'ok' : 'blue'}
-                />
-              );
-            })}
+          {unidades.map((u) => {
+            const hechas = u.lecciones.filter((l) => l.estado === 'hecha').length;
+            return (
+              <ProgressBar
+                key={u.unidad.id}
+                label={u.unidad.titulo}
+                value={u.estado === 'hecha' ? 100 : Math.round((100 * hechas) / Math.max(1, u.lecciones.length))}
+                tone={u.estado === 'hecha' ? 'ok' : 'blue'}
+              />
+            );
+          })}
           <p className="sg-t-s sg-muted">Una unidad se logra cuando tu mentora valida una práctica con {route.ruta.umbral} o más.</p>
         </Card>
-        <Card className="stack-card">
-          <h2 className="sg-t-m">Esta semana</h2>
-          <ol className="week" aria-label="Prácticas por día, de lunes a domingo">
-            {bars.map((b) => (
-              <li key={b.iso} aria-label={`${b.n} prácticas`}>
-                <span className="week__bar" style={{ height: `${(100 * b.n) / max}%` }} data-n={b.n} />
-                <span className="sg-t-xs sg-muted" aria-hidden="true">
-                  {b.label}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </Card>
-        <Card className="stack-card">
-          <h2 className="sg-t-m row-center">
-            <TrendingUp size={20} aria-hidden="true" /> Lo que más mejoró
-          </h2>
-          {mejora !== null ? (
-            <p>
-              De tu primera a tu última práctica validada pasaste de <b className="sg-num">{first!.totalFinal}</b> a{' '}
-              <b className="sg-num">{last!.totalFinal}</b> ({mejora >= 0 ? '+' : ''}
-              {mejora}). Validó {last!.validadoPor?.nombre ?? 'tu mentora'}.
-            </p>
-          ) : (
-            <p className="sg-muted">Cuando tu mentora valide dos prácticas verás aquí cuánto mejoraste.</p>
-          )}
-        </Card>
-        <Card tone="ai" className="row-card">
-          <SofiaAvatar size={40} decorative />
-          <div className="stack-tight">
-            <b className="row-center">
-              Sofía <AiTag />
-            </b>
-            <p className="sg-t-s">{next ? `Mañana: ${next.titulo}. Son unos minutos.` : 'Ya terminaste tu ruta. ¡Bien hecho!'}</p>
-          </div>
-        </Card>
+        <div className="progress-side">
+          <Card className="stack-card">
+            <h2 className="sg-t-m">Esta semana</h2>
+            <ol className="week" aria-label="Prácticas por día, de lunes a domingo">
+              {bars.map((b) => (
+                <li key={b.iso} aria-label={`${b.n} prácticas`}>
+                  <span className="week__bar" style={{ height: `${(100 * b.n) / max}%` }} data-n={b.n} />
+                  <span className="sg-t-xs sg-muted" aria-hidden="true">
+                    {b.label}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </Card>
+          <Card className="stack-card">
+            <h2 className="sg-t-m row-center">
+              <TrendingUp size={20} aria-hidden="true" /> Lo que más mejoró
+            </h2>
+            {mejora !== null ? (
+              <p>
+                De tu primera a tu última práctica validada pasaste de <b className="sg-num">{first!.totalFinal}</b> a{' '}
+                <b className="sg-num">{last!.totalFinal}</b> ({mejora >= 0 ? '+' : ''}
+                {mejora}). Validó {last!.validadoPor?.nombre ?? 'tu mentora'}.
+              </p>
+            ) : (
+              <p className="sg-muted">Cuando tu mentora valide dos prácticas verás aquí cuánto mejoraste.</p>
+            )}
+          </Card>
+          <Card tone="ai" className="row-card">
+            <SofiaAvatar size={40} decorative />
+            <div className="stack-tight">
+              <b className="row-center">
+                Sofía <AiTag />
+              </b>
+              <p className="sg-t-s">{next ? `Mañana: ${next.titulo}. Son unos minutos.` : 'Ya terminaste tu ruta. ¡Bien hecho!'}</p>
+            </div>
+          </Card>
+          <Link to="/app" className={buttonClass({ block: true })}>
+            Volver a mi ruta
+          </Link>
+        </div>
       </div>
-      <Link to="/app" className={`${buttonClass()} progress-back`}>
-        Volver a mi ruta
-      </Link>
     </div>
   );
 }

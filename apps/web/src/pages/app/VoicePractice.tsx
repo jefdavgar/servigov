@@ -170,14 +170,14 @@ export function VoiceCall({
   const lines: CallLineData[] = messages
     .filter((m) => m.role !== 'sistema')
     .map((m) => ({ id: m.id, who: m.isAi ? 'ia' : 'yo', label: m.isAi ? name : 'Tú', texto: m.texto }));
-  if (ptt.estado === 'escuchando') lines.push({ id: 'live', who: 'yo', label: 'Tú · escuchando', texto: '…', live: true });
+  if (ptt.estado !== 'lista') lines.push({ id: 'live', who: 'yo', label: 'Tú · escuchando', texto: ptt.parcial || '…', live: true });
   const status = done ? 'Llamada terminada' : sending ? 'Enviando…' : ptt.estado === 'escuchando' ? 'Te está escuchando' : 'Tu turno';
 
   return (
     <CallScreen label={`Llamada con ${name}`} landmark={false}>
       <CallTop back="/app/practicar" backLabel="Salir de la llamada" right={clock(secs)} />
       <h1 className="sg-sr-only">Práctica en vivo por voz con {name}</h1>
-      <CallWho avatar={<CitizenFace name={name} />} name={name} role="Ciudadana simulada · voz generada con IA" />
+      <CallWho avatar={<CitizenFace name={name} />} name={name} role={`${personaRole(caso.personaSimulada).replace(/^c/, 'C')} · voz generada con IA`} />
       <div className="call__emo-wrap">
         <div className="call__emo" role="img" aria-label={`Cómo se siente: ${EMO_LABEL[emo]}`}>
           <div className="call__emo-head">
