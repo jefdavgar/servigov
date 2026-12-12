@@ -167,13 +167,13 @@ describe('M02/M04 · entrar con código', () => {
 });
 
 describe('M16 · práctica por chat hasta la evaluación propuesta', () => {
-  it('conversa con la ciudadana simulada (marcada como IA) y ve la propuesta en revisión', async () => {
+  it('conversa con la ciudadana (personaje, sin marca IA) y ve la propuesta en revisión', async () => {
     const user = userEvent.setup();
     const router = renderAt('/app/practica/l-8?modo=chat');
     const input = await screen.findByRole('textbox', { name: 'Tu respuesta' });
     const log = screen.getByRole('log', { name: 'Conversación' });
     // La ciudadana habla primero y se marca como IA.
-    expect(within(log).getAllByText('IA').length).toBeGreaterThan(0);
+    expect(within(log).queryAllByText('IA')).toHaveLength(0);
     expect(within(log).getByText(/segunda vez que me cambian la cita/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Terminar/ })).toBeNull();
 

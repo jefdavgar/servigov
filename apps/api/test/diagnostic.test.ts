@@ -47,7 +47,7 @@ async function setup() {
 }
 
 describe('diagnóstico con Sofía y 3 casos', () => {
-  it('start: Sofía y el ciudadano se presentan como IA; 3 casos', async () => {
+  it('start: Sofía y el ciudadano hablan como personas; 3 casos', async () => {
     const { laura, call } = await setup();
     const r = await call(laura, 'POST', '/api/diagnostic/start', {});
     expect(r.statusCode).toBe(201);
@@ -55,7 +55,7 @@ describe('diagnóstico con Sofía y 3 casos', () => {
     expect(s.totalCasos).toBe(3);
     expect(s.casoActual).toBe(1);
     expect(s.mensajes.map((m) => [m.role, m.isAi])).toEqual([['sofia', true], ['sistema', false], ['ciudadano', true]]);
-    expect(s.mensajes[0]!.texto).toMatch(/inteligencia artificial|IA/i);
+    expect(s.mensajes[0]!.texto).not.toMatch(/inteligencia artificial|\bIA\b/i);
   });
 
   it('finish: fortalezas y focos sin notas; ruta sugerida aplicada de inmediato y pendiente de confirmación', async () => {

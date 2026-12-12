@@ -9,7 +9,7 @@ Servidores públicos de Bogotá aprenden y practican atención a la ciudadanía.
 - Una sola app web responsive: landing `/`, onboarding `/entrar` y `/bienvenida`, portal de servidores `/app`, administración `/admin`. Sin app nativa. QA a 390 y 1440 px.
 - Recorrido: correo de la entidad + código de 6 dígitos (sin contraseña) → diagnóstico por voz la primera vez → ruta personalizada → lecciones (video, clase con Sofía, quiz) → práctica con ciudadano simulado (voz o chat) → evaluación de la IA → validación de la mentora → certificado.
 - **La IA propone y una persona valida.** Ninguna nota de la IA cuenta ni se muestra como definitiva sin la mentora; sin validación humana no hay certificado. Estados de un intento: en curso → propuesta IA → en revisión → validado (confirmado o ajustado) → certificado emitido.
-- Sofía y los ciudadanos simulados siempre dicen que son IA. La voz siempre tiene alternativa por chat.
+- Sofía y los ciudadanos de práctica son personajes con nombres comunes y no dicen que son IA; la app avisa una vez que es una práctica y la evaluación sigue marcada como propuesta de la IA. La voz siempre tiene alternativa por chat.
 
 ## Stack
 React + TypeScript (Vite) · Node + TypeScript (`/api`) · PostgreSQL · Claude (Sofía y ciudadano: modelo rápido; evaluador: modelo capaz; JSON validado antes de guardar) · ElevenLabs (voz ↔ texto) · Croma (trámites SUIT, entidades SIGEP) · Composio, ClickHouse/MotherDuck (P1) · Cloud Run + Cloud SQL + Secret Manager.

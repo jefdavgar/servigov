@@ -32,13 +32,13 @@ describe('M07–M09 · diagnóstico hasta la ruta sugerida', () => {
     const user = userEvent.setup({ delay: null });
     const router = renderAt('/bienvenida/diagnostico');
     expect(await screen.findByRole('heading', { level: 1, name: 'No te vamos a enseñar lo que ya sabes' })).toBeTruthy();
-    expect(screen.getByText(/simulaciones con IA/)).toBeTruthy();
+    expect(screen.queryByText(/simulaciones con IA/)).toBeNull();
     await user.click(screen.getByRole('button', { name: /Empezar por voz/ }));
 
     // M08: caso 1 por voz (simulada), con la salida a escribir siempre visible.
     expect(await screen.findByRole('heading', { name: /Caso 1 de 3/ })).toBeTruthy();
     const log = screen.getByRole('log', { name: 'Transcripción en vivo' });
-    expect(within(log).getAllByText('IA').length).toBeGreaterThan(0);
+    expect(within(log).queryAllByText('IA')).toHaveLength(0);
     expect(screen.getByRole('button', { name: /Responder escribiendo/ })).toBeTruthy();
     for (let i = 0; i < 2; i++) {
       await user.click(screen.getByRole('button', { name: 'Hablar' }));
@@ -229,7 +229,7 @@ describe('M17/M18 · práctica por voz', () => {
   it('sin permiso de micrófono la llamada pasa al chat con el motivo y la misma conversación', async () => {
     const user = userEvent.setup({ delay: null });
     renderAt('/app/practica/l-8?modo=voz', micNegado);
-    expect(await screen.findByText(/Al otro lado no hay una persona real/)).toBeTruthy();
+    expect(await screen.findByText(/es un personaje de práctica/)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Contestar la llamada' }));
     await user.click(await screen.findByRole('button', { name: 'Hablar' }));
     expect(await screen.findByText(/No diste permiso al micrófono/)).toBeTruthy();

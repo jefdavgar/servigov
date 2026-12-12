@@ -137,10 +137,10 @@ describe('evaluador real (SDK simulado)', () => {
 describe('Sofía real (SDK simulado)', () => {
   const learner = { nombre: 'Marcela', canal: 'telefonico' as const };
 
-  it('si el modelo no se presenta como IA en su primer turno, el código lo agrega', async () => {
+  it('saluda como tutora, sin presentarse como IA', async () => {
     const { client, calls } = fakeClaude([json({ texto: 'Hola, empecemos.', correcta: 'no_aplica', leccionCompletada: false })]);
     const r = await new ClaudeTutor(client, 'claude-haiku-5-5').greet({ learner, leccion: LECCION });
-    expect(disclosesAi(r.mensaje.texto)).toBe(true);
+    expect(disclosesAi(r.mensaje.texto)).toBe(false);
     expect(r.mensaje).toMatchObject({ role: 'sofia', isAi: true });
     expect(calls[0]!.model).toBe('claude-haiku-5-5');
     expect(calls[0]!.messages[0]!.role).toBe('user');
@@ -172,14 +172,16 @@ describe('Sofía real (SDK simulado)', () => {
     const { client } = fakeClaude(['Hola, soy Sofía, una IA. ¿Empezamos?']);
     const r = await new ClaudeTutor(client, 'm').greet({ learner, leccion: LECCION });
     expect(r).toMatchObject({ correcta: null, leccionCompletada: false });
+    // Si el modelo se presenta como IA, el código lo quita.
+    expect(disclosesAi(r.mensaje.texto)).toBe(false);
   });
 });
 
 describe('ciudadano real (SDK simulado)', () => {
-  it('se presenta como IA al abrir y recibe el guion del caso como guía', async () => {
+  it('abre como persona común y recibe el guion del caso como guía', async () => {
     const { client, calls } = fakeClaude([json({ texto: 'Buenos días, ya es la tercera vez.', emocion: 4, terminado: false })]);
     const r = await new ClaudeCitizen(client, 'm').open(caso);
-    expect(disclosesAi(r.mensaje.texto)).toBe(true);
+    expect(disclosesAi(r.mensaje.texto)).toBe(false);
     expect(r).toMatchObject({ emocion: 4, terminado: false, mensaje: { role: 'ciudadano', isAi: true } });
     expect(String(calls[0]!.system)).toContain(getCaseContent('caso-prac-01')!.guion[1]!.texto);
     // El ciudadano no conoce los datos correctos.

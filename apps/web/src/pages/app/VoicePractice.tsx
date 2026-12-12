@@ -124,6 +124,14 @@ export function VoiceCall({
   const finishing = useRef(false);
   const voz = useRespuestaHablada();
 
+  // Al contestar, el ciudadano saluda hablando (el toque en «Contestar» habilita el audio).
+  const saludo = useRef(false);
+  useEffect(() => {
+    if (saludo.current) return;
+    saludo.current = true;
+    voz.reproducir(messages.slice(-1));
+  }, [messages, voz]);
+
   useEffect(() => {
     if (done) return;
     const t = setInterval(() => setSecs((s) => s + 1), 1000);

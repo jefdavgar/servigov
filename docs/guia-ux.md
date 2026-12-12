@@ -2,7 +2,7 @@
 
 Esta guía recorre el producto como lo vive cada persona, en el orden de la demo. Sirve para ensayar el pitch, hacer QA en la nube y explicarle el producto al jurado.
 
-**Regla que se ve en cada pantalla:** la IA propone y una persona valida. Sofía y el ciudadano dicen que son IA, la nota que cuenta la pone una mentora y el certificado sale solo después de esa validación.
+**Regla que se ve en cada pantalla:** la IA propone y una persona valida. Sofía y el ciudadano son personajes con nombre, la nota que cuenta la pone una mentora y el certificado sale solo después de esa validación.
 
 ---
 

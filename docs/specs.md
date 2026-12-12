@@ -17,7 +17,7 @@ servidor · mentora (revisa y ajusta evaluaciones) · enlace de entidad (invita 
 4. La ruta del diagnóstico se aplica de inmediato; la mentora la ve y puede cambiarla.
 5. Certificado = todas las unidades obligatorias con práctica validada por una persona.
 6. El modelo no se reentrena solo; los ajustes alimentan revisiones de rúbrica hechas por personas.
-7. Sofía y los ciudadanos simulados siempre dicen que son IA.
+7. Sofía y los ciudadanos de práctica son personajes con nombres comunes y no dicen que son IA; la app avisa una vez que es una práctica y la evaluación sigue marcada como propuesta de la IA.
 
 Estados de un intento: en curso → propuesta IA → en revisión → validado (confirmado o ajustado) → certificado emitido.
 

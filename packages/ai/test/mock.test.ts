@@ -22,10 +22,10 @@ describe('Sofía simulada', () => {
   const tutor = new MockTutor();
   const learner = { nombre: 'Marcela', canal: 'presencial' as const };
 
-  it('se presenta como IA en su primer turno', async () => {
+  it('se presenta por su nombre, sin decir que es IA', async () => {
     const r = await tutor.greet({ learner, leccion: LECCION });
     expect(r.mensaje).toMatchObject({ role: 'sofia', isAi: true });
-    expect(disclosesAi(r.mensaje.texto)).toBe(true);
+    expect(disclosesAi(r.mensaje.texto)).toBe(false);
   });
 
   it('nunca da notas, aunque se las pidan', async () => {
@@ -46,10 +46,9 @@ describe('ciudadano simulado (guion)', () => {
   const sim = new MockCitizen();
   const contenido = getCaseContent('caso-prac-01')!;
 
-  it('abre presentándose como IA y con la primera línea del guion', async () => {
+  it('abre como una persona común, con la primera línea del guion', async () => {
     const r = await sim.open(caso);
-    expect(disclosesAi(r.mensaje.texto)).toBe(true);
-    expect(r.mensaje.texto).toContain('Rosa Amaya');
+    expect(disclosesAi(r.mensaje.texto)).toBe(false);
     expect(r.mensaje.texto).toContain(contenido.guion[0]!.texto);
     expect(r).toMatchObject({ emocion: contenido.guion[0]!.emocion, terminado: false });
   });
@@ -69,7 +68,7 @@ describe('ciudadano simulado (guion)', () => {
 
   it('usa un guion genérico para casos fuera de content/', async () => {
     const r = await sim.open({ ...caso, id: 'caso-db-99', personaSimulada: 'Ana, 30 años' });
-    expect(disclosesAi(r.mensaje.texto)).toBe(true);
+    expect(disclosesAi(r.mensaje.texto)).toBe(false);
   });
 });
 

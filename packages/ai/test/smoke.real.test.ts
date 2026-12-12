@@ -11,9 +11,9 @@ describe.skipIf(!process.env.ANTHROPIC_API_KEY)('humo: Claude real', () => {
   const ai = () => createAi({ mode: 'real', env: process.env });
   const caso = toCase(getCaseContent('caso-prac-01')!);
 
-  it('el ciudadano abre presentándose como IA', { timeout: 60_000 }, async () => {
+  it('el ciudadano abre como persona común', { timeout: 60_000 }, async () => {
     const r = await ai().citizen.open(caso);
-    expect(disclosesAi(r.mensaje.texto)).toBe(true);
+    expect(disclosesAi(r.mensaje.texto)).toBe(false);
   });
 
   it('el evaluador devuelve una propuesta validada o evaluacion_invalida, nunca otra cosa', { timeout: 180_000 }, async () => {

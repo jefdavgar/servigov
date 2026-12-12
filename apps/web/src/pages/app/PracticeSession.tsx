@@ -72,8 +72,9 @@ export function PracticeSessionPage() {
   const direct = params.get('modo');
   const voz = direct === 'voz';
   const { data, error, loading, reload } = useLoad(
-    () => startOnce(`${id}:${nonce}`, id, caseHint, voz ? 'voz' : 'chat'),
-    [id, nonce, caseHint, voz],
+    // Salvo que pidan chat, se abre por voz: así el saludo del ciudadano ya trae su audio si eligen llamar.
+    () => startOnce(`${id}:${nonce}`, id, caseHint, direct === 'chat' ? 'chat' : 'voz'),
+    [id, nonce, caseHint, direct],
   );
   const [phase, setPhase] = useState<Phase>(direct === 'chat' ? 'chat' : 'contexto');
   const [notice, setNotice] = useState<string | null>(null);

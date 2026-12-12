@@ -48,11 +48,11 @@ const GOOD = [
 ];
 
 describe('práctica por chat', () => {
-  it('start → turnos → finish: el ciudadano es IA, la propuesta va a revisión y nunca a validado', async () => {
+  it('start → turnos → finish: el ciudadano habla como persona, la propuesta va a revisión y nunca a validado', async () => {
     const { call } = await setup();
     const { id, start, replies } = await practice(call, GOOD);
     expect(start.mensajes[0]).toMatchObject({ role: 'ciudadano', isAi: true });
-    expect(start.mensajes[0]!.texto).toMatch(/simulado con IA/);
+    expect(start.mensajes[0]!.texto).not.toMatch(/simulad|\bIA\b/);
     expect(start.attempt.estado).toBe('en_curso');
     expect(replies[0]!.mensajes.map((m) => m.role)).toEqual(['servidor', 'ciudadano']);
     expect(replies.at(-1)!.listo).toBe(true);
