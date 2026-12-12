@@ -13,7 +13,7 @@ import type {
   TutorAgent,
   VoiceSessionIssuer,
 } from '@servigov/contracts';
-import { AiEnv, createAi, MockTutor, MockVoiceSessionIssuer, RUBRICA, type EnvLike } from '@servigov/ai';
+import { AiEnv, createAi, mockReportes, MockTutor, MockVoiceSessionIssuer, RUBRICA, type EnvLike, type Reportes } from '@servigov/ai';
 
 /*
  * Fábrica de IA de la API. Por defecto usa `createAi` de `@servigov/ai` (modo `mock` sin
@@ -38,6 +38,8 @@ export interface AiServices {
   /** Voces de ElevenLabs: Sofía (`ELEVENLABS_VOICE_TUTOR`) y ciudadanos (`ELEVENLABS_VOICE_CITIZEN`). */
   voces: Voces;
   versionRubrica: string;
+  /** Reportes «me pasó esto»: triage y borrador de caso. Solo sugieren; si fallan, el reporte se guarda igual. */
+  reportes: Reportes;
 }
 
 export interface Voces {
@@ -54,11 +56,12 @@ export interface AiImplementations {
   tts?: TextToSpeech | undefined;
   voces?: Voces | undefined;
   versionRubrica?: string | undefined;
+  reportes?: Reportes | undefined;
 }
 
 /** `env` = variables crudas (AI_MODE, ANTHROPIC_API_KEY, CLAUDE_MODEL_*…). */
 export function createAiServices(env: EnvLike, impl: AiImplementations = {}): AiServices {
-  const needsDefault = !impl.citizen || !impl.evaluator || !impl.tutor || !impl.voiceSession;
+  const needsDefault = !impl.citizen || !impl.evaluator || !impl.tutor || !impl.voiceSession || !impl.reportes;
   const ai = needsDefault || !impl.tts ? createAi({ env }) : null;
   const e = AiEnv.parse(env);
   return {
@@ -71,6 +74,7 @@ export function createAiServices(env: EnvLike, impl: AiImplementations = {}): Ai
     tts: impl.tts ?? (ai?.modo.voz === 'real' ? ai.tts : undefined),
     voces: impl.voces ?? { tutora: e.ELEVENLABS_VOICE_TUTOR ?? null, ciudadano: e.ELEVENLABS_VOICE_CITIZEN ?? null },
     versionRubrica: impl.versionRubrica ?? ai?.rubrica.version ?? RUBRIC_VERSION,
+    reportes: impl.reportes ?? ai!.reportes,
   };
 }
 
@@ -84,6 +88,7 @@ export const createFakeAiServices = (impl: AiImplementations = {}): AiServices =
   tts: impl.tts,
   voces: impl.voces ?? { tutora: 'voz-sofia-prueba', ciudadano: 'voz-ciudadano-prueba' },
   versionRubrica: impl.versionRubrica ?? RUBRIC_VERSION,
+  reportes: impl.reportes ?? mockReportes(),
 });
 
 // ---------- dobles deterministas ----------
