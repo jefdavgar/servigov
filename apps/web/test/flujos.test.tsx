@@ -123,3 +123,17 @@ describe('M22/D08 · certificado y verificación', () => {
     expect(await screen.findByRole('heading', { name: 'No encontramos ese certificado' })).toBeTruthy();
   });
 });
+
+describe('M17/M18 · práctica por voz', () => {
+  it('sin permiso de micrófono la llamada pasa al chat con el motivo y la misma conversación', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderAt('/app/practica/l-8?modo=voz', micNegado);
+    expect(await screen.findByText(/Al otro lado no hay una persona real/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Contestar la llamada' }));
+    await user.click(await screen.findByRole('button', { name: 'Hablar' }));
+    expect(await screen.findByText(/No diste permiso al micrófono/)).toBeTruthy();
+    const log = screen.getByRole('log', { name: 'Conversación' });
+    expect(within(log).getByText(/segunda vez que me cambian la cita/)).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'Tu respuesta' })).toBeTruthy();
+  });
+});

@@ -62,6 +62,12 @@ async function loadLesson(id: string): Promise<Ctx> {
   };
 }
 
+/** La API puede repetir el saludo de Sofía y el turno propio: la respuesta es lo que viene después. */
+const replyOf = (mensajes: ChatMessage[]) => {
+  const k = mensajes.map((m) => m.role).lastIndexOf('servidor');
+  return mensajes.slice(k + 1).filter((m) => m.role !== 'servidor');
+};
+
 const c = <T,>(l: Lesson, k: string) => (l.contenido as Record<string, unknown>)[k] as T | undefined;
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -143,7 +149,7 @@ function VideoLesson({ ctx }: { ctx: Ctx }) {
     setError(null);
     try {
       const res = await api.answerLesson(lesson.id, { preguntaId: q.id, respuesta: opcion });
-      setAnswered((a) => ({ ...a, [q.id]: { opcion, correcta: res.correcta, texto: res.mensajes.map((m) => m.texto).join(' ') } }));
+      setAnswered((a) => ({ ...a, [q.id]: { opcion, correcta: res.correcta, texto: replyOf(res.mensajes).map((m) => m.texto).join(' ') } }));
       if (res.completada) setDone(true);
     } catch (e) {
       setError(errorText(e));
@@ -308,7 +314,7 @@ function useClass(ctx: Ctx) {
       setError(null);
       try {
         const res = await api.answerLesson(ctx.lesson.id, { respuesta: t, modo });
-        setMessages((m) => [...m, ...res.mensajes.filter((x) => x.role !== 'servidor')]);
+        setMessages((m) => [...m, ...replyOf(res.mensajes)]);
         if (res.completada) setDone(true);
       } catch (e) {
         setMessages((m) => m.filter((x) => x.id !== own.id));
@@ -608,7 +614,7 @@ function QuizLesson({ ctx }: { ctx: Ctx }) {
     setError(null);
     try {
       const res = await api.answerLesson(ctx.lesson.id, { preguntaId: q.id, respuesta: opcion });
-      setLog((l) => [...l, { q, opcion, correcta: res.correcta, texto: res.mensajes.map((m) => m.texto).join(' ') }]);
+      setLog((l) => [...l, { q, opcion, correcta: res.correcta, texto: replyOf(res.mensajes).map((m) => m.texto).join(' ') }]);
     } catch (e) {
       setError(errorText(e));
     } finally {
