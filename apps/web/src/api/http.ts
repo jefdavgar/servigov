@@ -41,6 +41,8 @@ export function createHttpClient(baseUrl = '', fetchImpl: typeof fetch = (...a) 
     health: () => call('health'),
     authCode: (body) => call('authCode', { body }),
     authVerify: (body) => call('authVerify', { body }),
+    authMe: () => call('authMe'),
+    authLogout: () => call('authLogout'),
     adminCreateUser: (body) => call('adminCreateUser', { body }),
     adminListUsers: (query) => call('adminListUsers', { query }),
     diagnosticStart: (body) => call('diagnosticStart', { body }),

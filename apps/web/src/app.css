@@ -1,7 +1,5 @@
-/* Estilos de la app (layouts públicos y placeholders). Valores solo desde tokens. */
+/* Estilos de la app (marcos y utilidades compartidas). Valores solo desde tokens. */
 .public { min-height: 100vh; display: flex; flex-direction: column; }
-.public__top { display: flex; align-items: center; min-height: 64px; padding: 0 var(--sp-4); }
-.public__top a { text-decoration: none; }
 .public__main { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: var(--sp-6) var(--sp-4); }
 
 .placeholder { display: flex; flex-direction: column; gap: var(--sp-3); }
@@ -14,6 +12,69 @@
 .sg-shell__top { justify-content: space-between; }
 @media (min-width: 768px) {
   .sg-shell__top { justify-content: flex-end; }
+}
+
+/* ---------- utilidades ---------- */
+.home-brand { text-decoration: none; display: inline-flex; align-items: center; min-height: var(--touch); border-radius: var(--rad-s); }
+.home-brand--light .sg-brand { color: var(--white); }
+.home-brand--light .sg-brand__logo { background: var(--glass); box-shadow: none; }
+.row-center { display: flex; align-items: center; gap: 10px; }
+.row-card { display: flex; align-items: flex-start; gap: var(--sp-3); padding: 14px; }
+.grow { flex: 1; min-width: 0; }
+.text-strong { color: var(--text); }
+.chip-wrap { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.stack-card { display: flex; flex-direction: column; gap: var(--sp-3); }
+.status-line { font-size: var(--fs-s); font-weight: 600; color: var(--t700); }
+.link-strong { color: var(--t700); font-weight: 600; font-size: var(--fs-s); display: inline-flex; align-items: center; min-height: var(--touch); }
+.link-muted { color: var(--muted); font-weight: 600; font-size: var(--fs-s); display: inline-flex; align-items: center; min-height: var(--touch); padding: 0 var(--sp-2); }
+.link-btn { background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; min-height: var(--touch); }
+.link-back { align-self: flex-start; display: inline-flex; align-items: center; min-height: var(--touch); padding: 0; border: 0; background: none; color: var(--muted); font-weight: 600; font-size: var(--fs-s); cursor: pointer; }
+.field-readonly .sg-field__input { background: var(--bg); color: var(--muted); }
+.load-state { display: flex; flex-direction: column; gap: var(--sp-3); align-items: flex-start; }
+
+.tile-icon { width: var(--touch); height: var(--touch); border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.tile-icon--lg { width: 56px; height: 56px; border-radius: var(--rad-m); }
+.tile-icon--xl { width: 96px; height: 96px; border-radius: var(--rad-xl); }
+.tile-icon--b { background: var(--b50); color: var(--b700); }
+.tile-icon--g { background: var(--g50); color: var(--g700); }
+.tile-icon--t { background: var(--t50); color: var(--t700); }
+.tile-icon--a { background: var(--a50); color: var(--a800); }
+.tile-icon--v { background: var(--v50); color: var(--v700); }
+
+/* luces difusas de los fondos con degradado (decorativas) */
+.glow { position: absolute; border-radius: 50%; filter: blur(40px); opacity: 0.55; pointer-events: none; width: 320px; height: 320px; }
+.glow--teal { background: var(--t500); top: -120px; right: -100px; }
+.glow--lime { background: var(--lime); bottom: -140px; right: -120px; }
+.glow--blue { background: var(--b500); top: -120px; left: -100px; opacity: 0.4; }
+
+.chip-glass.sg-chip { background: var(--glass); color: var(--white); border-color: var(--glass-strong); }
+.badge-glass { align-self: flex-start; display: inline-flex; align-items: center; padding: var(--sp-1) var(--sp-3); border-radius: var(--rad-pill); background: var(--glass); color: var(--white); font-size: 12px; font-weight: 700; }
+
+/* encabezado de pantalla (barra superior de los tableros de computador) */
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-5); }
+.page-head__text { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.page-head__title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.page-head__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 767px) {
+  .page-head .sg-t-l { font-size: var(--fs-m); }
+  .page-head--desk { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+}
+
+/* barra lateral: Sofía y persona */
+.sofia-side { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.sofia-side__role { color: var(--v700); font-weight: 600; }
+.person-side { padding: 0 var(--sp-2); }
+
+/* barra de demo (solo cliente simulado en desarrollo) */
+.devbar { position: fixed; right: var(--sp-2); bottom: 84px; z-index: 30; }
+.devbar__toggle { width: var(--touch); height: var(--touch); border-radius: 50%; border: 1px solid var(--line-strong); background: var(--white); color: var(--v700); box-shadow: var(--sh2); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.devbar__toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.devbar__panel { width: min(320px, calc(100vw - 2 * var(--sp-2))); background: var(--white); border: 1px solid var(--line); border-radius: var(--rad-m); box-shadow: var(--sh2); padding: var(--sp-3) var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-2); }
+.devbar__head { display: flex; align-items: center; justify-content: space-between; }
+.devbar__links { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); font-size: var(--fs-s); }
+.devbar__links a { color: var(--t700); font-weight: 600; min-height: var(--touch); display: inline-flex; align-items: center; }
+@media (min-width: 768px) {
+  .devbar { bottom: var(--sp-4); }
 }
 
 /* Galería /_ui (solo desarrollo) */
@@ -32,3 +93,5 @@
 .gallery__frame--desk { flex: 1; min-width: 600px; }
 .gallery__frame .sg-shell { min-height: 100%; }
 .gallery__frame .sg-shell__side { height: 420px; }
+.form-error { margin: 0; color: var(--r700); font-size: var(--fs-s); font-weight: 600; }
+.devbar__logins { margin: 0; padding-left: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-1); }

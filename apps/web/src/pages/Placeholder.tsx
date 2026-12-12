@@ -3,12 +3,12 @@ import { Badge } from '@servigov/ui';
 import type { PageDef } from './catalog';
 
 /** Pantalla pendiente: título y tableros del prototipo con los que se compara en QA. */
-export function Placeholder({ page }: { page: PageDef }) {
+export function Placeholder({ page, standalone = false }: { page: PageDef; standalone?: boolean }) {
   useEffect(() => {
     document.title = `${page.title} · Servigov`;
   }, [page.title]);
 
-  return (
+  const body = (
     <section className="placeholder" aria-labelledby="titulo-pagina">
       <p className="sg-eyebrow">Tablero {page.boards.join(' · ')}</p>
       <h1 id="titulo-pagina" className="sg-t-l">
@@ -18,5 +18,12 @@ export function Placeholder({ page }: { page: PageDef }) {
         <Badge tone="lock">Pendiente</Badge> <code>{page.path}</code>
       </p>
     </section>
+  );
+  return standalone ? (
+    <main id="contenido" className="public__main">
+      {body}
+    </main>
+  ) : (
+    body
   );
 }

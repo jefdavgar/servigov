@@ -10,6 +10,19 @@ export { CodeInput, type CodeInputProps } from './components/CodeInput';
 export { AiTag } from './components/AiTag';
 export { Avatar, initials, type AvatarProps } from './components/Avatar';
 export { Bubble, type BubbleProps } from './components/Bubble';
+export { Dialog, type DialogProps } from './components/Dialog';
+export { Segmented, type SegmentedProps, type SegmentedOption } from './components/Segmented';
+export { Checkbox, type CheckboxProps } from './components/Checkbox';
+export { Switch, type SwitchProps } from './components/Switch';
+export { TextArea, type TextAreaProps } from './components/TextArea';
+export { SelectField, type SelectFieldProps } from './components/SelectField';
+export { Gauge, type GaugeProps } from './components/Gauge';
+export { Moment, type MomentProps } from './components/Moment';
+export { ListRow, type ListRowProps, type ListRowKind } from './components/ListRow';
+export { Stepper, type StepperProps } from './components/Stepper';
+export { Toast, type ToastProps } from './components/Toast';
+export { Dots, type DotsProps } from './components/Dots';
+export { IconButton, type IconButtonProps } from './components/IconButton';
 export {
   AppShell,
   MobileShell,

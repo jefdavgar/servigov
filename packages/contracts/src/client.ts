@@ -11,6 +11,8 @@ export interface ApiClient {
 
   authCode(body: A.AuthCodeRequest): Promise<A.AuthCodeResponse>;
   authVerify(body: A.AuthVerifyRequest): Promise<A.AuthVerifyResponse>;
+  authMe(): Promise<A.AuthMeResponse>;
+  authLogout(): Promise<A.AuthLogoutResponse>;
 
   adminCreateUser(body: A.AdminCreateUserRequest): Promise<A.AdminCreateUserResponse>;
   adminListUsers(query?: A.AdminListUsersQuery): Promise<A.AdminListUsersResponse>;

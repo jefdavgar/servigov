@@ -12,6 +12,10 @@ import {
   Waypoints,
 } from 'lucide-react';
 import { AppShell, Avatar, Brand, type NavItem, type ShellLinkProps } from '@servigov/ui';
+import { apiMode } from '../api';
+import { ENTITY } from '../api/mock/data';
+import { PersonSideCard, SofiaSideCard } from '../components/Sofia';
+import { useSession } from '../session';
 
 const RouterLink = ({ href, ...rest }: ShellLinkProps) => <Link to={href} {...rest} />;
 
@@ -42,7 +46,19 @@ const ADMIN_NAV: NavDef[] = [
 export const isActive = (href: string, pathname: string, root: string): boolean =>
   href === root ? pathname === root : pathname === href || pathname.startsWith(`${href}/`);
 
-function ZoneLayout({ defs, root, navLabel, who }: { defs: NavDef[]; root: string; navLabel: string; who: string }) {
+function ZoneLayout({
+  defs,
+  root,
+  navLabel,
+  who,
+  sideFooter,
+}: {
+  defs: NavDef[];
+  root: string;
+  navLabel: string;
+  who: string;
+  sideFooter?: ReactNode;
+}) {
   const { pathname } = useLocation();
   const nav: NavItem[] = defs.map((d) => ({ ...d, active: isActive(d.href, pathname, root) }));
   return (
@@ -50,6 +66,7 @@ function ZoneLayout({ defs, root, navLabel, who }: { defs: NavDef[]; root: strin
       nav={nav}
       navLabel={navLabel}
       LinkComponent={RouterLink}
+      sideFooter={sideFooter}
       top={
         <>
           <span className="zone-top-brand">
@@ -64,22 +81,57 @@ function ZoneLayout({ defs, root, navLabel, who }: { defs: NavDef[]; root: strin
   );
 }
 
-export const AppLayout = () => <ZoneLayout defs={APP_NAV} root="/app" navLabel="Portal del servidor" who="Andrea Rincón" />;
-export const AdminLayout = () => (
-  <ZoneLayout defs={ADMIN_NAV} root="/admin" navLabel="Administración" who="Marta Ruiz" />
-);
+/** Entidad mostrada bajo el nombre (dato ficticio del cliente simulado). */
+export const ENTITY_NAME = apiMode === 'mock' ? ENTITY.nombre : 'Tu entidad';
 
+const ROLE_LABEL = { servidor: 'Servidor', mentora: 'Mentora', admin: 'Líder de atención', contenido: 'Contenido' } as const;
+
+export function AppLayout() {
+  const { user } = useSession();
+  const who = user?.nombre ?? 'Laura Gómez';
+  return (
+    <ZoneLayout
+      defs={APP_NAV}
+      root="/app"
+      navLabel="Portal del servidor"
+      who={who}
+      sideFooter={
+        <>
+          <SofiaSideCard />
+          <PersonSideCard name={who} detail={ENTITY_NAME} />
+        </>
+      }
+    />
+  );
+}
+
+export function AdminLayout() {
+  const { user } = useSession();
+  const who = user && user.rol !== 'servidor' ? user : null;
+  const name = who?.nombre ?? 'Marta Peña';
+  return (
+    <ZoneLayout
+      defs={ADMIN_NAV}
+      root="/admin"
+      navLabel="Panel para entidades"
+      who={name}
+      sideFooter={<PersonSideCard name={name} detail={`${who ? ROLE_LABEL[who.rol] : 'Mentora'} · ${ENTITY_NAME}`} />}
+    />
+  );
+}
+
+/** Zona pública: cada pantalla pinta su propio marco (portada, entrada, bienvenida). */
 export function PublicLayout() {
   return (
     <div className="public">
-      <header className="public__top">
-        <Link to="/" aria-label="Servigov, inicio">
-          <Brand />
-        </Link>
-      </header>
-      <main id="contenido" className="public__main">
-        <Outlet />
-      </main>
+      <Outlet />
     </div>
   );
 }
+
+/** Marca enlazada al inicio. */
+export const HomeBrand = () => (
+  <Link to="/" className="home-brand" aria-label="Servigov, inicio">
+    <Brand />
+  </Link>
+);

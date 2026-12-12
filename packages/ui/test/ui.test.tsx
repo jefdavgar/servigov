@@ -1,10 +1,32 @@
+import { createRef } from 'react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AiTag, AppShell, Bubble, Button, CodeInput, ProgressBar, tokens } from '../src';
+import {
+  AiTag,
+  AppShell,
+  Bubble,
+  Button,
+  Checkbox,
+  CodeInput,
+  Dialog,
+  Dots,
+  Gauge,
+  IconButton,
+  ListRow,
+  Moment,
+  ProgressBar,
+  Segmented,
+  SelectField,
+  Stepper,
+  Switch,
+  TextArea,
+  Toast,
+  tokens,
+} from '../src';
 
 afterEach(cleanup);
 
@@ -70,5 +92,114 @@ describe('componentes', () => {
     const current = screen.getAllByRole('link', { current: 'page' });
     expect(current.every((a) => a.textContent === 'Mi ruta')).toBe(true);
     expect(screen.getByRole('main').id).toBe('contenido');
+  });
+
+  it('AppShell pinta el pie de la barra lateral', () => {
+    render(
+      <AppShell navLabel="Portal" nav={[]} sideFooter={<p>Sofía</p>}>
+        <p>contenido</p>
+      </AppShell>,
+    );
+    expect(screen.getByText('Sofía')).toBeTruthy();
+  });
+});
+
+describe('componentes del paso 4 a 6', () => {
+  it('Dialog: foco adentro, Escape cierra y devuelve el foco', async () => {
+    const user = userEvent.setup();
+    function Demo() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <Button onClick={() => setOpen(true)}>Abrir</Button>
+          <Dialog open={open} onClose={() => setOpen(false)} title="Invitar servidores" footer={<Button>Enviar</Button>}>
+            <TextArea label="Nota" />
+          </Dialog>
+        </>
+      );
+    }
+    render(<Demo />);
+    const opener = screen.getByRole('button', { name: 'Abrir' });
+    await user.click(opener);
+    const dialog = screen.getByRole('dialog', { name: 'Invitar servidores' });
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    await user.tab();
+    await user.tab();
+    await user.tab();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it('Segmented: radiogroup con flechas', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <Segmented
+        label="Decisión"
+        value="confirma"
+        onChange={onChange}
+        options={[
+          { value: 'confirma', label: 'Confirmar la IA' },
+          { value: 'ajusta', label: 'Ajustar' },
+        ]}
+      />,
+    );
+    const on = screen.getByRole('radio', { name: 'Confirmar la IA' });
+    expect(on.getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('radio', { name: 'Ajustar' }).tabIndex).toBe(-1);
+    on.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(onChange).toHaveBeenCalledWith('ajusta');
+  });
+
+  it('Checkbox, Switch, TextArea y SelectField tienen nombre accesible', async () => {
+    const user = userEvent.setup();
+    const onCheck = vi.fn();
+    const onSwitch = vi.fn();
+    const areaRef = createRef<HTMLTextAreaElement>();
+    render(
+      <>
+        <Checkbox label="Autorizo el tratamiento de mis datos" checked={false} onChange={onCheck} error="Falta autorizar" />
+        <Switch label="Recordatorios" checked onChange={onSwitch} />
+        <TextArea label="Comentario para el servidor" ref={areaRef} />
+        <SelectField label="Canal" options={[{ value: 'presencial', label: 'Presencial' }]} />
+      </>,
+    );
+    await user.click(screen.getByRole('checkbox', { name: 'Autorizo el tratamiento de mis datos' }));
+    expect(onCheck).toHaveBeenCalledWith(true);
+    expect(screen.getByRole('alert').textContent).toBe('Falta autorizar');
+    const sw = screen.getByRole('switch', { name: 'Recordatorios' });
+    expect(sw.getAttribute('aria-checked')).toBe('true');
+    await user.click(sw);
+    expect(onSwitch).toHaveBeenCalledWith(false);
+    expect(screen.getByRole('textbox', { name: 'Comentario para el servidor' }).tagName).toBe('TEXTAREA');
+    expect(areaRef.current).toBe(screen.getByRole('textbox', { name: 'Comentario para el servidor' }));
+    expect(screen.getByRole('combobox', { name: 'Canal' })).toBeTruthy();
+  });
+
+  it('Gauge, Moment, Stepper, Dots, ListRow, IconButton, Toast y ProgressBar con sufijo', () => {
+    render(
+      <>
+        <Gauge value={86} label="Propuesta de la IA" />
+        <Moment t="0:48" tipo="mejorar" frase="Eso sale en tres días." nota="Confirma el plazo." />
+        <Stepper steps={['Clase', 'Contexto', 'Conversación', 'Devolución']} current={2} />
+        <Dots count={3} index={1} />
+        <ListRow kind="quiz" title="Comprueba lo aprendido" subtitle="3 preguntas" status="hecha" />
+        <IconButton label="Enviar" icon={<span>→</span>} variant="cta" />
+        <Toast open>Invitación lista.</Toast>
+        <ProgressBar value={92} label="Empatía" suffix="" />
+      </>,
+    );
+    expect(screen.getByRole('img', { name: 'Propuesta de la IA: 86 de 100' })).toBeTruthy();
+    expect(screen.getByText('Para mejorar en el minuto')).toBeTruthy();
+    expect(screen.getByText('Conversación').getAttribute('aria-current')).toBe('step');
+    expect(screen.getByText('Paso 2 de 3')).toBeTruthy();
+    expect(screen.getByText('Comprueba lo aprendido')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('Invitación lista.');
+    expect(screen.getByText('92')).toBeTruthy();
   });
 });
