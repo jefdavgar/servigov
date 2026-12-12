@@ -44,6 +44,13 @@ export const AuthVerifyResponse = z.object({
 });
 export type AuthVerifyResponse = z.infer<typeof AuthVerifyResponse>;
 
+/** Sesión actual (para que el front sepa quién entró sin leer la cookie httpOnly). */
+export const AuthMeResponse = z.object({ usuario: User });
+export type AuthMeResponse = z.infer<typeof AuthMeResponse>;
+/** Cierre de sesión: borra la cookie. */
+export const AuthLogoutResponse = z.object({ ok: z.literal(true) });
+export type AuthLogoutResponse = z.infer<typeof AuthLogoutResponse>;
+
 // ---------- admin: servidores ----------
 export const AdminCreateUserRequest = z.object({
   email: WorkEmail,
