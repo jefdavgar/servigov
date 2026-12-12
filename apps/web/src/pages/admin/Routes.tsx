@@ -28,8 +28,9 @@ async function findRouteId(): Promise<string | null> {
   try {
     const first = (await api.adminDashboard?.())?.avancePorRuta[0];
     if (first) return first.routeId;
-  } catch {
-    /* sin tablero */
+  } catch (e) {
+    // Sin permiso: el rol no entra al panel. Si solo falta el tablero, se busca la ruta de otra forma.
+    if (e instanceof ApiError && e.status === 403) throw e;
   }
   return (await sampleLearnerRoute())?.ruta.id ?? null;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { ExternalLink, FileSearch, Quote } from 'lucide-react';
 import type { AdminCaseDraft, AdminTramitesResponse, Channel, Unit } from '@servigov/contracts';
 import { AiTag, Badge, Button, Card, Dialog, Segmented, SelectField, TextField, Toast } from '@servigov/ui';
@@ -53,6 +53,17 @@ export function CasesPage() {
   const [extra, setExtra] = useState<AdminCaseDraft[]>([]);
   const [approving, setApproving] = useState(false);
   const [approveError, setApproveError] = useState<string | null>(null);
+  // Al elegir un caso, el foco va a su título (en teléfono el detalle queda debajo de la lista).
+  const detailTitle = useRef<HTMLHeadingElement>(null);
+  const [focusTick, setFocusTick] = useState(0);
+  useEffect(() => {
+    if (focusTick > 0) detailTitle.current?.focus();
+  }, [focusTick]);
+  const pick = (id: string) => {
+    setSelected(id);
+    setApproveError(null);
+    setFocusTick((n) => n + 1);
+  };
 
   // Lo creado o aprobado en esta visita reemplaza lo cargado (sin volver a pedir la lista).
   const all = data ? [...extra, ...data.casos.filter((c) => !extra.some((x) => x.caso.id === c.caso.id))] : [];
@@ -110,7 +121,7 @@ export function CasesPage() {
                       type="button"
                       className={`qrow${current?.caso.id === c.caso.id ? ' qrow--on' : ''}`}
                       aria-pressed={current?.caso.id === c.caso.id}
-                      onClick={() => setSelected(c.caso.id)}
+                      onClick={() => pick(c.caso.id)}
                     >
                       <span className="qrow__body">
                         <span className="qrow__top">
@@ -133,6 +144,7 @@ export function CasesPage() {
           {current ? (
             <CaseDetail
               c={current}
+              titleRef={detailTitle}
               unit={unitName(current.caso.unitId)}
               canApprove={canApprove}
               approving={approving}
@@ -148,9 +160,9 @@ export function CasesPage() {
         onClose={() => setCreating(false)}
         onCreated={(c) => {
           upsert(c);
-          setSelected(c.caso.id);
           setFilter('todos');
           setCreating(false);
+          pick(c.caso.id);
           notify('Borrador creado. Falta que una persona de contenido lo apruebe.');
         }}
       />
@@ -163,6 +175,7 @@ export function CasesPage() {
 
 function CaseDetail({
   c,
+  titleRef,
   unit,
   canApprove,
   approving,
@@ -170,6 +183,7 @@ function CaseDetail({
   onApprove,
 }: {
   c: AdminCaseDraft;
+  titleRef: RefObject<HTMLHeadingElement | null>;
   unit: string;
   canApprove: boolean;
   approving: boolean;
@@ -182,7 +196,7 @@ function CaseDetail({
       <Card className="stack-card">
         <div className="detail-head">
           <div className="grow">
-            <h2 id="caso-titulo" className="sg-t-m">
+            <h2 id="caso-titulo" className="sg-t-m" ref={titleRef} tabIndex={-1}>
               {c.caso.titulo}
             </h2>
             <span className="sg-t-s sg-muted">

@@ -123,7 +123,7 @@
 .routes-error { margin-bottom: var(--sp-4); }
 .routes-grid { display: grid; gap: var(--sp-5); }
 .route-units { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
-.route-unit-row { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'n body' 'req move'; align-items: center; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--rad-m); background: var(--white); }
+.route-unit-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'n body body' 'req req move'; align-items: center; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--rad-m); background: var(--white); }
 .route-unit-row__n { grid-area: n; width: 32px; height: 32px; border-radius: 50%; background: var(--b50); color: var(--b700); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
 .route-unit-row > .grow { grid-area: body; }
 .route-unit-row__req { grid-area: req; display: inline-flex; align-items: center; gap: var(--sp-2); }
