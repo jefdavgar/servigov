@@ -44,8 +44,8 @@
 
 /* luces difusas de los fondos con degradado (decorativas) */
 .glow { position: absolute; border-radius: 50%; filter: blur(40px); opacity: 0.55; pointer-events: none; width: 320px; height: 320px; }
-.glow--teal { background: var(--t500); top: -120px; right: -100px; }
-.glow--lime { background: var(--lime); bottom: -140px; right: -120px; }
+.glow--teal { background: var(--v500); top: -120px; right: -100px; }
+.glow--lime { background: var(--b900); bottom: -140px; right: -120px; }
 .glow--blue { background: var(--b500); top: -120px; left: -100px; opacity: 0.4; }
 
 .chip-glass.sg-chip { background: var(--glass); color: var(--white); border-color: var(--glass-strong); }

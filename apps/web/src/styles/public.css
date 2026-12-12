@@ -10,7 +10,7 @@
 .landing-hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--sp-8); align-items: center; padding: 48px 52px; }
 .landing-hero__text { display: flex; flex-direction: column; gap: 18px; position: relative; }
 .landing-hero__title { font-family: var(--font-display); font-size: 64px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; color: var(--white); }
-.landing-hero__accent { background: linear-gradient(90deg, var(--g300), var(--on-hero-soft)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.landing-hero__accent { background: linear-gradient(90deg, var(--t500), var(--lime)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .landing-hero__lead { font-size: 18px; color: var(--on-hero); max-width: 540px; }
 .landing-hero__actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
 .landing-hero__sofia { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--sp-4); position: relative; }
@@ -121,7 +121,7 @@
   .auth--mobile-hero .auth-hero__foot { display: none; }
   .auth--mobile-hero .auth-hero__lead--mobile { display: block; color: var(--muted); font-size: var(--fs-body); }
   .auth--mobile-hero .glow { opacity: 0.35; }
-  .auth--mobile-hero .glow--lime { background: var(--t500); top: -60px; right: -60px; bottom: auto; width: 220px; height: 220px; }
+  .auth--mobile-hero .glow--lime { background: var(--v500); top: -60px; right: -60px; bottom: auto; width: 220px; height: 220px; }
   .auth--mobile-hero .glow--blue { top: 120px; left: -80px; width: 200px; height: 200px; }
   .auth-panel { flex: 1; justify-content: flex-start; padding: var(--sp-5) 22px var(--sp-6); background: var(--white); }
   .auth-panel__inner { width: 100%; }

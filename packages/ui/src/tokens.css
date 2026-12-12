@@ -1,27 +1,27 @@
-/* Servigov · tokens de diseño (paleta v3: azul base, acentos verde y turquesa).
+/* Servigov · tokens de diseño (paleta Distrito: rojo Bogotá, amarillo y morado de bogota.gov.co; verde solo para logrado).
    Fuente única de colores, tipo, forma y sombras. Espejo en tokens.ts (una prueba los compara). */
 :root {
   /* neutros */
-  --ink: #0A1A33;
-  --text: #121C2E;
-  --muted: #55627A;
-  --faint: #8792A6;
-  --line: #E1E7F0;
-  --line-strong: #C6D0DE;
-  --track: #E3E8F0;
-  --lock: #E8ECF3;
-  --bg: #F3F6FB;
+  --ink: #1E1E1E;
+  --text: #2A2A2A;
+  --muted: #5C6470;
+  --faint: #8A9099;
+  --line: #E4E4E4;
+  --line-strong: #CBCBCB;
+  --track: #E6E6E6;
+  --lock: #ECECEC;
+  --bg: #F4F4F4;
   --white: #FFFFFF;
 
   /* azul · ruta y acción */
-  --b900: #0A2A6B;
-  --b800: #0F3A8F;
-  --b700: #1546B8;
-  --b600: #1D5BE0;
-  --b500: #3B7BFF;
-  --b300: #9CBCFF;
-  --b100: #DCE7FF;
-  --b50: #EEF3FF;
+  --b900: #5E0A17;
+  --b800: #A50D26;
+  --b700: #C8102E;
+  --b600: #E4032E;
+  --b500: #F0334F;
+  --b300: #F7A1AE;
+  --b100: #FCDDE2;
+  --b50: #FEF0F2;
 
   /* verde · logrado */
   --g900: #073B26;
@@ -33,14 +33,14 @@
   --g50: #EEFBF3;
 
   /* turquesa · estado activo y acento v3 */
-  --t700: #0A7C78;
-  --t600: #0BA5A0;
-  --t500: #14C4B4;
-  --t300: #7FE3D6;
-  --t100: #CFF5EF;
-  --t50: #ECFBF8;
-  --lime: #8BE38F;
-  --mint: #D8F6EC;
+  --t700: #7A5200;
+  --t600: #B07600;
+  --t500: #FAB72D;
+  --t300: #FDDB8A;
+  --t100: #FEF0C7;
+  --t50: #FFF8E6;
+  --lime: #FBCF02;
+  --mint: #FFF3CC;
 
   /* ámbar · te pide atención */
   --a800: #8A5300;
@@ -49,46 +49,46 @@
   --a50: #FFF6E6;
 
   /* violeta · Sofía y todo lo que es IA */
-  --v700: #5B3FD1;
-  --v500: #7C66F0;
-  --v100: #E2DCFD;
-  --v50: #F3F0FF;
+  --v700: #65449A;
+  --v500: #8466B8;
+  --v100: #E6DDF3;
+  --v50: #F5F1FA;
 
   /* rojo · error y fin de llamada */
-  --r700: #B42330;
-  --r600: #D63B47;
-  --r100: #FBDDE0;
+  --r700: #A81C2B;
+  --r600: #C9363D;
+  --r100: #F9D9DC;
   --r50: #FEF1F2;
 
   /* degradados */
-  --hero: linear-gradient(135deg, #1D5BE0 0%, #0E8FB5 50%, #10B48C 100%);
-  --cta: linear-gradient(120deg, #1D5BE0 0%, #0BA5A0 100%);
-  --ok: linear-gradient(120deg, #16A862 0%, #0BA5A0 100%);
-  --sea: linear-gradient(160deg, #ECFBF8 0%, #EEF3FF 100%);
-  --tutor: linear-gradient(135deg, #7C66F0 0%, #3B7BFF 55%, #16A862 100%);
-  --progress: linear-gradient(90deg, #0BA5A0, #16A862);
-  --progress-blue: linear-gradient(90deg, #1D5BE0, #14C4B4);
-  --active: linear-gradient(90deg, #ECFBF8, #EEF3FF);
+  --hero: linear-gradient(135deg, #C8102E 0%, #A50D26 55%, #6E0A1A 100%);
+  --cta: linear-gradient(120deg, #E4032E 0%, #9E0B25 100%);
+  --ok: linear-gradient(120deg, #16A862 0%, #0B6B3F 100%);
+  --sea: linear-gradient(160deg, #FFF8E6 0%, #FEF0F2 100%);
+  --tutor: linear-gradient(135deg, #8466B8 0%, #65449A 55%, #C8102E 100%);
+  --progress: linear-gradient(90deg, #16A862, #0E8A4F);
+  --progress-blue: linear-gradient(90deg, #65449A, #8466B8);
+  --active: linear-gradient(90deg, #FFF8E6, #FEF0F2);
   --unit-on: linear-gradient(120deg, #16A862 0%, #0B6B3F 100%);
-  --unit-lock: linear-gradient(120deg, #8792A6 0%, #55627A 100%);
-  --gauge-from: #14C4B4;
-  --gauge-to: #10B48C;
+  --unit-lock: linear-gradient(120deg, #8A9099 0%, #5C6470 100%);
+  --gauge-from: #16A862;
+  --gauge-to: #0E8A4F;
 
   /* sobre fondos de color (hero, llamada) */
-  --on-hero: #D6E2FF;
-  --on-hero-soft: #BFD3FF;
+  --on-hero: #FFFFFF;
+  --on-hero-soft: #FFE8EC;
   --on-ok: #D6F5E3;
   --glass: rgba(255, 255, 255, 0.16);
   --glass-strong: rgba(255, 255, 255, 0.28);
-  --overlay: rgba(10, 26, 51, 0.45);
+  --overlay: rgba(30, 30, 30, 0.5);
 
   /* llamada (voz en vivo: clase, práctica y diagnóstico) */
-  --call: radial-gradient(120% 80% at 50% 10%, #1D4FC4 0%, #0F2E78 45%, #0A1A33 100%);
-  --call-cz: radial-gradient(130% 80% at 50% 0%, #0E8FB5 0%, #0B4F66 42%, #081A33 100%);
+  --call: radial-gradient(120% 80% at 50% 10%, #A50D26 0%, #5E0A17 45%, #1E1E1E 100%);
+  --call-cz: radial-gradient(130% 80% at 50% 0%, #65449A 0%, #3A2760 42%, #1E1E1E 100%);
   --on-call: rgba(255, 255, 255, 0.8);
-  --call-me: rgba(20, 196, 180, 0.3);
-  --ring-ptt: rgba(20, 196, 180, 0.22);
-  --ring-rec: rgba(214, 59, 71, 0.28);
+  --call-me: rgba(250, 183, 45, 0.3);
+  --ring-ptt: rgba(250, 183, 45, 0.25);
+  --ring-rec: rgba(228, 3, 46, 0.28);
 
   /* ilustración de Sofía */
   --sofia-skin: #C98E6B;
@@ -98,8 +98,8 @@
   /* tipos de lección y chat */
   --k-vid: #C2410C;
   --k-vid-bg: #FFECE5;
-  --chat-bg: #E6F1F3;
-  --chat-dot: rgba(11, 165, 160, 0.10);
+  --chat-bg: #F4F1EC;
+  --chat-dot: rgba(176, 118, 0, 0.08);
 
   /* forma */
   --rad-s: 10px;
@@ -109,12 +109,12 @@
   --rad-pill: 999px;
 
   /* sombras */
-  --sh1: 0 1px 2px rgba(10, 26, 51, 0.06), 0 2px 8px rgba(10, 26, 51, 0.05);
-  --sh2: 0 8px 28px rgba(10, 26, 51, 0.14);
-  --sh-cta: 0 8px 20px rgba(11, 165, 160, 0.30);
+  --sh1: 0 1px 2px rgba(30, 30, 30, 0.06), 0 2px 8px rgba(30, 30, 30, 0.05);
+  --sh2: 0 8px 28px rgba(30, 30, 30, 0.14);
+  --sh-cta: 0 8px 20px rgba(200, 16, 46, 0.28);
   --sh-ok: 0 8px 20px rgba(22, 168, 98, 0.30);
-  --sh-ai: 0 8px 18px rgba(91, 63, 209, 0.35);
-  --focus-ring: 0 0 0 4px rgba(20, 196, 180, 0.35);
+  --sh-ai: 0 8px 18px rgba(101, 68, 154, 0.35);
+  --focus-ring: 0 0 0 4px rgba(250, 183, 45, 0.55);
 
   /* tipografía */
   --font-body: 'Inter', system-ui, sans-serif;
