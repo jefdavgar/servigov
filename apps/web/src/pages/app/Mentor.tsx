@@ -145,7 +145,7 @@ export function MentorPage() {
             <Link to="/app" className={buttonClass({ block: true })}>
               Ir a mi ruta
             </Link>
-            <Link to="/app/leccion/l-3" className={buttonClass({ variant: 'secondary', block: true })}>
+            <Link to="/app/clase" className={buttonClass({ variant: 'secondary', block: true })}>
               Preguntarle algo a Sofía
             </Link>
           </div>

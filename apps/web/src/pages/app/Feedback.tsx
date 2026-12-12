@@ -151,7 +151,7 @@ function Validated({ data, revision }: { data: FeedbackResponse; revision: Human
         </section>
         <Card as="section" className="stack-card" aria-labelledby="crit-title">
           <h2 id="crit-title" className="sg-t-m">
-            Tu devolución
+            Por criterio
           </h2>
           <CriteriaBars evaluation={p} review={revision} />
           <p className="sg-t-s sg-muted">Puntajes validados por {mentor}.</p>
