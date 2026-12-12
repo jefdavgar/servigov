@@ -25,7 +25,7 @@ export const CasoContenido = z.strictObject({
 });
 export type CasoContenido = z.infer<typeof CasoContenido>;
 
-export const FuenteCitada = z.strictObject({
+export const FuenteSuit = z.strictObject({
   tipo: z.literal('suit'),
   fichaId: z.string().min(1),
   tramite: z.string().min(1),
@@ -35,13 +35,29 @@ export const FuenteCitada = z.strictObject({
   /** La ficha era de ejemplo: el caso no sirve para la demo final sin datos reales. */
   ejemplo: z.boolean(),
 });
+
+/**
+ * Caso desde un reporte «me pasó esto» (texto ya sin datos personales). No hay ficha: `tramite`
+ * nombra el origen y `enlace` va a la portada de bogota.gov.co hasta que contenido elija el trámite.
+ */
+export const FuenteReporte = z.strictObject({
+  tipo: z.literal('reporte'),
+  reportId: z.string().min(1),
+  tramite: z.string().min(1),
+  entidad: z.string().min(1),
+  enlace: z.url(),
+  as_of: z.string().nullable(),
+  ejemplo: z.literal(false),
+});
+
+export const FuenteCitada = z.discriminatedUnion('tipo', [FuenteSuit, FuenteReporte]);
 export type FuenteCitada = z.infer<typeof FuenteCitada>;
 
 const BorradorBase = {
   /** Quién redactó la propuesta. Nunca una persona: eso es `aprobadoPor`. */
   propuestoPor: z.enum(['generador', 'ia']),
   fuente: FuenteCitada,
-  advertencias: z.array(z.enum(['ficha_de_ejemplo', 'ficha_sin_requisitos', 'ficha_sin_canales'])),
+  advertencias: z.array(z.enum(['ficha_de_ejemplo', 'ficha_sin_requisitos', 'ficha_sin_canales', 'desde_reporte'])),
   caso: CasoContenido,
 };
 
@@ -81,9 +97,11 @@ const sinPunto = (s: string): string => s.trim().replace(/[.;:]+$/, '');
 
 /** Cita que acompaña los datos correctos: el evaluador y la mentora saben de dónde salen. */
 export const citarFuente = (f: FuenteCitada): string =>
-  `Fuente: ficha SUIT «${f.tramite}» de ${f.entidad} (${f.enlace}), ${f.as_of ? `datos al ${f.as_of}` : 'ficha de ejemplo sin fecha'}.`;
+  f.tipo === 'reporte'
+    ? `Fuente: reporte «me pasó esto» de un servidor de ${f.entidad} (${f.as_of ?? 'sin fecha'}), sin datos personales; sin ficha de trámite.`
+    : `Fuente: ficha SUIT «${f.tramite}» de ${f.entidad} (${f.enlace}), ${f.as_of ? `datos al ${f.as_of}` : 'ficha de ejemplo sin fecha'}.`;
 
-export const fuenteDeFicha = (ficha: FichaTramite): FuenteCitada => ({
+export const fuenteDeFicha = (ficha: FichaTramite): z.infer<typeof FuenteSuit> => ({
   tipo: 'suit',
   fichaId: ficha.id,
   tramite: ficha.nombre,
