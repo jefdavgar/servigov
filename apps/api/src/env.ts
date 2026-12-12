@@ -34,6 +34,8 @@ export const EnvSchema = z
     /** consola (solo desarrollo) | smtp | composio. Vacío: composio con COMPOSIO_API_KEY, smtp con SMTP_URL, consola en desarrollo. */
     MENSAJERIA: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['consola', 'smtp', 'composio']).optional()),
     CLICKHOUSE_URL: optionalUrl,
+    /** 1 = el tablero del programa muestra los datos de ejemplo (`demo-`, `datosDeEjemplo: true`). */
+    ANALITICA_DEMO: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['0', '1']).default('0')),
     SMTP_URL: optional,
     EMAIL_FROM: optional,
     APP_URL: z.preprocess((v) => (v === '' ? undefined : v), z.url().default('http://localhost:5173')),
