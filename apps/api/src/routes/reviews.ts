@@ -21,6 +21,7 @@ import { validatedScores, type StoredEvent } from '../domain/analytics';
 import { copyToAnalytics, recordEvent } from '../services/eventos';
 import { createQueueSuggester } from '../services/jev';
 import { getCaseContent } from '@servigov/ai';
+import { BorradorCaso } from '@servigov/fuentes';
 
 /** Revisión humana (mentora) y devolución al servidor. */
 export async function reviewRoutes(app: FastifyInstance, deps: AppDeps) {
@@ -29,7 +30,12 @@ export async function reviewRoutes(app: FastifyInstance, deps: AppDeps) {
   /** Datos oficiales del caso (los que el servidor debía decir): base de datos o `content/casos`. */
   const officialData = async (caseId: string | null): Promise<string[]> => {
     if (!caseId) return [];
-    return getCaseContent(caseId)?.datosCorrectos ?? [];
+    const fromContent = getCaseContent(caseId)?.datosCorrectos;
+    if (fromContent) return fromContent;
+    // Casos aprobados desde una ficha SUIT: los datos correctos viven en su borrador.
+    const row = await repos.getCaseRow(caseId);
+    const parsed = row?.borrador ? BorradorCaso.safeParse(row.borrador) : null;
+    return parsed?.success ? parsed.data.caso.datosCorrectos : [];
   };
 
   app.get(endpoints.listReviews.path, { preHandler: requireRole('mentora') }, async (req): Promise<ReviewsResponse> => {

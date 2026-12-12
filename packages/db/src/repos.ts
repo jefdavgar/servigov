@@ -78,6 +78,7 @@ export const toCase = (r: typeof s.cases.$inferSelect): Case => ({
 export type AttemptRow = typeof s.attempts.$inferSelect;
 export type DiagnosticRow = typeof s.diagnostics.$inferSelect;
 export type CertificateRow = typeof s.certificates.$inferSelect;
+export type CaseRow = typeof s.cases.$inferSelect;
 
 export const toAttempt = (r: AttemptRow): Attempt => ({
   id: r.id,
@@ -308,7 +309,10 @@ export function createRepos(db: Db) {
       const ls = unitIds.length
         ? await db.select().from(s.lessons).where(inArray(s.lessons.unitId, unitIds)).orderBy(asc(s.lessons.orden))
         : [];
-      const cs = unitIds.length ? await db.select().from(s.cases).where(inArray(s.cases.unitId, unitIds)) : [];
+      // Solo casos aprobados por una persona: un borrador nunca aparece en la práctica.
+      const cs = unitIds.length
+        ? await db.select().from(s.cases).where(and(inArray(s.cases.unitId, unitIds), eq(s.cases.estado, 'aprobado')))
+        : [];
       return ru.map((r) => ({
         unidad: toUnit(r.units),
         orden: r.route_units.orden,
@@ -321,6 +325,38 @@ export function createRepos(db: Db) {
     async getCase(id: string): Promise<Case | null> {
       const r = one(await db.select().from(s.cases).where(eq(s.cases.id, id)));
       return r && toCase(r);
+    },
+
+    async unitExists(id: string): Promise<boolean> {
+      return (await db.select({ id: s.units.id }).from(s.units).where(eq(s.units.id, id))).length === 1;
+    },
+
+    // ---------- casos propuestos desde fichas SUIT ----------
+    async createDraftCase(c: Case & { borrador: Record<string, unknown>; creadoPor: string }) {
+      const [r] = await db.insert(s.cases).values({ ...c, estado: 'borrador' }).returning();
+      return r!;
+    },
+
+    async getCaseRow(id: string) {
+      return one(await db.select().from(s.cases).where(eq(s.cases.id, id)));
+    },
+
+    /** Aprueba solo si sigue en borrador; null si ya estaba aprobado. */
+    async approveCase(id: string, borrador: Record<string, unknown>, aprobadoPor: string, aprobadoEn: Date) {
+      return one(
+        await db
+          .update(s.cases)
+          .set({ estado: 'aprobado', borrador, aprobadoPor, aprobadoEn })
+          .where(and(eq(s.cases.id, id), eq(s.cases.estado, 'borrador')))
+          .returning(),
+      );
+    },
+
+    /** Casos que salieron de una ficha (con borrador), los más recientes primero. */
+    async listSourcedCases(estado?: 'borrador' | 'aprobado') {
+      const conds = [sql`${s.cases.borrador} is not null`];
+      if (estado) conds.push(eq(s.cases.estado, estado));
+      return db.select().from(s.cases).where(and(...conds)).orderBy(asc(s.cases.titulo));
     },
 
     // ---------- intentos ----------

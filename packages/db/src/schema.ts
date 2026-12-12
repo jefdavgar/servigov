@@ -149,6 +149,16 @@ export const cases = pgTable(
     situacion: text('situacion').notNull(),
     objetivo: text('objetivo').notNull(),
     vozId: text('voz_id'),
+    /**
+     * `borrador` = propuesto desde una ficha SUIT, aún sin persona que lo valide: nunca aparece
+     * en la práctica. Los casos de `content/casos` entran `aprobado`.
+     */
+    estado: text('estado').$type<'borrador' | 'aprobado'>().notNull().default('aprobado'),
+    /** Borrador completo de `generarCasoDesdeFicha` (datos correctos, guion, fuente, advertencias). */
+    borrador: jsonb('borrador_json').$type<Record<string, unknown>>(),
+    creadoPor: uuid('creado_por').references((): AnyPgColumn => users.id),
+    aprobadoPor: uuid('aprobado_por').references((): AnyPgColumn => users.id),
+    aprobadoEn: ts('aprobado_en'),
   },
   (t) => [index('cases_unit_idx').on(t.unitId)],
 );

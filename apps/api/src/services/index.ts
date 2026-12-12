@@ -1,6 +1,7 @@
 // Servicios con E/S (base de datos, correo, IA, voz). Se arman aquí y se inyectan en buildApp.
 import { createAnalitica } from '@servigov/analitica';
 import { createDecisiones } from '@servigov/decisiones';
+import { createFuentes } from '@servigov/fuentes';
 import { createDb, createRepos, DEFAULT_PGLITE_DIR, type DbHandle } from '@servigov/db';
 import type { AppDeps } from '../deps';
 import type { Env } from '../env';
@@ -22,6 +23,7 @@ export async function createServices(env: Env, ai: AiImplementations = {}): Prom
     ai: createAiServices(process.env, ai),
     analitica: await createAnalitica({ env: process.env }),
     decisiones: await createDecisiones({ env: process.env }),
+    fuentes: createFuentes({ env: process.env }),
     now: () => new Date(),
   };
   return { deps, db };
