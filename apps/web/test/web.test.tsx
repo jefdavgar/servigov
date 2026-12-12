@@ -150,7 +150,7 @@ describe('cliente simulado', () => {
   it('cumple ApiClient: un método por endpoint y lo pendiente responde 501', async () => {
     const client = createMockClient({ db: createDb() });
     for (const name of Object.keys(endpoints)) expect(typeof (client as unknown as Record<string, unknown>)[name]).toBe('function');
-    await expect(client.diagnosticStart({ routeId: 'r-1' } as never)).rejects.toMatchObject({ status: 501, code: 'mock_pendiente' });
+    await expect(client.adminGetRoute('r-1')).rejects.toMatchObject({ status: 501, code: 'mock_pendiente' });
   });
 
   it('authMe sin sesión responde 401 y con sesión devuelve a la persona', async () => {

@@ -1,5 +1,8 @@
 import type {
   AccessState,
+  Certificate,
+  CertificateView,
+  DiagnosticRouteSuggestion,
   AiEvaluation,
   AiFlag,
   Attempt,
@@ -14,6 +17,8 @@ import type {
   Unit,
   User,
 } from '@servigov/contracts';
+
+import { LESSON_CONTENT } from './lessons';
 
 /*
  * Datos ficticios del cliente simulado. Personas, entidad, casos y frases son inventados.
@@ -66,6 +71,9 @@ const mk = (
 export const DEMO_USER_ID = 'u-laura';
 export const DEMO_MENTOR_ID = 'u-marta';
 export const DEMO_ADMIN_ID = 'u-carlos';
+/** Servidora con la ruta validada y el certificado emitido (demo de M22 y /verificar). */
+export const DEMO_CERT_USER_ID = 'u-andrea';
+export const DEMO_CERT_CODE = 'SG-26-AR7Q';
 /** Invitada que aún no entra: su primera vez lleva a la bienvenida. */
 export const DEMO_NEW_USER_ID = 'u-jorge';
 
@@ -80,6 +88,7 @@ const seedUsers = (): MockUser[] => [
   mk('u-felipe', 'Felipe Gómez', 'servidor', 'telefonico', 'activo', ago(4 * 3_600_000), DEMO_MENTOR_ID),
   mk(DEMO_NEW_USER_ID, 'Jorge Torres', 'servidor', 'presencial', 'por_activar', null, DEMO_MENTOR_ID),
   mk('u-ana', 'Ana Suárez', 'servidor', 'presencial', 'vencido', null, DEMO_MENTOR_ID),
+  mk(DEMO_CERT_USER_ID, 'Andrea Rincón', 'servidor', 'presencial', 'activo', ago(3 * 3_600_000), DEMO_MENTOR_ID),
 ];
 
 // ---------- ruta, unidades, lecciones y casos ----------
@@ -98,16 +107,18 @@ export const UNITS: Unit[] = [
   { id: 'un-2', titulo: 'Empatía en ventanilla', criterioPrincipal: 'empatia', orden: 1 },
   { id: 'un-3', titulo: 'Responder sin inventar', criterioPrincipal: 'informacion_correcta', orden: 2 },
   { id: 'un-4', titulo: 'Cerrar con claridad', criterioPrincipal: 'cierre', orden: 3 },
+  { id: 'un-5', titulo: 'Conversaciones difíciles', criterioPrincipal: 'empatia', orden: 4 },
 ];
 
-export const ROUTE_UNITS: RouteUnit[] = UNITS.map((u) => ({ routeId: ROUTE.id, unitId: u.id, orden: u.orden, obligatoria: true }));
+/** Como en las semillas: las 4 primeras obligatorias; «Conversaciones difíciles» opcional. */
+export const ROUTE_UNITS: RouteUnit[] = UNITS.map((u) => ({ routeId: ROUTE.id, unitId: u.id, orden: u.orden, obligatoria: u.id !== 'un-5' }));
 
 /**
  * Como en las semillas de la API: cada unidad termina con una sola lección `practica`
  * cuyo `contenido.caseId` apunta al caso. Los campos extra (competencias, pistas…) son
  * opcionales: la API real hoy solo manda `caseId`.
  */
-export const LESSONS: Lesson[] = [
+export const LESSONS: Lesson[] = ([
   { id: 'l-1', unitId: 'un-1', tipo: 'video', titulo: 'Qué es escuchar de verdad', contenido: { duracion: '4 min' } },
   { id: 'l-2', unitId: 'un-1', tipo: 'clase', titulo: 'Repetir con tus palabras', contenido: { duracion: '3 min' } },
   { id: 'l-3', unitId: 'un-1', tipo: 'quiz', titulo: 'Comprueba lo aprendido', contenido: { duracion: '2 min', preguntas: 3 } },
@@ -137,10 +148,12 @@ export const LESSONS: Lesson[] = [
   { id: 'l-11', unitId: 'un-3', tipo: 'practica', titulo: 'Trámite que no conoces', contenido: { caseId: 'c-3' } },
   { id: 'l-12', unitId: 'un-4', tipo: 'clase', titulo: 'Confirmar que quedó claro', contenido: { duracion: '3 min' } },
   { id: 'l-13', unitId: 'un-4', tipo: 'practica', titulo: 'Turno perdido', contenido: { caseId: 'c-2' } },
-];
+  { id: 'l-14', unitId: 'un-5', tipo: 'video', titulo: 'Cuando el ciudadano levanta la voz', contenido: {} },
+  { id: 'l-15', unitId: 'un-5', tipo: 'practica', titulo: 'Vecino que grita', contenido: { caseId: 'c-4' } },
+] satisfies Lesson[]).map((l): Lesson => ({ ...l, contenido: { ...l.contenido, ...(LESSON_CONTENT[l.id] ?? {}) } }));
 
 /** Lecciones (no práctica) ya hechas por persona, como el evento `leccion_completada`. */
-export const DONE_LESSONS: Record<string, string[]> = { [DEMO_USER_ID]: ['l-1', 'l-2', 'l-3', 'l-5'] };
+const DONE_LESSONS: Record<string, string[]> = { [DEMO_USER_ID]: ['l-1', 'l-2', 'l-3', 'l-5'] };
 
 export interface MockCase extends Case {
   /** Primer mensaje del ciudadano simulado. */
@@ -198,7 +211,58 @@ export const CASES: MockCase[] = [
     apertura: 'Vengo por el permiso de la tienda, me dijeron que aquí lo daban.',
     guion: ['¿Y dónde queda eso?', 'Ah bueno, gracias por la paciencia.'],
   },
+  {
+    id: 'c-4',
+    unitId: 'un-5',
+    titulo: 'Vecino que grita',
+    personaSimulada: 'Óscar, ciudadano simulado con IA: llega gritando porque le negaron un trámite.',
+    situacion: 'Le negaron el trámite por un documento vencido y llega alterado a la ventanilla.',
+    objetivo: 'Que entienda qué documento renovar y dónde, sin pelear.',
+    vozId: null,
+    apertura: '¡Esto es el colmo! ¡Me negaron el trámite por una bobada!',
+    guion: ['¿Y entonces qué tengo que hacer?', 'Está bien. Gracias por explicarme con calma.'],
+  },
 ];
+
+/** Casos del diagnóstico (copia corta de `content/casos/diagnostico-0N.json`). */
+export interface MockDiagnosticCase {
+  id: string;
+  titulo: string;
+  nombre: string;
+  apertura: string;
+  respuestas: string[];
+  cierre: string;
+}
+
+export const DIAGNOSTIC_CASES: MockDiagnosticCase[] = [
+  {
+    id: 'caso-diag-01',
+    titulo: 'Segunda visita por un certificado',
+    nombre: 'Gloria',
+    apertura: 'Buenas. Vengo otra vez por el certificado de residencia. La vez pasada nadie me dijo que faltaba un papel.',
+    respuestas: ['¿Y cuál es el papel? Porque yo no puedo seguir pidiendo permiso en el trabajo.'],
+    cierre: 'Listo, gracias. Ojalá esta vez sí salga.',
+  },
+  {
+    id: 'caso-diag-02',
+    titulo: 'Llamada para radicar una petición',
+    nombre: 'Jairo',
+    apertura: 'Aló, buenas tardes. Mire, hay un árbol en mi cuadra que está levantando todo el andén y yo no sé a quién decirle.',
+    respuestas: ['Es que yo no manejo eso del computador. ¿No hay otra forma?'],
+    cierre: 'Ah bueno, ya lo anoté. Muy amable.',
+  },
+  {
+    id: 'caso-diag-03',
+    titulo: 'Chat sobre el recibo del predial',
+    nombre: 'Valentina',
+    apertura: 'Hola!! no me llegó el recibo del predial y me da miedo que me cobren multa',
+    respuestas: ['ok y qué dato me piden? el apto es nuevo y no sé nada de eso'],
+    cierre: 'listo, ya lo voy a buscar. gracias!',
+  },
+];
+
+export const DIAGNOSTIC_GREETING =
+  'Hola, soy Sofía, tu tutora con inteligencia artificial. Vas a atender 3 casos cortos con ciudadanos simulados con IA. En el diagnóstico no doy pistas: responde como lo harías en tu puesto. No es una nota.';
 
 // ---------- intentos sembrados ----------
 
@@ -223,6 +287,61 @@ export interface SeedAttempt {
 }
 
 const conv = (start: string, lines: Array<[ChatRole, string, string]>) => lines.map(([r, x, t]) => msg(r, x, t, start));
+
+/** Andrea: una práctica validada por unidad obligatoria (demo del certificado emitido). */
+function andreaAttempts(): SeedAttempt[] {
+  const plan: Array<[string, string, string, number]> = [
+    ['c-0', 'Claro, le entiendo. Lo pide con su cédula y un recibo de servicios. ¿Le quedó claro?', 'Perfecto, gracias. Ya sé qué hacer.', 82],
+    ['c-1', 'Lamento mucho que le haya pasado dos veces. Le confirmo la cita y le digo qué traer.', 'Listo, muchas gracias. Así sí me quedo tranquila.', 88],
+    ['c-3', 'Ese permiso lo expide la alcaldía local; le escribo la dirección y el horario.', 'Ah bueno, gracias por la paciencia.', 80],
+    ['c-2', 'Tiene razón en estar molesto. Le doy un turno nuevo hoy y le confirmo por mensaje. ¿Algo más?', 'Bueno, quedo pendiente. Gracias.', 78],
+  ];
+  return plan.map(([caseId, own, close, total], i) => {
+    const t = ago((20 - i * 3) * DAY);
+    const c = CASES.find((x) => x.id === caseId)!;
+    const id = `a-3${i}`;
+    const crit = (['empatia', 'claridad', 'informacion_correcta', 'cierre'] as const).map((criterio, k) => ({
+      criterio,
+      puntajeIa: total + (k % 2 === 0 ? 2 : -2),
+      puntajeMentora: total + (k % 2 === 0 ? 2 : -2),
+    }));
+    return {
+      attempt: {
+        id,
+        userId: DEMO_CERT_USER_ID,
+        lessonId: null,
+        caseId,
+        modo: i % 2 === 0 ? 'chat' : 'voz',
+        estado: 'validado',
+        audioUrl: null,
+        creadoEn: t,
+        transcripcion: conv(t, [
+          ['ciudadano', c.apertura, '0:00'],
+          ['servidor', own, '0:15'],
+          ['ciudadano', close, '0:40'],
+        ]),
+      },
+      evaluacion: {
+        criterios: crit.map((x) => ({ id: x.criterio, puntaje: x.puntajeIa, evidencia: own, sugerencia: 'Sigue así.' })),
+        total,
+        confianza: 0.82,
+        banderas: [],
+        momentos: [],
+      },
+      revision: {
+        attemptId: id,
+        mentorId: DEMO_MENTOR_ID,
+        decision: 'confirma',
+        puntajesFinales: crit,
+        totalFinal: total,
+        motivo: null,
+        comentario: 'Buen trabajo. Sigue así.',
+        plan: [],
+        revisadoEn: ago((19 - i * 3) * DAY),
+      },
+    } satisfies SeedAttempt;
+  });
+}
 
 function seedAttempts(): SeedAttempt[] {
   const t1 = ago(2 * DAY);
@@ -419,7 +538,7 @@ function seedAttempts(): SeedAttempt[] {
     revision: null,
   };
 
-  return [demo, paula, andres, maria, felipe];
+  return [demo, paula, andres, maria, felipe, ...andreaAttempts()];
 }
 
 export interface MockDb {
@@ -435,6 +554,31 @@ export interface MockDb {
   reviews: Map<string, HumanReview>;
   /** Intentos que pidieron certificado (ordenan la bandeja). */
   pideCertificado: Set<string>;
+  /** Lecciones (no práctica) completadas por persona (evento `leccion_completada`). */
+  doneLessons: Map<string, Set<string>>;
+  /** Respuestas del quiz por persona y lección (id de pregunta → correcta). */
+  quizAnswers: Map<string, Map<string, boolean>>;
+  /** Turnos de la clase con Sofía por persona y lección. */
+  classTurns: Map<string, number>;
+  diagnostics: Map<string, MockDiagnostic>;
+  /** Unidades saltadas por el diagnóstico (inscripción). */
+  skipped: Map<string, string[]>;
+  suggestions: Map<string, DiagnosticRouteSuggestion>;
+  certificates: Map<string, { certificado: Certificate; vista: CertificateView }>;
+}
+
+export interface MockDiagnostic {
+  id: string;
+  userId: string;
+  modo: 'voz' | 'chat';
+  creadoEn: string;
+  /** Índice del caso en curso (0-2); 3 = todos respondidos. */
+  caso: number;
+  /** Turnos del servidor en el caso en curso. */
+  turnos: number;
+  /** Lo que respondió el servidor (para fortalezas y focos). */
+  respuestas: string[];
+  terminado: boolean;
 }
 
 export function createDb(): MockDb {
@@ -448,7 +592,35 @@ export function createDb(): MockDb {
     codeFails: new Map(),
     reviews: new Map(),
     pideCertificado: new Set(['a-203']),
+    doneLessons: new Map(Object.entries(DONE_LESSONS).map(([k, v]) => [k, new Set(v)])),
+    quizAnswers: new Map(),
+    classTurns: new Map(),
+    diagnostics: new Map(),
+    skipped: new Map(),
+    suggestions: new Map(),
+    certificates: new Map(),
   };
+  const andreaCert: Certificate = {
+    id: 'cert-1',
+    userId: DEMO_CERT_USER_ID,
+    routeId: ROUTE.id,
+    emitidoEn: ago(5 * DAY),
+    pdfUrl: null,
+    validadoPor: DEMO_MENTOR_ID,
+  };
+  db.certificates.set(DEMO_CERT_USER_ID, {
+    certificado: andreaCert,
+    vista: {
+      codigo: DEMO_CERT_CODE,
+      titular: 'Andrea Rincón',
+      entidad: ENTITY.nombre,
+      ruta: ROUTE.nombre,
+      unidades: UNITS.filter((u) => u.id !== 'un-5').map((u) => u.titulo),
+      emitidoEn: andreaCert.emitidoEn,
+      validadoPor: { id: DEMO_MENTOR_ID, nombre: 'Marta Peña' },
+    },
+  });
+  db.doneLessons.set(DEMO_CERT_USER_ID, new Set(LESSONS.filter((l) => l.tipo !== 'practica' && l.unitId !== 'un-5').map((l) => l.id)));
   for (const s of seedAttempts()) {
     db.attempts.set(s.attempt.id, s.attempt);
     if (s.evaluacion) db.evaluations.set(s.attempt.id, { evaluacion: s.evaluacion, creadoEn: s.attempt.creadoEn });

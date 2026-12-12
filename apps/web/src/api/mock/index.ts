@@ -13,6 +13,7 @@ import {
   type EndpointName,
   type HumanReview,
   type MyRouteResponse,
+  type DiagnosticRouteSuggestion,
   type AiFlag,
   type ReviewPriorityReason,
   type ReviewQueueItem,
@@ -22,10 +23,12 @@ import {
   CASES,
   createDb,
   DEMO_ADMIN_ID,
+  DEMO_CERT_USER_ID,
   DEMO_MENTOR_ID,
   DEMO_NEW_USER_ID,
   DEMO_USER_ID,
-  DONE_LESSONS,
+  DIAGNOSTIC_CASES,
+  DIAGNOSTIC_GREETING,
   ENTITY,
   LESSONS,
   MOCK_LOGIN_CODE,
@@ -35,8 +38,10 @@ import {
   ROUTE_UNITS,
   UNITS,
   type MockDb,
+  type MockDiagnostic,
   type MockUser,
 } from './data';
+import { CLASS_EXAMPLE, CLASS_REPLIES, type MockQuestion } from './lessons';
 import { evaluateTranscript } from './evaluate';
 
 /*
@@ -47,7 +52,7 @@ import { evaluateTranscript } from './evaluate';
  * Lo que aún no tiene pantalla rechaza con 501 `mock_pendiente`.
  */
 
-export { MOCK_LOGIN_CODE, DEMO_USER_ID, DEMO_MENTOR_ID, DEMO_ADMIN_ID, DEMO_NEW_USER_ID, ENTITY } from './data';
+export { MOCK_LOGIN_CODE, DEMO_USER_ID, DEMO_MENTOR_ID, DEMO_ADMIN_ID, DEMO_NEW_USER_ID, DEMO_CERT_USER_ID, DEMO_CERT_CODE, ENTITY } from './data';
 export { DEMO_ATTEMPTS } from './data';
 
 /** La «cookie» del mock: quién entró sobrevive a recargar la página (los datos no). */
@@ -138,6 +143,15 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     return c;
   };
 
+  const caseIntro = (i: number) => `Caso ${i + 1} de ${DIAGNOSTIC_CASES.length}: ${DIAGNOSTIC_CASES[i]!.titulo}`;
+
+  const diagnosticOf = (id: string) => {
+    const d = db().diagnostics.get(id);
+    if (!d || d.userId !== me().id) throw notFound('diagnostico_no_encontrado', 'ese diagnóstico');
+    if (d.terminado) throw new ApiError(409, 'diagnostico_terminado', 'Este diagnóstico ya terminó');
+    return d;
+  };
+
   const attemptOf = (id: string) => {
     const a = db().attempts.get(id);
     if (!a) throw notFound('intento_no_encontrado', 'esa práctica');
@@ -163,13 +177,22 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
   /** Mismas reglas que `buildMyRoute` de la API (unidad hecha = práctica validada ≥ umbral). */
   function buildRoute(user: MockUser): MyRouteResponse {
     const practices = unitPractice(user.id);
-    const done = new Set(DONE_LESSONS[user.id] ?? []);
+    const done = db().doneLessons.get(user.id) ?? new Set<string>();
+    const skipped = db().skipped.get(user.id) ?? [];
+    const isOptional = (unitId: string) => ROUTE_UNITS.find((r) => r.unitId === unitId)?.obligatoria === false;
     const achieved = (unitId: string) => (practices.get(unitId)?.validada ?? -1) >= ROUTE.umbral;
     let blocked = false;
     let siguientePaso: MyRouteResponse['siguientePaso'] = null;
     const unidades = UNITS.map((unidad) => {
       const lessons = LESSONS.filter((l) => l.unitId === unidad.id);
-      const estado = achieved(unidad.id) ? ('hecha' as const) : blocked ? ('bloqueada' as const) : ('ahora' as const);
+      // Como `buildMyRoute` de la API: «saltada» solo para opcionales que saltó el diagnóstico.
+      const estado = achieved(unidad.id)
+        ? ('hecha' as const)
+        : isOptional(unidad.id) && skipped.includes(unidad.id)
+          ? ('saltada' as const)
+          : blocked
+            ? ('bloqueada' as const)
+            : ('ahora' as const);
       let nextFound = false;
       const lecciones = lessons.map((l) => {
         const lessonDone = l.tipo === 'practica' ? achieved(unidad.id) || !!practices.get(unidad.id)?.enviada : done.has(l.id);
@@ -194,13 +217,14 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
         lecciones,
       };
     });
-    const hechas = unidades.filter((u) => u.estado === 'hecha').length;
+    const counted = unidades.filter((u) => u.estado !== 'saltada');
+    const hechas = counted.filter((u) => u.estado === 'hecha').length;
     const puedeCertificar = unidades.every((u) => !u.obligatoria || u.estado === 'hecha');
     if (!siguientePaso && puedeCertificar) siguientePaso = { tipo: 'certificado', id: ROUTE.id, titulo: 'Certificado' };
     return {
       ruta: ROUTE,
       unidades,
-      avance: Math.round((100 * hechas) / Math.max(1, unidades.length)),
+      avance: Math.round((100 * hechas) / Math.max(1, counted.length)),
       siguientePaso,
       puedeCertificar,
     };
@@ -351,9 +375,80 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       return { usuarios };
     },
 
-    diagnosticStart: pendiente('diagnosticStart'),
-    diagnosticTurn: pendiente('diagnosticTurn'),
-    diagnosticFinish: pendiente('diagnosticFinish'),
+    diagnosticStart: async ({ modo = 'voz' }) => {
+      const user = me();
+      if (user.rol !== 'servidor') throw new ApiError(403, 'sin_permiso', 'Solo los servidores hacen el diagnóstico');
+      const creadoEn = new Date().toISOString();
+      const d: MockDiagnostic = { id: nextId('d'), userId: user.id, modo, creadoEn, caso: 0, turnos: 0, respuestas: [], terminado: false };
+      db().diagnostics.set(d.id, d);
+      const first = DIAGNOSTIC_CASES[0]!;
+      const mensajes = [
+        msg('sofia', DIAGNOSTIC_GREETING, '0:00', creadoEn),
+        msg('sistema', caseIntro(0), '0:00', creadoEn),
+        msg('ciudadano', first.apertura, '0:00', creadoEn),
+      ];
+      return { diagnosticoId: d.id, totalCasos: DIAGNOSTIC_CASES.length, casoActual: 1, mensajes };
+    },
+
+    diagnosticTurn: async (id, { texto }) => {
+      const d = diagnosticOf(id);
+      const total = DIAGNOSTIC_CASES.length;
+      if (d.caso >= total) throw new ApiError(409, 'diagnostico_listo', 'Ya respondiste los casos; termina el diagnóstico');
+      const now = new Date().toISOString();
+      const c = DIAGNOSTIC_CASES[d.caso]!;
+      const own = msg('servidor', texto.trim(), stamp(d.creadoEn), now);
+      d.respuestas.push(texto.trim());
+      d.turnos += 1;
+      // Como `advanceDiagnostic`: el ciudadano cierra al agotar su guion (máximo 4 turnos).
+      const cerrado = d.turnos > c.respuestas.length || d.turnos >= 4;
+      const mensajes = [own, msg('ciudadano', cerrado ? c.cierre : c.respuestas[d.turnos - 1]!, stamp(d.creadoEn), now)];
+      let listo = false;
+      if (cerrado) {
+        if (d.caso + 1 >= total) {
+          d.caso = total;
+          listo = true;
+        } else {
+          d.caso += 1;
+          d.turnos = 0;
+          const next = DIAGNOSTIC_CASES[d.caso]!;
+          mensajes.push(msg('sistema', caseIntro(d.caso), stamp(d.creadoEn), now), msg('ciudadano', next.apertura, stamp(d.creadoEn), now));
+        }
+      }
+      return { mensajes, casoActual: Math.min(d.caso + 1, total), listo };
+    },
+
+    diagnosticFinish: async (id) => {
+      const d = diagnosticOf(id);
+      if (d.respuestas.length === 0) throw new ApiError(400, 'diagnostico_vacio', 'Responde al menos un caso antes de terminar');
+      d.terminado = true;
+      const user = me();
+      const all = d.respuestas.join(' ');
+      // Perfil sin notas: palabras que muestran cada criterio (el real lo propone el evaluador).
+      const SIGNS: Array<[string, RegExp]> = [
+        ['empatía', /(lamento|entiendo|comprendo|siento|tiene raz[oó]n|qu[eé] pena)/i],
+        ['claridad', /(primero|luego|son dos|paso|le explico|se los dejo)/i],
+        ['información correcta', /(confirmo|no quiero darle|ficha|verifico|averiguo)/i],
+        ['cierre', /(le qued[oó] claro|alguna duda|le escribo|le aviso|algo m[aá]s)/i],
+      ];
+      const fortalezas = SIGNS.filter(([, re]) => re.test(all)).map(([n]) => n);
+      const focos = SIGNS.filter(([, re]) => !re.test(all)).map(([n]) => n);
+      // Jev (track B) simulado: las obligatorias siempre; una opcional se propone saltar si su criterio salió fuerte.
+      const NAME = { empatia: 'empatía', claridad: 'claridad', informacion_correcta: 'información correcta', cierre: 'cierre' } as const;
+      const optional = ROUTE_UNITS.filter((r) => !r.obligatoria).map((r) => UNITS.find((u) => u.id === r.unitId)!);
+      const saltables = optional.filter((u) => fortalezas.includes(NAME[u.criterioPrincipal])).map((u) => u.id);
+      const paraPersona = optional.filter((u) => !saltables.includes(u.id)).map((u) => u.id);
+      const sugerencia: DiagnosticRouteSuggestion = {
+        sugeridas: UNITS.filter((u) => !saltables.includes(u.id)).map((u) => u.id),
+        saltables,
+        paraPersona,
+        estado: 'pendiente',
+        revisadaPor: null,
+        revisadaEn: null,
+      };
+      db().skipped.set(user.id, saltables);
+      db().suggestions.set(user.id, sugerencia);
+      return { ruta: buildRoute(user), fortalezas, focos, unidadesSaltadas: saltables, sugerencia };
+    },
 
     myRoute: async () => buildRoute(me()),
 
@@ -362,7 +457,45 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       if (!leccion) throw notFound('leccion_no_encontrada', 'esa lección');
       return { leccion };
     },
-    answerLesson: pendiente('answerLesson'),
+    answerLesson: async (id, { preguntaId, respuesta }) => {
+      const l = LESSONS.find((x) => x.id === id);
+      if (!l) throw notFound('leccion_no_encontrada', 'esa lección');
+      if (l.tipo === 'practica') throw rule('leccion_practica', 'La práctica se responde en la conversación');
+      const user = me();
+      const now = new Date().toISOString();
+      const sofia = (texto: string) => msg('sofia', texto, stamp(now), now);
+      const complete = () => {
+        const set = db().doneLessons.get(user.id) ?? new Set<string>();
+        set.add(l.id);
+        db().doneLessons.set(user.id, set);
+      };
+      if (l.tipo === 'quiz' || l.tipo === 'video') {
+        const list = (l.tipo === 'quiz' ? l.contenido.preguntas : l.contenido.pausas) as Array<MockQuestion & { pregunta?: string }> | undefined;
+        const q = list?.find((x) => x.id === preguntaId);
+        if (!q) throw rule('pregunta_invalida', 'Esa pregunta no es de esta lección');
+        const idx = q.opciones.findIndex((o) => o === respuesta.trim());
+        if (idx < 0) throw rule('opcion_invalida', 'Elige una de las opciones');
+        const correcta = idx === q.correcta;
+        const key = `${user.id}:${l.id}`;
+        const answered = db().quizAnswers.get(key) ?? new Map<string, boolean>();
+        answered.set(q.id, correcta);
+        db().quizAnswers.set(key, answered);
+        const completada = answered.size >= (list?.length ?? 1);
+        if (completada) complete();
+        const fb = q.bien && q.mal ? (correcta ? q.bien : q.mal) : correcta ? 'Exacto. Nombras la emoción y lo que perdió; luego ofreces la solución.' : 'Casi. Antes de resolver, muéstrale que entendiste lo que le pasó.';
+        return { correcta, mensajes: [sofia(fb)], completada };
+      }
+      // Clase con Sofía: conversación libre; termina tras dos turnos.
+      const key = `${user.id}:${l.id}`;
+      const turn = db().classTurns.get(key) ?? 0;
+      const wantsExample = /ejemplo/i.test(respuesta);
+      const texto = wantsExample && turn === 0 ? CLASS_EXAMPLE : CLASS_REPLIES[Math.min(turn, CLASS_REPLIES.length - 1)]!;
+      const next = wantsExample && turn === 0 ? turn : turn + 1;
+      db().classTurns.set(key, next);
+      const completada = next >= CLASS_REPLIES.length;
+      if (completada) complete();
+      return { correcta: null, mensajes: [sofia(texto)], completada };
+    },
 
     practiceStart: async ({ caseId, modo = 'chat' }) => {
       const c = caseOf(caseId);
@@ -418,7 +551,13 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       return { attemptId: a.id, estado: a.estado, propuesta, banderas: [...new Set([...(propuesta?.banderas ?? []), ...banderas])] };
     },
 
-    voiceSession: pendiente('voiceSession'),
+    voiceSession: async () => ({
+      proveedor: 'elevenlabs' as const,
+      token: nextId('voz-simulada'),
+      expiraEn: new Date(Date.now() + 15 * 60_000).toISOString(),
+      vozId: null,
+      simulada: true,
+    }),
 
     listReviews: async (query = {}) => {
       const status = query.status ?? 'pending';
@@ -494,9 +633,71 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       };
     },
 
-    myAttempts: pendiente('myAttempts'),
-    issueCertificate: pendiente('issueCertificate'),
-    verifyCertificate: pendiente('verifyCertificate'),
+    myAttempts: async () => {
+      const user = me();
+      const items = [...db().attempts.values()]
+        .filter((a) => a.userId === user.id)
+        .sort((x, y) => Date.parse(y.creadoEn) - Date.parse(x.creadoEn))
+        .map((a) => {
+          const c = a.caseId ? CASES.find((x) => x.id === a.caseId) : undefined;
+          const r = db().reviews.get(a.id);
+          return {
+            attemptId: a.id,
+            caso: c ? { id: c.id, titulo: c.titulo } : null,
+            unitId: c?.unitId ?? null,
+            modo: a.modo,
+            estado: a.estado,
+            creadoEn: a.creadoEn,
+            // Solo lo validado por una persona: la propuesta de la IA no sale aquí.
+            validacion:
+              r && isHumanValidated(a.estado)
+                ? {
+                    totalFinal: r.totalFinal,
+                    puntajes: r.puntajesFinales.map((p) => ({ criterio: p.criterio, puntaje: p.puntajeMentora })),
+                    validadoPor: person(r.mentorId),
+                    revisadoEn: r.revisadoEn,
+                  }
+                : null,
+          };
+        });
+      return { items };
+    },
+
+    issueCertificate: async (routeId) => {
+      const user = me();
+      if (routeId !== ROUTE.id) throw notFound('ruta_no_encontrada', 'esa ruta');
+      const existing = db().certificates.get(user.id);
+      if (existing) return structuredClone(existing);
+      const route = buildRoute(user);
+      const pendientes = route.unidades.filter((u) => u.obligatoria && u.estado !== 'hecha').map((u) => u.unidad.id);
+      if (pendientes.length > 0 || !route.unidades.some((u) => u.estado === 'hecha')) {
+        throw new ApiError(409, 'certificado_no_disponible', 'Aún no puedes recibir el certificado', { unidadesPendientes: pendientes });
+      }
+      const last = [...db().attempts.values()]
+        .filter((a) => a.userId === user.id && isHumanValidated(a.estado) && db().reviews.has(a.id))
+        .map((a) => db().reviews.get(a.id)!)
+        .sort((x, y) => Date.parse(y.revisadoEn) - Date.parse(x.revisadoEn))[0]!;
+      const emitidoEn = new Date().toISOString();
+      const certificado = { id: nextId('cert'), userId: user.id, routeId, emitidoEn, pdfUrl: null, validadoPor: last.mentorId };
+      const codigo = `SG-26-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+      const vista = {
+        codigo,
+        titular: user.nombre,
+        entidad: ENTITY.nombre,
+        ruta: ROUTE.nombre,
+        unidades: route.unidades.filter((u) => u.obligatoria).map((u) => u.unidad.titulo),
+        emitidoEn,
+        validadoPor: person(last.mentorId),
+      };
+      db().certificates.set(user.id, { certificado, vista });
+      return { certificado, vista };
+    },
+
+    verifyCertificate: async (codigo) => {
+      const found = [...db().certificates.values()].find((c) => c.vista.codigo.toLowerCase() === codigo.trim().toLowerCase());
+      if (!found) throw notFound('certificado_no_encontrado', 'un certificado con ese código');
+      return { valido: true as const, certificado: structuredClone(found.vista) };
+    },
     adminGetRoute: pendiente('adminGetRoute'),
     adminUpdateRoute: pendiente('adminUpdateRoute'),
     adminDashboard: pendiente('adminDashboard'),
@@ -538,5 +739,6 @@ export const DEMO_LOGINS = (() => {
     { rol: 'Mentora', email: email(DEMO_MENTOR_ID) },
     { rol: 'Líder', email: email(DEMO_ADMIN_ID) },
     { rol: 'Primera vez', email: email(DEMO_NEW_USER_ID) },
+    { rol: 'Con certificado', email: email(DEMO_CERT_USER_ID) },
   ];
 })();
