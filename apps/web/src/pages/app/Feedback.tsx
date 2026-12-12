@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, ClipboardCheck } from 'lucide-react';
 import { isHumanValidated, type AiEvaluation, type FeedbackResponse, type HumanReview } from '@servigov/contracts';
 import { AiTag, Badge, Bubble, buttonClass, Card, Gauge, Moment, ProgressBar, Stepper } from '@servigov/ui';
 import { api } from '../../api';
+import { CalificaSesion } from '../../components/CalificaSesion';
 import { LoadState } from '../../components/LoadState';
 import { PageHeader } from '../../components/PageHeader';
 import { CRITERION_LABEL, firstName } from '../../lib/format';
@@ -81,6 +82,7 @@ function Proposal({ data }: { data: FeedbackResponse }) {
               </span>
               <ChevronRight size={20} aria-hidden="true" />
             </Link>
+            <CalificaSesion tipo="practica" />
             <div className="actions-stack">
               <Link to="/app" className={buttonClass({ block: true })}>
                 Seguir mi ruta

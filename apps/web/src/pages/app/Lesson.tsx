@@ -5,6 +5,8 @@ import type { ChatMessage, Lesson, MyRouteResponse } from '@servigov/contracts';
 import { AiTag, Badge, Bubble, Button, buttonClass, Card, Chip, cx, IconButton, SofiaAvatar } from '@servigov/ui';
 import { api } from '../../api';
 import { CallScreen, CallTop, CallWho, PttButton } from '../../components/Call';
+import { CalificaSesion } from '../../components/CalificaSesion';
+import { useSesion } from '../../lib/sesion';
 import { LoadState } from '../../components/LoadState';
 import { PageHeader, useDocTitle } from '../../components/PageHeader';
 import { useImmersive } from '../../lib/useImmersive';
@@ -97,6 +99,8 @@ export function ClassPage() {
 }
 
 function LessonView({ ctx, voice }: { ctx: Ctx; voice: boolean }) {
+  // Sesión de uso del programa (la práctica abre la suya en su pantalla).
+  useSesion(ctx.lesson.tipo === 'clase' ? 'clase' : 'leccion', ctx.lesson.id, ctx.lesson.tipo !== 'practica');
   switch (ctx.lesson.tipo) {
     case 'video':
       return <VideoLesson ctx={ctx} />;
@@ -275,6 +279,7 @@ function VideoLesson({ ctx }: { ctx: Ctx }) {
             </Card>
           ) : null}
           <div className="lesson-actions imm-foot">
+            {ready ? <CalificaSesion tipo="leccion" /> : null}
             <Button block onClick={() => navigate(nextHref)} disabled={!ready}>
               {ready ? (ctx.next?.tipo === 'clase' ? 'Seguir con Sofía' : 'Seguir') : 'Mira el video para seguir'}
             </Button>
@@ -416,6 +421,7 @@ function ClassChat({ ctx }: { ctx: Ctx }) {
           ) : null}
           {done ? (
             <div className="class-end">
+              <CalificaSesion tipo="clase" />
               <Button variant="ok" block onClick={() => navigate(ctx.quiz ? lessonHref(ctx.quiz) : ctx.next ? lessonHref(ctx.next) : '/app')}>
                 Comprobar lo aprendido
               </Button>
@@ -540,6 +546,7 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
             {done ? (
               <>
                 <p className="call__status">Clase terminada</p>
+                <CalificaSesion tipo="clase" className="rate--dark" />
                 <Button variant="ok" onClick={() => navigate(ctx.quiz ? lessonHref(ctx.quiz) : practiceHref)}>
                   Comprobar lo aprendido
                 </Button>
@@ -768,6 +775,7 @@ function QuizLesson({ ctx }: { ctx: Ctx }) {
           ) : null}
           {finished ? (
             <div className="class-end">
+              <CalificaSesion tipo="leccion" />
               <p className="quiz-score" role="status">
                 <b className="sg-num">
                   {aciertos} de {preguntas.length}

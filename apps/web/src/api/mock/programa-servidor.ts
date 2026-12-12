@@ -378,7 +378,7 @@ const TAPAR = [
   /[\w.+-]+@[\w-]+\.[\w.]+/g, // correos
   /\b(?:\+?57\s?)?3\d{2}[\s-]?\d{3}[\s-]?\d{4}\b/g, // celulares
   /\b\d{1,3}(?:[.\s]?\d{3}){2,3}\b/g, // cédulas y teléfonos fijos
-  /\b(?:don|doña|señor|señora|sr\.?|sra\.?)\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?/g, // nombres con trato
+  /\b(?:[Dd]on|[Dd]oña|[Ss]eñora?|[Ss]ra?\.?)\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?/g, // nombres con trato
 ];
 /** Tapa datos del ciudadano antes de guardar (como la API: reglas en código, antes de la IA). */
 export const taparDatos = (texto: string) => TAPAR.reduce((t, re) => t.replace(re, '[dato tapado]'), texto);

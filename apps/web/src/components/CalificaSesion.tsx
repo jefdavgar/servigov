@@ -26,7 +26,7 @@ export function CalificaSesion({ tipo, className }: { tipo: SessionKind; classNa
   return (
     <div className={cx('rate', className)}>
       <FaceRating label="¿Cómo te fue en esta sesión?" value={valor} onChange={elegir} disabled={valor !== null} />
-      <p className="sg-t-s sg-muted rate__note" role="status" aria-live="polite">
+      <p className="sg-t-s sg-muted rate__note" aria-live="polite">
         {valor ? '¡Gracias!' : '¿Cómo te fue?'}
       </p>
       {valor ? null : (

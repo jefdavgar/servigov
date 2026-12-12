@@ -75,12 +75,9 @@ export function ApoyoBoton({ variante }: { variante: 'barra' | 'fijo' }) {
   const { pathname } = useLocation();
   if (pathname === '/app/apoyo') return null;
   return (
-    <Link to="/app/apoyo" state={{ desde: pathname }} className={cx('apoyo-btn', `apoyo-btn--${variante}`)}>
+    <Link to="/app/apoyo" state={{ desde: pathname }} className={cx('apoyo-btn', `apoyo-btn--${variante}`)} aria-label="Tengo un ciudadano exaltado">
       <LifeBuoy size={22} aria-hidden="true" />
-      <span>
-        <span className="sg-sr-only">Tengo un </span>
-        <span className="apoyo-btn__txt">ciudadano exaltado</span>
-      </span>
+      <span className="apoyo-btn__txt">ciudadano exaltado</span>
     </Link>
   );
 }

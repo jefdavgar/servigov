@@ -163,7 +163,7 @@ export function RepasoHoy({ repaso, onHecho }: { repaso: Repaso; onHecho: (r: Re
   };
 
   return (
-    <section className="repaso" aria-labelledby={`repaso-${repaso.id}`}>
+    <section className="repaso" aria-label={`Repaso de hoy: ${repaso.titulo}`}>
       <div className="repaso__head">
         <p className="sg-eyebrow">Repaso de hoy · {repaso.duracionMin} min</p>
         <span className="sg-t-s sg-muted sg-num">{res ? `${res.aciertos} de ${res.total}` : `${Math.min(i + 1, total)} de ${total}`}</span>

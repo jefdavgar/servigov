@@ -4,6 +4,7 @@ import { ChevronLeft, FileSearch, Lightbulb, MessageCircleQuestion, Mic, SendHor
 import type { Attempt, Case, ChatMessage, Lesson } from '@servigov/contracts';
 import { AiTag, Avatar, Badge, Bubble, Button, Card, Chip, IconButton, Stepper, SofiaAvatar } from '@servigov/ui';
 import { api } from '../../api';
+import { useSesion } from '../../lib/sesion';
 import { LoadState } from '../../components/LoadState';
 import { PageHeader, useDocTitle } from '../../components/PageHeader';
 import { errorText, useLoad } from '../../lib/useLoad';
@@ -77,6 +78,8 @@ export function PracticeSessionPage() {
   const [phase, setPhase] = useState<Phase>(direct === 'chat' ? 'chat' : 'contexto');
   const [notice, setNotice] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
+  // Sesión de uso del programa: se abre con la práctica y se califica en la devolución.
+  useSesion('practica', id);
 
   if (!data) return <LoadState loading={loading} error={error} onRetry={reload} level={1} />;
   const msgs = messages ?? data.mensajes;

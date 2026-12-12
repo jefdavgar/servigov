@@ -232,3 +232,4 @@
 .act > .sg-btn { align-self: flex-start; }
 @media (min-width: 768px) { .acts-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .acts-page { max-width: none; } }
 .report-page .stack-card > .sg-badge { align-self: flex-start; }
+.rate--dark .rate__note, .rate--dark .link-btn { color: var(--on-call); }
