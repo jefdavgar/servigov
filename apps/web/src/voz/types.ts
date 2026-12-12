@@ -35,6 +35,10 @@ export interface VozOpciones {
   onTurnoSolo?: (texto: string) => void;
   /** Nivel del micrófono (0 a 1), unas 10 veces por segundo, para el medidor. */
   onNivel?: (nivel: number) => void;
+  /** El turno se cerró y se está afinando el texto (segunda pasada). */
+  onProcesando?: () => void;
+  /** Lo último que dijo el personaje: contexto para la segunda pasada. */
+  ultimo?: () => string | undefined;
 }
 
 /** Se canceló la escucha a propósito (pausa o silencio): no es una falla. */

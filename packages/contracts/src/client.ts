@@ -36,6 +36,8 @@ export interface ApiClient {
   practiceFinish(id: Id): Promise<A.PracticeFinishResponse>;
 
   voiceSession(query: A.VoiceSessionQuery): Promise<A.VoiceSessionResponse>;
+  /** Segunda pasada de un turno de voz (opcional: el cliente simulado no la tiene). */
+  voiceTranscribe?(body: A.VoiceTranscribeRequest): Promise<A.VoiceTranscribeResponse>;
 
   listReviews(query?: A.ReviewsQuery): Promise<A.ReviewsResponse>;
   submitReview(attemptId: Id, body: A.ReviewSubmitRequest): Promise<A.ReviewSubmitResponse>;

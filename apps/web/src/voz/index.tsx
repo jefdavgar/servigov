@@ -63,6 +63,7 @@ export function usePulsarParaHablar(
       ...opciones,
       onParcial: setParcial,
       onNivel: setNivel,
+      onProcesando: () => setEstado('procesando'),
       onTurnoSolo: (texto) => {
         gen.current += 1;
         reposo();

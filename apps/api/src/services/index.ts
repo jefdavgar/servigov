@@ -8,6 +8,7 @@ import type { Env } from '../env';
 import { createAiServices, type AiImplementations } from './ai';
 import { AudioCache } from './audio-cache';
 import { createMensajero } from './mensajeria';
+import { crearTranscriptor } from './transcripcion';
 
 export interface Services {
   deps: AppDeps;
@@ -28,5 +29,7 @@ export async function createServices(env: Env, ai: AiImplementations = {}): Prom
     fuentes: createFuentes({ env: process.env }),
     now: () => new Date(),
   };
+  const transcriptor = crearTranscriptor(process.env);
+  if (transcriptor) deps.transcriptor = transcriptor;
   return { deps, db };
 }

@@ -58,6 +58,7 @@ export function createHttpClient(baseUrl = '', fetchImpl: typeof fetch = (...a) 
     practiceTurn: (id, body) => call('practiceTurn', { params: { id }, body }),
     practiceFinish: (id) => call('practiceFinish', { params: { id } }),
     voiceSession: (query) => call('voiceSession', { query }),
+    voiceTranscribe: (body) => call('voiceTranscribe', { body }),
     listReviews: (query) => call('listReviews', { query }),
     submitReview: (attemptId, body) => call('submitReview', { params: { attemptId }, body }),
     myFeedback: (attemptId) => call('myFeedback', { params: { attemptId } }),

@@ -45,6 +45,7 @@ export const endpoints = {
   practiceFinish: { method: 'POST', path: '/api/practice/:id/finish', response: A.PracticeFinishResponse },
 
   voiceSession: { method: 'GET', path: '/api/voice/session', query: A.VoiceSessionQuery, response: A.VoiceSessionResponse },
+  voiceTranscribe: { method: 'POST', path: '/api/voice/transcribe', body: A.VoiceTranscribeRequest, response: A.VoiceTranscribeResponse },
 
   listReviews: { method: 'GET', path: '/api/reviews', query: A.ReviewsQuery, response: A.ReviewsResponse },
   submitReview: { method: 'POST', path: '/api/reviews/:attemptId', body: A.ReviewSubmitRequest, response: A.ReviewSubmitResponse },

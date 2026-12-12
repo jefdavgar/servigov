@@ -252,6 +252,18 @@ export const VoicePurpose = z.enum(['diagnostico', 'clase', 'practica']);
 export type VoicePurpose = z.infer<typeof VoicePurpose>;
 export const VoiceSessionQuery = z.object({ proposito: VoicePurpose, refId: Id.optional() });
 export type VoiceSessionQuery = z.input<typeof VoiceSessionQuery>;
+/** Audio de un turno (PCM 16 bits mono 16 kHz en base64, hasta ~60 s) para la segunda pasada. */
+export const VoiceTranscribeRequest = z.object({
+  proposito: VoicePurpose,
+  refId: Id.optional(),
+  audioBase64: z.string().min(1).max(2_600_000),
+  /** Lo último que dijo el personaje (ayuda a entender nombres y trámites). */
+  ultimo: z.string().max(600).optional(),
+});
+export type VoiceTranscribeRequest = z.input<typeof VoiceTranscribeRequest>;
+/** `texto` null = sin segunda pasada (se queda el texto en vivo). */
+export const VoiceTranscribeResponse = z.object({ texto: z.string().nullable() });
+export type VoiceTranscribeResponse = z.infer<typeof VoiceTranscribeResponse>;
 /** Credencial de corta duración: las llaves nunca llegan al navegador. */
 export const VoiceSessionResponse = z.object({
   proveedor: z.literal('elevenlabs'),

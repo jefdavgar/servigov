@@ -129,8 +129,39 @@ describe('voz real · protocolo de Scribe Realtime', () => {
     pcmSink!(new Int16Array(1600).fill(8000));
     expect(niveles.at(-1)).toBeGreaterThan(0.5);
     ws.emit({ message_type: 'committed_transcript', text: 'Lamento la espera.' });
-    expect(turnos).toEqual(['Lamento la espera.']);
+    await waitFor(() => expect(turnos).toEqual(['Lamento la espera.']));
     expect(ws.closed).toBe(true);
+  });
+
+  it('segunda pasada: el texto afinado reemplaza al de en vivo, con el audio del turno y lo último que dijo el personaje', async () => {
+    const turnos: string[] = [];
+    const procesando: number[] = [];
+    const a = { voiceSession: vi.fn(async () => credencial()), voiceTranscribe: vi.fn(async () => ({ texto: 'Buenos días, señora Rosa.' })) };
+    const voz = crearVozReal(a, { proposito: 'practica', refId: 'c1', manosLibres: true, ultimo: () => 'Vengo por el recibo', onTurnoSolo: (t) => turnos.push(t), onProcesando: () => procesando.push(1) }, deps());
+    const listo = voz.escuchar();
+    const ws = await iniciar();
+    await listo;
+    pcmSink!(new Int16Array(16000).fill(500));
+    ws.emit({ message_type: 'committed_transcript', text: 'Buenos días señora rosa' });
+    await waitFor(() => expect(turnos).toEqual(['Buenos días, señora Rosa.']));
+    expect(procesando).toHaveLength(1);
+    expect(a.voiceTranscribe).toHaveBeenCalledWith(expect.objectContaining({ proposito: 'practica', refId: 'c1', ultimo: 'Vengo por el recibo' }));
+    const enviado = (a.voiceTranscribe.mock.calls as unknown as [{ audioBase64: string }][])[0]![0];
+    expect(atob(enviado.audioBase64).length).toBe(32000);
+  });
+
+  it('segunda pasada sin texto o con error: se queda el texto en vivo', async () => {
+    for (const voiceTranscribe of [vi.fn(async () => ({ texto: null })), vi.fn(async () => Promise.reject(new Error('503')))]) {
+      FakeSocket.all = [];
+      const turnos: string[] = [];
+      const voz = crearVozReal({ voiceSession: vi.fn(async () => credencial()), voiceTranscribe }, { proposito: 'practica', manosLibres: true, onTurnoSolo: (t) => turnos.push(t) }, deps());
+      const listo = voz.escuchar();
+      const ws = await iniciar();
+      await listo;
+      pcmSink!(new Int16Array(16000).fill(500));
+      ws.emit({ message_type: 'committed_transcript', text: 'Buenos días.' });
+      await waitFor(() => expect(turnos).toEqual(['Buenos días.']));
+    }
   });
 
   it('cancelar mientras abre la conexión descarta la escucha sin fallar', async () => {

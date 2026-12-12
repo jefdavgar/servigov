@@ -6,6 +6,7 @@ import type { AgendaProvider } from './services/agenda';
 import type { AiServices } from './services/ai';
 import type { AudioCache } from './services/audio-cache';
 import type { Mailer } from './services/mailer';
+import type { Transcriptor } from './services/transcripcion';
 
 /** Dependencias con E/S que recibe la app (inyectadas: en pruebas, PGlite en memoria y dobles). */
 export interface AppDeps {
@@ -22,5 +23,7 @@ export interface AppDeps {
   fuentes: Fuentes;
   /** Conector de agendamiento de las 3 sesiones; sin él, `crearAgenda(env)` (local por defecto). */
   agenda?: AgendaProvider;
+  /** Segunda pasada de la voz (Gemini en Vertex AI); sin ella se usa el texto en vivo. */
+  transcriptor?: Transcriptor;
   now: () => Date;
 }

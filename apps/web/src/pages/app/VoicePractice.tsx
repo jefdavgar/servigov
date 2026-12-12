@@ -160,9 +160,12 @@ export function VoiceCall({
     [attemptId, setMessages, voz],
   );
 
+  // Lo último que dijo el personaje: contexto para afinar la transcripción.
+  const ultimoRef = useRef<string | undefined>(undefined);
+  ultimoRef.current = [...messages].reverse().find((m) => m.isAi)?.texto;
   // Llamada sin botones: el micrófono se abre solo y se pausa mientras Rosa habla o se envía el turno.
   const ptt = usePulsarParaHablar(
-    { proposito: 'practica', refId: caso.id, manosLibres: true },
+    { proposito: 'practica', refId: caso.id, manosLibres: true, ultimo: () => ultimoRef.current },
     { onTexto: send, onFallo: onFallback, pausado: sending || voz.hablando || done },
   );
 

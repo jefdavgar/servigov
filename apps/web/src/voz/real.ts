@@ -114,7 +114,12 @@ export function pcmBase64(pcm: Int16Array): string {
 
 const motivoDe = (tipo: string): VozMotivo => (tipo === 'auth_error' ? 'sin_credencial' : 'error');
 
-export function crearVozReal(api: Pick<ApiClient, 'voiceSession'>, opciones: VozOpciones, deps: VozRealDeps = {}): VozCliente {
+/** Más de esto no se manda a la segunda pasada (60 s). */
+const MAX_TURNO = SCRIBE_HZ * 60;
+/** Si la segunda pasada tarda más, se usa el texto en vivo. */
+export const REFINAR_MS = 4500;
+
+export function crearVozReal(api: Pick<ApiClient, 'voiceSession' | 'voiceTranscribe'>, opciones: VozOpciones, deps: VozRealDeps = {}): VozCliente {
   const Ws: SocketCtor | undefined = deps.WebSocket ?? (typeof WebSocket === 'undefined' ? undefined : (WebSocket as unknown as SocketCtor));
   const getUserMedia =
     deps.getUserMedia ??
@@ -128,6 +133,8 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession'>, opciones: Voz
   let usandoSimulada = false;
   // Cada `cancelar` cambia la época: una escucha que aún esperaba micrófono o credencial se descarta.
   let epoca = 0;
+  // Turno cerrado cuyo texto se está afinando: si cancelan, no se entrega.
+  let afinando: Turno | null = null;
 
   const fallar = (t: Turno, motivo: VozMotivo, msg: string) => {
     if (t.fallo) return;
@@ -249,9 +256,11 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession'>, opciones: Voz
         } finally {
           clearTimeout(reloj);
         }
-        const texto = t.segmentos.join(' ').replace(/\s+/g, ' ').trim();
-        if (!texto) throw new VozNoDisponible('sin_transcripcion', 'No se entendió lo que dijiste');
-        return { texto };
+        const vivo = t.segmentos.join(' ').replace(/\s+/g, ' ').trim();
+        if (!vivo) throw new VozNoDisponible('sin_transcripcion', 'No se entendió lo que dijiste');
+        soltar(t);
+        if (turno === t) turno = null;
+        return { texto: await refinar(t, vivo) };
       } finally {
         soltar(t);
         if (turno === t) turno = null;
@@ -260,6 +269,8 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession'>, opciones: Voz
 
     cancelar() {
       epoca += 1;
+      if (afinando) afinando.cancelado = true;
+      afinando = null;
       if (turno && !turno.listo) turno.alFallar(cancelado());
       soltar(turno);
       turno = null;
@@ -305,10 +316,42 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession'>, opciones: Voz
   /** El servidor confirmó el turno por silencio (llamada sin botones): se entrega el texto y se suelta todo. */
   function cerrarSolo(t: Turno) {
     t.terminando = true;
-    const texto = t.segmentos.join(' ').replace(/\s+/g, ' ').trim();
+    const vivo = t.segmentos.join(' ').replace(/\s+/g, ' ').trim();
     soltar(t);
     if (turno === t) turno = null;
-    opciones.onTurnoSolo?.(texto);
+    void refinar(t, vivo).then((texto) => {
+      if (!t.cancelado) opciones.onTurnoSolo?.(texto);
+    });
+  }
+
+  /**
+   * Segunda pasada: el audio completo del turno va a la API (Gemini con el contexto del caso).
+   * Sin ella, si falla o tarda más de REFINAR_MS, se queda el texto en vivo.
+   */
+  async function refinar(t: Turno, vivo: string): Promise<string> {
+    const transcribir = api.voiceTranscribe;
+    if (!transcribir || t.todoN < SCRIBE_HZ / 2) return vivo;
+    afinando = t;
+    opciones.onProcesando?.();
+    const pcm = new Int16Array(t.todoN);
+    let o = 0;
+    for (const p of t.todo) {
+      pcm.set(p, o);
+      o += p.length;
+    }
+    t.todo = [];
+    const ultimo = opciones.ultimo?.();
+    try {
+      const r = await Promise.race([
+        transcribir({ proposito: opciones.proposito, ...(opciones.refId ? { refId: opciones.refId } : {}), audioBase64: pcmBase64(pcm), ...(ultimo ? { ultimo: ultimo.slice(0, 600) } : {}) }),
+        new Promise<null>((res) => setTimeout(() => res(null), REFINAR_MS)),
+      ]);
+      return r?.texto?.trim() || vivo;
+    } catch {
+      return vivo;
+    } finally {
+      if (afinando === t) afinando = null;
+    }
   }
 
   function medir(t: Turno, pcm: Int16Array) {
@@ -325,6 +368,10 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession'>, opciones: Voz
   function empujar(t: Turno, pcm: Int16Array) {
     if (t.fallo || t.terminando) return;
     medir(t, pcm);
+    if (t.todoN + pcm.length <= MAX_TURNO) {
+      t.todo.push(pcm);
+      t.todoN += pcm.length;
+    }
     t.cola.push(pcm);
     t.enCola += pcm.length;
     if (!t.listo) {
@@ -376,6 +423,11 @@ interface Turno {
   enCola: number;
   nivelSuma: number;
   nivelN: number;
+  /** Todo el audio del turno, para la segunda pasada. */
+  todo: Int16Array[];
+  todoN: number;
+  cancelado: boolean;
+  soltado: boolean;
   parcial: string;
   segmentos: string[];
   listo: boolean;
@@ -396,6 +448,10 @@ function nuevoTurno(stream: MediaStream): Turno {
     enCola: 0,
     nivelSuma: 0,
     nivelN: 0,
+    todo: [],
+    todoN: 0,
+    cancelado: false,
+    soltado: false,
     parcial: '',
     segmentos: [],
     listo: false,
@@ -414,7 +470,8 @@ function stopStream(stream: MediaStream) {
 
 /** Suelta micrófono, captura y WebSocket del turno. */
 function soltar(t: Turno | null) {
-  if (!t) return;
+  if (!t || t.soltado) return;
+  t.soltado = true;
   t.captura?.detener();
   t.captura = null;
   t.cerrando = true;

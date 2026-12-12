@@ -665,6 +665,8 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       return { attemptId: a.id, estado: a.estado, propuesta, banderas: [...new Set([...(propuesta?.banderas ?? []), ...banderas])] };
     },
 
+    // El simulador no afina la voz: se queda el texto en vivo.
+    voiceTranscribe: async () => ({ texto: null }),
     voiceSession: async () => ({
       proveedor: 'elevenlabs' as const,
       token: nextId('voz-simulada'),

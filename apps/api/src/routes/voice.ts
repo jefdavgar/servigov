@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import { endpoints, VOICE_AUDIO_PATH, VoiceSessionQuery, VoiceSessionResponse } from '@servigov/contracts';
+import { endpoints, VOICE_AUDIO_PATH, VoiceSessionQuery, VoiceSessionResponse, VoiceTranscribeRequest, type VoiceTranscribeResponse } from '@servigov/contracts';
+import { contextoDe } from '../services/transcripcion';
 import type { AppDeps } from '../deps';
 import { HttpError, parseInput } from '../http';
 import { currentUser, requireRole } from '../plugins/session';
@@ -24,6 +25,22 @@ export async function voiceRoutes(app: FastifyInstance, deps: AppDeps) {
       req.log.warn({ error: err instanceof Error ? err.name : typeof err }, 'No se pudo emitir la credencial de voz');
       throw new HttpError(503, 'voz_no_disponible', 'La voz no está disponible ahora; sigue por chat');
     }
+  });
+
+  /**
+   * Segunda pasada de un turno de voz: Gemini transcribe el audio completo con el contexto del caso.
+   * Sin transcriptor, o si falla, responde `texto: null` y el navegador usa el texto en vivo.
+   * El audio se descarta al responder.
+   */
+  app.post(endpoints.voiceTranscribe.path, { preHandler: requireRole(), bodyLimit: 4 * 1024 * 1024 }, async (req): Promise<VoiceTranscribeResponse> => {
+    const body = parseInput(VoiceTranscribeRequest, req.body);
+    if (!deps.transcriptor) return { texto: null };
+    const pcm = new Uint8Array(Buffer.from(body.audioBase64, 'base64'));
+    if (pcm.byteLength < 3200) return { texto: null };
+    const t0 = Date.now();
+    const texto = await deps.transcriptor.transcribir({ pcm, contexto: contextoDe(body.refId, body.ultimo) });
+    req.log.info({ ms: Date.now() - t0, segundos: Math.round(pcm.byteLength / 3200) / 10, ok: texto !== null }, 'Segunda pasada de voz');
+    return { texto };
   });
 
   /**
