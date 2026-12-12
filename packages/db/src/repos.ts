@@ -294,7 +294,7 @@ export function createRepos(db: Db) {
     },
 
     // ---------- intentos ----------
-    async createAttempt(a: { userId: string; caseId: string; modo: Mode; transcripcion: ChatMessage[] }) {
+    async createAttempt(a: { userId: string; caseId: string; modo: Mode; transcripcion: ChatMessage[]; creadoEn?: Date }) {
       const [r] = await db.insert(s.attempts).values(a).returning();
       return toAttempt(r!);
     },

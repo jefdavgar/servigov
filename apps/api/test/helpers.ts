@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app';
 import type { AppDeps } from '../src/deps';
 import { EnvSchema } from '../src/env';
+import { createAiServices } from '../src/services/ai';
 import { createMemoryMailer, type MailMessage } from '../src/services/mailer';
 
 export const TEST_SECRET = 'secreto-de-pruebas-0123456789abcdef';
@@ -23,7 +24,7 @@ export async function makeApp(over: Partial<AppDeps> = {}): Promise<TestApp> {
   await seed(db.db);
   const clock = { now: new Date('2026-12-12T15:00:00.000Z') };
   const mailer = createMemoryMailer();
-  const deps: AppDeps = { repos: createRepos(db.db), mailer, now: () => clock.now, ...over };
+  const deps: AppDeps = { repos: createRepos(db.db), mailer, ai: createAiServices({ NODE_ENV: 'test' }), now: () => clock.now, ...over };
   const env = EnvSchema.parse({ NODE_ENV: 'test', SESSION_SECRET: TEST_SECRET });
   const app = await buildApp({ env, deps, logger: false });
   return {

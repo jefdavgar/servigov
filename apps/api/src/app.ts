@@ -8,6 +8,7 @@ import { adminUserRoutes } from './routes/admin-users';
 import { authRoutes } from './routes/auth';
 import { healthRoutes } from './routes/health';
 import { meRoutes } from './routes/me';
+import { practiceRoutes } from './routes/practice';
 
 export interface AppOptions {
   env: Env;
@@ -31,5 +32,6 @@ export async function buildApp({ env, deps, logger = env.NODE_ENV === 'developme
   await app.register(async (i) => authRoutes(i, deps, secret));
   await app.register(async (i) => adminUserRoutes(i, deps, env));
   await app.register(async (i) => meRoutes(i, deps));
+  await app.register(async (i) => practiceRoutes(i, deps));
   return app;
 }

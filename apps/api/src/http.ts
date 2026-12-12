@@ -1,6 +1,7 @@
 import type { FastifyError, FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { ApiErrorBody } from '@servigov/contracts';
+import { IllegalTransitionError } from './domain/attempt';
 
 /** Error con código estable para el front (`{ error: { code, message, details? } }`). */
 export class HttpError extends Error {
@@ -24,10 +25,14 @@ export function parseInput<S extends z.ZodType>(schema: S, data: unknown): z.out
 }
 
 export function registerErrorHandler(app: FastifyInstance) {
-  app.setErrorHandler((err: FastifyError | HttpError, req, reply) => {
+  app.setErrorHandler((err: FastifyError | HttpError | IllegalTransitionError, req, reply) => {
     if (err instanceof HttpError) {
       const body: ApiErrorBody = { error: { code: err.code, message: err.message, details: err.details } };
       return reply.code(err.status).send(body);
+    }
+    if (err instanceof IllegalTransitionError) {
+      const body: ApiErrorBody = { error: { code: 'transicion_invalida', message: err.message, details: { desde: err.from, hacia: err.to } } };
+      return reply.code(409).send(body);
     }
     const status = err.statusCode && err.statusCode < 500 ? err.statusCode : 500;
     if (status >= 500) req.log.error(err);
