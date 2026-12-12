@@ -25,22 +25,22 @@ Criterios por pantalla: mismo contenido y jerarquía · un paso principal y un s
 | 6 | D15 | Panel-Revision | Revisión humana de la mentora | ✅ | ✅ |
 | 6 | M20 / D07 | Movil-Devolucion · App-Devolucion | Devolución | ✅ | ✅ |
 | 6 | M21 | Movil-Acompanamiento | ✅ | ✅ | ⚠️ |
-| 7 | M07 | Movil-Diagnostico | ✅ | ✅ | [ ] |
-| 7 | M08 | Movil-Diagnostico-Vivo | ✅ | ✅ | [ ] |
-| 7 | M09 | Movil-Diagnostico-Resultado | ✅ | ✅ | [ ] |
-| 7 | M17 | Movil-Voz-Caso | ✅ | ✅ | [ ] |
-| 7 | M18 | Movil-Voz-Vivo | ✅ | ✅ | [ ] |
-| 8 | M11 | Movil-Video | ✅ | ✅ | [ ] |
-| 8 | M12 / D04 | Movil-Clase · App-Clase | ✅ | ✅ | [ ] |
-| 8 | M13 | Movil-Llamada | ✅ | ✅ | [ ] |
-| 8 | M14 | Movil-Quiz | ✅ | ✅ | [ ] |
-| 8 | M22 / D08 | Movil-Certificado · App-Certificado | ✅ | ✅ | [ ] |
-| 8 | D09 | App-HojaVida | ✅ | ✅ | [ ] |
-| 8 | M23 / D10 | Movil-Avance · App-Avance | ✅ | ✅ | [ ] |
+| 7 | M07 | Movil-Diagnostico | ✅ | ✅ | ✅ |
+| 7 | M08 | Movil-Diagnostico-Vivo | ✅ | ✅ | ✅ |
+| 7 | M09 | Movil-Diagnostico-Resultado | ✅ | ✅ | ✅ |
+| 7 | M17 | Movil-Voz-Caso | ✅ | ✅ | ✅ |
+| 7 | M18 | Movil-Voz-Vivo | ✅ | ✅ | ✅ |
+| 8 | M11 | Movil-Video | ✅ | ✅ | ✅ |
+| 8 | M12 / D04 | Movil-Clase · App-Clase | ✅ | ✅ | ⚠️ H-06 |
+| 8 | M13 | Movil-Llamada | ✅ | ✅ | ⚠️ H-06 |
+| 8 | M14 | Movil-Quiz | ✅ | ✅ | ⚠️ H-08 |
+| 8 | M22 / D08 | Movil-Certificado · App-Certificado | ✅ | ✅ | ⚠️ H-07 |
+| 8 | D09 | App-HojaVida | ✅ | ✅ | ⚠️ H-10 |
+| 8 | M23 / D10 | Movil-Avance · App-Avance | ✅ | ✅ | ⚠️ H-11 |
 | 9 | D14 | Panel-Rutas | Diseñar una ruta (P1) | ✅ | ✅ |
 | 9 | D11 | Panel-Tablero | Tablero del líder (P1) | ✅ | ✅ |
 | 9 | D13 | Panel-Casos | Lecciones y casos | ✅ | ✅ |
-| — | M24 | Movil-Estados | Sin conexión, vacíos y errores | [ ] | [ ] |
+| — | M24 | Movil-Estados | Sin conexión, vacíos y errores | ✅ | ✅ |
 
 Notas del prototipo: M06-M09 aún no tienen versión de escritorio; las cifras del tablero D11 son de ejemplo; lecciones y casos son ejemplos de interfaz (el contenido lo define el equipo).
 
@@ -74,3 +74,10 @@ Revisado en 390 y 1440 con el cliente simulado: sin scroll horizontal en 390, co
 - D14 en http muestra «El diseñador de rutas aún no está disponible»: la API no tiene `GET/PUT /admin/routes/:id`.
 - D13 en http con el rol contenido: la unidad sale «Unidad sin nombre» porque contenido no tiene de dónde leer el catálogo de unidades (falta `AdminCasesResponse.unidades`). La consola muestra 403/404 de red de esos respaldos.
 - Arreglados: foco al título del caso al elegirlo o crearlo (en 390 el detalle queda debajo); fila de unidad en D14 a 390 (el título quedaba en una columna angosta); D14 muestra el error «sin permiso» si el tablero responde 403, en vez de buscar la ruta por otro camino.
+
+## Correcciones de la pasada 7-8 (12-dic)
+Detalle y commit de cada hallazgo en `qa/pasada-7-8.md`. Revisado otra vez en 390 y 1440 con el cliente simulado (D14 y D13 también en modo http contra una API local con PGlite temporal): sin scroll horizontal, un solo botón primario y consola sin errores nuevos.
+- M24: 404 por zona con una salida, `/verificar` sin código con formulario, banda «Sin conexión», `EmptyState`/`ErrorState` en `@servigov/ui`; los 404 de la API ofrecen volver, no reintentar.
+- M11, M17 y M19 inmersivos en teléfono (sin cabecera ni barra del portal, flecha atrás, CTA fijo abajo en M11 y M17).
+- ⚠️ = queda un detalle de prioridad baja anotado en la pasada.
+

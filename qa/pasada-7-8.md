@@ -10,11 +10,11 @@ Los tableros de M07-M09, M11, M13, M14, M17-M19, M22 y M23 son de teléfono: la 
 |---|---|---|---|
 | M07 Diagnóstico | ✅ | ✅ | Igual al tablero. |
 | M08 Diagnóstico en vivo | ✅ | ✅ | Falta «Siguiente caso» (avanza solo); mic negado → chat OK. |
-| M09 Resultado | ⚠️ | ⚠️ | Texto contradictorio con 4 criterios «Lo dominas» (H-05). |
-| M17 Voz · caso | ⚠️ | ✅ | Barra del portal, héroe pesado y CTA bajo el pliegue (H-02). |
+| M09 Resultado | ⚠️ | ⚠️ | Texto contradictorio con 4 criterios «Lo dominas» (H-05). **Corregido en 030edc4.** |
+| M17 Voz · caso | ⚠️ | ✅ | Barra del portal, héroe pesado y CTA bajo el pliegue (H-02). **Corregido en 36fbede.** |
 | M18 Voz en vivo | ✅ | ✅ | Pista y colgar presentes; mic negado → chat OK. |
-| M19 Evaluación (Movil-Voz-Evaluacion) | ⚠️ | ✅ | «Propuesta de la IA» se repite 5 veces; barra del portal (H-04). |
-| M11 Video | ⚠️ | ✅ | Barra del portal; «x de 15»; «Seguir» se habilita sin ver el video (H-03). |
+| M19 Evaluación (Movil-Voz-Evaluacion) | ⚠️ | ✅ | «Propuesta de la IA» se repite 5 veces; barra del portal (H-04). **Corregido en 9ff31d2.** |
+| M11 Video | ⚠️ | ✅ | Barra del portal; «x de 15»; «Seguir» se habilita sin ver el video (H-03). **Corregido en de19070.** |
 | M12 / D04 Clase | ✅ (M12) | ⚠️ (D04) | M12 correcto; D04 sin pastilla «En vivo», sin «Tú» ni colgar (H-06). |
 | M13 Llamada | ⚠️ | ⚠️ | Sin colgar ni pista; dos `<main>` (H-06, H-09). |
 | M14 Quiz | ⚠️ | ✅ | Sin barras de progreso; título duplicado (H-08). |
@@ -22,7 +22,7 @@ Los tableros de M07-M09, M11, M13, M14, M17-M19, M22 y M23 son de teléfono: la 
 | D09 Hoja de vida | ✅ | ⚠️ | CTA azul (tablero verde); falta chip «Según la entidad» (H-10). |
 | M23 / D10 Avance | ⚠️ | ⚠️ | Semana empieza en D; etiquetas «Escucha activa · Empatía»; layout distinto (H-11). |
 | /verificar/:codigo | ✅ | ✅ | Solo nombre, ruta, entidad, fecha y código. Válido e inválido OK. |
-| M24 Estados | ❌ | ❌ | No existe: el 404 muestra el marcador de desarrollo (H-01). |
+| M24 Estados | ❌ | ❌ | No existe: el 404 muestra el marcador de desarrollo (H-01). **Corregido en 1cd8f4c.** |
 
 Conteo: 390 → 7 ✅, 7 ⚠️, 1 ❌. 1440 → 8 ✅, 6 ⚠️, 1 ❌.
 
@@ -31,6 +31,7 @@ Conteo: 390 → 7 ✅, 7 ⚠️, 1 ❌. 1440 → 8 ✅, 6 ⚠️, 1 ❌.
 ### Prioridad alta
 
 **H-01 · M24 Estados no está construido y el 404 muestra un marcador de desarrollo.**
+> ✅ **Corregido en 1cd8f4c.** `NotFoundPage` por zona (Ir a mi ruta / Ir al panel / Ir al inicio) y `Placeholder` solo en desarrollo; `/verificar` sin código muestra el formulario; `OfflineBanner` con `navigator.onLine` y sus eventos (no promete envío automático); `EmptyState`/`ErrorState` en `packages/ui` (usados en M22 y la bandeja); `LoadState`: 404/403 → volver, 401 → entrar, red → reintentar. Pendiente: M23 sin estado vacío propio; la tarjeta «No pudimos usar tu micrófono» sigue siendo el aviso de cada llamada.
 - Se ve: cualquier ruta desconocida (`/app/no-existe`, `/verificar` sin código, `/xyz`) pinta «TABLERO M24 · No encontramos esta página · Pendiente *» (componente `Placeholder`). No hay banda «Sin conexión», ni estado vacío con ilustración, ni pantalla de micrófono. Sin red (probado en modo http) sale solo una tarjeta «No pudimos conectar. Revisa tu conexión. [Intentar de nuevo]». Los «no encontrado» de lección, práctica y devolución también ofrecen «Intentar de nuevo», que no tiene sentido ante un 404.
 - Tablero: banda ámbar «Sin conexión…» arriba, burbuja pendiente «Enviando cuando haya señal…», vacío «Aún no tienes certificados» con medalla y un botón «Seguir mi ruta», y «No pudimos usar tu micrófono» con «Seguir por chat».
 - Arreglo: (1) página `NotFound` real (titular, una frase, un solo botón primario «Ir a mi ruta» o «Ir al inicio») y que `Placeholder` solo se monte con `import.meta.env.DEV`; (2) `OfflineBanner` con `navigator.onLine` y eventos `online`/`offline`, sin prometer «se envía sola» si no hay cola; (3) `EmptyState` reutilizable (icono, título, frase, botón) y usarlo en M22 (409), M23 y la bandeja; (4) `LoadState` con `error.status === 404` mostrando un enlace «Volver a mi ruta» en vez de reintentar.
@@ -38,21 +39,25 @@ Conteo: 390 → 7 ✅, 7 ⚠️, 1 ❌. 1440 → 8 ✅, 6 ⚠️, 1 ❌.
 ### Prioridad media
 
 **H-02 · M17 (390): jerarquía y cromo distintos al tablero.**
+> ✅ **Corregido en 36fbede.** Inmersivo con flecha atrás y «Práctica en vivo por voz», tarjeta clara compacta, CTA y enlace a chat fijos abajo (dentro del primer pantallazo). El género sale del caso («Jaime, ciudadano simulado»).
 - Se ve: cabecera «Servigov» y barra inferior del portal; el título del caso («Certificado de residencia») es un héroe azul enorme con tres filas; el botón «Contestar la llamada» queda en y=1030 de una página de 1213 px, fuera del primer pantallazo (844). Nombre «Jaime, ciudadana simulada» (género contradictorio).
 - Tablero: pantalla inmersiva con flecha atrás y título «Práctica en vivo por voz», tarjeta clara y compacta con tres líneas (Quién te habla, Cómo llega, Tu meta), lista «Te evaluamos en» y el botón fijo abajo con «¿No puedes hablar ahora? Practica por chat».
 - Arreglo: `useImmersive()` en `VoiceCaseContext` (como ya se hizo en M16); tarjeta del caso con `sg-card` claro y título `sg-t-m`; pie fijo (`position: sticky; bottom: 0`) con el CTA y el enlace a chat; corregir el nombre del caso de demo (Jaime → nombre femenino o «ciudadano»).
 
 **H-03 · M11 (390): cromo del portal y contador.**
+> ✅ **Corregido en de19070.** Inmersivo; «Lección n de N» dentro de la unidad; «Seguir» solo con el video terminado, con «Saltar el video» o si ya estaba completada. La pausa contestada ya no habilita seguir.
 - Se ve: cabecera «Servigov» + barra inferior encima de la barra propia (flecha, «Lección 1 de 15», «Subtítulos»); el contador cuenta los 15 pasos de la ruta. Además, tras contestar la única pausa el botón «Seguir con Sofía» ya está activo con el video en 1:47 de 4:12 (`ready = finished || done`).
 - Tablero: inmersivo, «Lección 2 de 5» (unidades/lecciones de la unidad), sin barra inferior.
 - Arreglo: `useImmersive()` en el reproductor; contador por posición dentro de la unidad (o «Lección n de N» de la unidad); habilitar «Seguir» solo con `finished` (o si el servidor ya completó la lección antes); la salida rápida ya existe como «Ir directo a las preguntas».
 
 **H-04 · M19 (390): ruido de «Propuesta» y cromo.**
+> ✅ **Corregido en 9ff31d2.** Aro «de 100» + «En revisión» + «Aún no es tu nota…»; sin h2 ni subtítulo duplicados; inmersivo con flecha atrás. «Propuesta de la IA» queda en la nota final y en el nombre accesible del aro.
 - Se ve: «Propuesta de la IA» aparece en el subtítulo, bajo el aro («PROPUESTA»), como h2, como chip, y en la tarjeta final; más la cabecera y la barra del portal.
 - Tablero: aro «86 DE 100», chip «Muy bien», una sola nota final «Propuesta de la IA. Tu mentora la revisa…», flecha atrás.
 - Arreglo: dejar aro + chip «En revisión» + la frase «Aún no es tu nota…», quitar el h2 y el subtítulo duplicados; `useImmersive()` con flecha atrás a la ruta. Mantener el «84» solo con la etiqueta (la regla de no definitiva se cumple).
 
 **H-05 · M09: texto contradictorio y afirmación de dominio.**
+> ✅ **Corregido en 030edc4.** Frase desde fortalezas y focos (sin focos: «Ya muestras lo básico; tu mentora revisa el resto»); «Lo mostraste» / «Por reforzar»; insignia «Sugerida para saltar»; titular «Te sugerimos N de M unidades»; la ruta sigue «Sugerida · tu mentora la confirmará».
 - Se ve: con los tres casos simulados salen los cuatro criterios «Lo dominas», el titular «De 5 unidades pasas a 4» y la frase «Ya muestras empatía, claridad, información correcta, cierre. Vamos directo a lo que te falta» (no falta nada). Solo se sugiere saltar 1 unidad. «Lo dominas» suena a veredicto; el chip «Saltar» es una insignia no interactiva que parece botón.
 - Tablero: mezcla «Lo dominas» y «Por reforzar»; unidades «Validada».
 - Arreglo: construir la frase desde `focos` y `fortalezas` (si no hay focos: «Ya muestras lo básico; tu mentora revisa el resto»); rotular «Lo mostraste · sugerido» y «Por reforzar»; cambiar la insignia «Saltar» por «Sugerida para saltar» y mantener el pie «Tu mentora revisa esta ruta».
@@ -60,33 +65,44 @@ Conteo: 390 → 7 ✅, 7 ⚠️, 1 ❌. 1440 → 8 ✅, 6 ⚠️, 1 ❌.
 ### Prioridad baja
 
 **H-06 · M13 / D04: controles de la llamada.**
+> ⏳ **Pendiente.** Botón de colgar, pastilla «En vivo» y pasos con estado en D04 quedan para la siguiente tanda.
 - Se ve: sin botón rojo de colgar ni de pista, sin pastilla «En vivo» ni mosaico «Tú · micrófono»; la lista de pasos del panel (D04) se ve como tres campos de texto con borde y sin marca de hecho/ahora/pendiente numerada.
 - Tablero: controles mic · subtítulos · pausa · «Tengo una pregunta» · colgar; pastilla roja «En vivo 01:24 / 03:00»; pasos con ✓ / 2 / 3.
 - Arreglo: añadir un botón de colgar (`aria-label="Salir de la clase"`, enlaza a `/app`) en `.call__ctls`; pastilla «En vivo» con token de error; pasos como `<ol>` con estado (`aria-current="step"`).
 
 **H-07 · D08 certificado.**
+> ◐ **Parcial en cb33720.** «Seguir mi ruta» ya es botón secundario de ancho completo. Pendiente: encabezado oscuro «¡Felicitaciones!» con medalla.
 - Se ve: tarjeta blanca simple con «Atención a la ciudadanía · Nivel 1»; «Seguir mi ruta» es solo enlace.
 - Tablero: bloque oscuro «¡FELICITACIONES, ANDREA! Ganaste tu primer certificado», placa con medalla, y «Seguir mi ruta» como botón de relleno.
 - Arreglo: encabezado con degradado `--hero` y la medalla del sistema de iconos; «Seguir mi ruta» como `buttonClass({variant:'secondary', block:true})` (el único primario sigue siendo «Agregar a mi hoja de vida»).
 
 **H-08 · M14 quiz.**
+> ◐ **Parcial en 3af71c1.** Título de la pestaña solo «Comprobar lo aprendido». Pendiente: tres segmentos de progreso y marcar la opción elegida (`aria-pressed`).
 - Se ve: «Pregunta 1 de 3» como texto; sin las tres barras de progreso; `<title>` «Comprobar lo aprendido · Comprueba lo aprendido» (repite); las opciones son botones sin `aria-pressed` ni estado tras elegir (la respuesta de Sofía va en el registro, pero la opción elegida no se marca).
 - Arreglo: tres segmentos con `aria-label`; `docTitle` solo «Comprobar lo aprendido»; marcar la opción elegida (`aria-pressed` + clase correcta/incorrecta).
 
 **H-09 · Detalles de a11y y marcas.**
+> ◐ **Parcial en 4d9fc19.** M13/M18 ya tienen un solo `<main>` (la llamada es `<section>` dentro del portal) y la clase sin micrófono dice «Sofía te responde igual». Pendiente: barra del video como `slider` y los 401 esperados de `authMe` en modo http.
 - M13 tiene dos `<main>` (`.sg-shell__content` y `.call`): usar `<section>` en la llamada.
 - M11: la barra de progreso es `aria-hidden` y no hay forma de buscar por teclado salvo los capítulos; añadir `role="slider"` o un `<input type="range">` con etiqueta.
 - En clase por voz con mic negado el aviso dice «la evaluación es la misma» (en la clase no hay evaluación): texto propio para `proposito: 'clase'`.
 - Modo http: la primera carga sin sesión deja dos errores 401 en consola (`authMe`); tratar el 401 esperado sin que salga como error (p. ej. pedir `authMe` solo si hay indicio de sesión).
 
-**H-10 · D09.** CTA «Agregar en 2 lugares» en azul; el tablero lo trae verde (`variant="ok"`, como D08). Falta el chip «Según la entidad» en «Hoja de vida…» y el texto de conectores seguros (ya en `cambios.md` como P1: solo el chip falta).
+**H-10 · D09.**
+> ◐ **Parcial en 301e06a.** CTA en verde (`variant="ok"`). Pendiente: chip «Según la entidad». CTA «Agregar en 2 lugares» en azul; el tablero lo trae verde (`variant="ok"`, como D08). Falta el chip «Según la entidad» en «Hoja de vida…» y el texto de conectores seguros (ya en `cambios.md` como P1: solo el chip falta).
 
 **H-11 · M23 / D10.**
+> ◐ **Parcial en 4ef8889.** Semana de lunes a domingo, competencias solo con el nombre de la unidad y «Volver a mi ruta» a lo ancho en 390. Pendiente: layout de cuatro tarjetas en 1440.
 - La gráfica «Esta semana» arranca en D (tablero L-M-M-J-V-S-D); las competencias salen como «Escucha activa · Empatía» (el criterio sobra); el botón «Volver a mi ruta» no es de ancho completo en 390 y en 1440 queda suelto a la izquierda; el layout 1440 mezcla tres tarjetas en lugar de las cuatro del tablero (racha/XP ya aceptado).
 - Arreglo: ordenar L→D; mostrar solo el nombre de la unidad y el criterio como chip secundario; botón `block` en 390.
 
 **H-12 · Menores.**
+> ⏳ **Pendiente.** Sin cambios en esta tanda (M08 «Siguiente caso», encabezado del chat de reserva de M17, pliegue de M12/M14 en 1440, valores en px de `voz.css`/`lesson.css`). Las pantallas inmersivas nuevas usan solo tokens.
 - M08: sin «Siguiente caso» (avanza solo tras cada turno; ok, pero el estado se anuncia solo con el h1 diminuto); avatar «C» frente al nombre «Gloria Benítez» que dice la burbuja en modo http.
 - M17 chat de reserva (390): el encabezado del chat se parte en 4 líneas con nombre largo («Rosa Amaya · ciudadana simulada», chip IA y caso); acortar a nombre + chip y mover el caso a una línea con `text-overflow`.
 - 1440x900: en M12 y M14 el último botón de acción queda ~7 px debajo del pliegue y la página hace scroll.
 - `voz.css` tiene 13 valores sueltos en px (gap 6/10/28, radio 16, font-size 32) y `lesson.css` 3; pasar a `--sp-*`, `--rad-*`, `--fs-*`.
+
+## Después de las correcciones (12-dic)
+Cuarta tanda del frente web: H-01 a H-05 corregidos; H-07 a H-11 parciales (lo trivial); H-06 y H-12 pendientes. Además, tras unir `main` (8fa3107): D14 abre la ruta con `GET /admin/routes` (sin el 403 de respaldo), D13 nombra las unidades con `AdminCasesResponse.unidades` y los rechazos del PUT de ruta (`unidades_incompletas`, `sin_obligatorias`…) tienen texto claro (ed7f857), probado en modo http con PGlite temporal (borrada al terminar).
+
