@@ -7,6 +7,7 @@ import { api } from '../../api';
 import { LoadState } from '../../components/LoadState';
 import { useDocTitle } from '../../components/PageHeader';
 import { useLoad } from '../../lib/useLoad';
+import { vigencia } from '../../lib/vigencia';
 
 const longDate = (iso: string) => new Date(iso).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -64,7 +65,7 @@ export function VerifyPage() {
               <BadgeCheck size={36} />
             </span>
             <h1 id="verify-title" className="sg-t-l">
-              Certificado válido
+              {vigencia(data).vigente ? 'Certificado válido' : 'Certificado vencido'}
             </h1>
             <dl className="verify__facts">
               <div>
@@ -82,6 +83,10 @@ export function VerifyPage() {
               <div>
                 <dt>Fecha</dt>
                 <dd>{longDate(data.emitidoEn)}</dd>
+              </div>
+              <div>
+                <dt>Vigencia</dt>
+                <dd>{vigencia(data).texto}</dd>
               </div>
               <div>
                 <dt>Código</dt>

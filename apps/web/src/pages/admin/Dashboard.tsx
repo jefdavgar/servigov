@@ -1,4 +1,5 @@
-import { Link } from 'react-router';
+import type { ReactNode } from 'react';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import type { AdminDashboardResponse } from '@servigov/contracts';
 import { Badge, Card } from '@servigov/ui';
 import { api, apiMode } from '../../api';
@@ -7,6 +8,8 @@ import { PageHeader } from '../../components/PageHeader';
 import { CRITERION_LABEL } from '../../lib/format';
 import { sampleLearnerRoute } from '../../lib/entityRoute';
 import { isMissingEndpoint, useLoad } from '../../lib/useLoad';
+import { useSession } from '../../session';
+import { ProgramDashboard } from './ProgramDashboard';
 
 /*
  * D11 · Tablero del líder: las 5 consultas de la analítica (`GET /admin/dashboard`), solo de
@@ -52,7 +55,40 @@ const Bar = ({ value, max = 100, tone = 'ok' }: { value: number; max?: number; t
   </span>
 );
 
+/**
+ * `/admin`: el equipo del programa (admin) ve el tablero del programa y, en otra pestaña, el de
+ * aprendizaje; el enlace ve el de su entidad; la mentora, el de aprendizaje; contenido va a su bandeja.
+ */
 export function DashboardPage() {
+  const { user } = useSession();
+  const [params] = useSearchParams();
+  const rol = user?.rol ?? 'admin';
+  if (rol === 'contenido') return <Navigate to="/admin/reportes" replace />;
+  if (rol === 'enlace') return <ProgramDashboard scope="entidad" />;
+  if (rol !== 'admin') return <LearningDashboard />;
+  const vista = params.get('vista') === 'aprendizaje' ? 'aprendizaje' : 'programa';
+  const tabs = <ViewTabs current={vista} />;
+  return vista === 'programa' ? <ProgramDashboard scope="programa" tabs={tabs} /> : <LearningDashboard tabs={tabs} />;
+}
+
+/** Pestañas del tablero como enlaces (cada vista tiene su dirección). */
+function ViewTabs({ current }: { current: 'programa' | 'aprendizaje' }) {
+  const tabs = [
+    { id: 'programa', href: '/admin', label: 'Programa' },
+    { id: 'aprendizaje', href: '/admin?vista=aprendizaje', label: 'Aprendizaje' },
+  ] as const;
+  return (
+    <nav aria-label="Vistas del tablero" className="sg-seg sg-seg--tabs view-tabs">
+      {tabs.map((t) => (
+        <Link key={t.id} to={t.href} className={`sg-seg__opt${current === t.id ? ' sg-seg__opt--on' : ''}`} aria-current={current === t.id ? 'page' : undefined}>
+          {t.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function LearningDashboard({ tabs }: { tabs?: ReactNode }) {
   const { data, error, loading, reload } = useLoad(loadDashboard, []);
   return (
     <div className="dash-page">
@@ -60,6 +96,7 @@ export function DashboardPage() {
         title="Tablero de aprendizaje"
         badge={apiMode === 'mock' ? <Badge tone="lock">Datos de ejemplo</Badge> : null}
         subtitle="Avance de tu entidad con notas validadas por una persona. Solo promedios, nunca respuestas individuales."
+        actions={tabs}
         docTitle="Tablero del líder"
       />
       <LoadState loading={loading} error={error} onRetry={reload} />

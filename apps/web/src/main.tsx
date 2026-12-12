@@ -9,6 +9,7 @@ import './styles/portal.css';
 import './styles/admin.css';
 import './styles/voz.css';
 import './styles/lesson.css';
+import './styles/gestion.css';
 import { routes } from './routes';
 
 const router = createBrowserRouter(routes);

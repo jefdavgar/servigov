@@ -43,6 +43,7 @@ import {
 } from './data';
 import { CLASS_EXAMPLE, CLASS_REPLIES, type MockQuestion } from './lessons';
 import { evaluateTranscript } from './evaluate';
+import { programaGestion } from './programa-gestion';
 
 /*
  * Cliente simulado (por defecto en desarrollo): misma interfaz `ApiClient` que el cliente
@@ -950,6 +951,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     attendActivity: pendiente('attendActivity'),
     puntos: pendiente('puntos'),
     programDashboard: pendiente('programDashboard'),
+    ...programaGestion({ db, me, person }),
   };
 
   // Envoltura: valida entrada y salida con el contrato y simula la demora de red.

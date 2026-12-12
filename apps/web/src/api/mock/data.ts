@@ -89,6 +89,9 @@ const seedUsers = (): MockUser[] => [
   mk(DEMO_NEW_USER_ID, 'Jorge Torres', 'servidor', 'presencial', 'por_activar', null, DEMO_MENTOR_ID),
   mk('u-ana', 'Ana Suárez', 'servidor', 'presencial', 'vencido', null, DEMO_MENTOR_ID),
   mk(DEMO_CERT_USER_ID, 'Andrea Rincón', 'servidor', 'presencial', 'activo', ago(3 * 3_600_000), DEMO_MENTOR_ID),
+  // Programa (gestión): enlace de la entidad y una segunda persona de contenido (cuatro ojos).
+  mk('u-sergio', 'Sergio Lozano', 'enlace', 'presencial', 'activo', ago(DAY)),
+  mk('u-camila', 'Camila Ortiz', 'contenido', 'virtual', 'activo', ago(2 * DAY)),
 ];
 
 // ---------- ruta, unidades, lecciones y casos ----------

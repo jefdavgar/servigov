@@ -33,8 +33,10 @@ const loginAs = async (email: string) => {
 describe('D11 · tablero del líder', () => {
   it('muestra las consultas de la analítica con números y barras; los criterios débiles salen de la nota de la mentora', async () => {
     await loginAs('carlos.ruiz@tramites.example');
-    renderAt('/admin');
+    // El equipo del programa abre en el tablero del programa; el de aprendizaje va en su pestaña.
+    renderAt('/admin?vista=aprendizaje');
     expect(await screen.findByRole('heading', { level: 1, name: 'Tablero de aprendizaje' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Aprendizaje' }).getAttribute('aria-current')).toBe('page');
     const criterios = screen.getByRole('region', { name: 'Criterios más débiles' });
     expect(within(criterios).getByText('Nota de la mentora')).toBeTruthy();
     expect(within(criterios).getByText(/La propuesta de la IA no cuenta/)).toBeTruthy();
@@ -82,7 +84,10 @@ describe('D13 · casos desde trámites', () => {
     expect(within(detail).getByText('Borrador')).toBeTruthy();
     expect(within(detail).getByText('Ejemplo')).toBeTruthy();
     const fuente = within(detail).getByLabelText('Fuente citada');
-    expect(within(fuente).getByText(/Ficha SUIT «Certificado de estratificación socioeconómica» de Secretaría Distrital de Planeación/)).toBeTruthy();
+    // Primero bogota.gov.co; la ficha SUIT (Croma) queda como apoyo.
+    const links = within(fuente).getAllByRole('link');
+    expect(links[0]!.getAttribute('href')).toMatch(/^https:\/\/bogota\.gov\.co\//);
+    expect(within(fuente).getByText(/Apoyo: ficha SUIT «Certificado de estratificación socioeconómica» de Secretaría Distrital de Planeación/)).toBeTruthy();
     expect(within(detail).getByText(/Fuente: ficha SUIT/)).toBeTruthy();
 
     await user.click(within(detail).getByRole('button', { name: 'Aprobar' }));
