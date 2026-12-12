@@ -232,7 +232,9 @@ describe('D15 · revisión humana de la mentora', () => {
 describe('cliente simulado', () => {
   it('cumple ApiClient: un método por endpoint y lo pendiente responde 501', async () => {
     const client = createMockClient({ db: createDb() });
-    for (const name of Object.keys(endpoints)) expect(typeof (client as unknown as Record<string, unknown>)[name]).toBe('function');
+    // `lessonOpen` (aditivo, opcional): el simulador no tiene audio y la clase usa su guion.
+    const opcionales = new Set(['lessonOpen']);
+    for (const name of Object.keys(endpoints)) if (!opcionales.has(name)) expect(typeof (client as unknown as Record<string, unknown>)[name]).toBe('function');
     await expect(client.adminPendingRoutes!()).rejects.toMatchObject({ status: 501, code: 'mock_pendiente' });
   });
 
