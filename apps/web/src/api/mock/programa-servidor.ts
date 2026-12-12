@@ -181,6 +181,7 @@ function seedProgress(st: ProgramaEstado, userId: string): UserProgress {
       { motivo: 'practica_enviada', xp: XP_REGLAS.practica_enviada, en: at(days[1]!, 9) },
       { motivo: 'leccion_completada', xp: XP_REGLAS.leccion_completada, en: at(days[2]!, 8) },
       { motivo: 'quiz_perfecto', xp: XP_REGLAS.quiz_perfecto, en: at(days[2]!, 8) },
+      { motivo: 'leccion_completada', xp: XP_REGLAS.leccion_completada, en: at(days[3]!, 8) },
       { motivo: 'actividad_asistida', xp: XP_REGLAS.actividad_asistida, en: at(days[3]!, 14) },
       { motivo: 'repaso_completado', xp: XP_REGLAS.repaso_completado, en: at(days[4]!, 7) },
     ];
@@ -201,6 +202,7 @@ function seedProgress(st: ProgramaEstado, userId: string): UserProgress {
     base.habilidades = [skill('tecnica', 2, 6, 4), skill('socioemocional', 3, 3, 3, true), skill('estrategica', 1, 3, 1)];
     base.repasos = [seedRepaso(st, 'un-2')];
   }
+  base.log.sort((a, b) => Date.parse(a.en) - Date.parse(b.en));
   return base;
 }
 
