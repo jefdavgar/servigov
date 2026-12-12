@@ -1,0 +1,87 @@
+{
+  "version": "0.1.0",
+  "estado": "borrador",
+  "verificado": false,
+  "fuentes": [
+    "https://www.who.int/publications/i/item/9789241548205",
+    "https://sdmujer.gov.co/sites/default/files/2026-03/manual_servicio_a_la_ciudadania_distrito_capital_v3.pdf"
+  ],
+  "aviso": "Esto es un primer auxilio emocional para el momento. No reemplaza el apoyo psicológico: si lo que sientes se queda contigo, cuéntaselo a tu líder y pide acompañamiento psicosocial.",
+  "ejercicios": [
+    {
+      "id": "respiracion",
+      "titulo": "Respiración 4-4-6",
+      "duracionSeg": 60,
+      "pasos": [
+        "Suelta los hombros y apoya los pies en el piso.",
+        "Inhala por la nariz contando hasta 4.",
+        "Sostén el aire contando hasta 4.",
+        "Exhala suave por la boca contando hasta 6.",
+        "Repite tres veces, sin afán. Luego vuelve a mirar a la persona."
+      ]
+    },
+    {
+      "id": "anclaje",
+      "titulo": "Anclaje 5-4-3-2-1",
+      "duracionSeg": 90,
+      "pasos": [
+        "Mira a tu alrededor y nombra en silencio 5 cosas que ves.",
+        "Nota 4 cosas que puedes tocar: el escritorio, tu ropa, el bolígrafo.",
+        "Escucha 3 sonidos cerca de ti.",
+        "Identifica 2 olores, o recuerda 2 que te gusten.",
+        "Nombra 1 cosa buena de este momento. Respira y retoma."
+      ]
+    },
+    {
+      "id": "agua_fria",
+      "titulo": "Agua fría en las manos",
+      "duracionSeg": 60,
+      "pasos": [
+        "Pide un momento y relevo si hace falta.",
+        "Ve al baño o al lavamanos más cercano.",
+        "Deja correr agua fría sobre tus muñecas y manos unos 30 segundos.",
+        "Respira lento mientras sientes el agua.",
+        "Sécate, estira los hombros y vuelve al puesto."
+      ]
+    }
+  ],
+  "desescalar": [
+    {
+      "titulo": "1. Escucha sin interrumpir",
+      "texto": "Deja que la persona se desahogue, incluso si levanta la voz. Mira a la persona, mantén una postura abierta y no busques todavía la respuesta.",
+      "frases": ["Le estoy escuchando atentamente.", "Cuénteme qué ha pasado, con calma."]
+    },
+    {
+      "titulo": "2. Valida lo que siente",
+      "texto": "Reconoce la emoción sin darle la razón en todo y sin discutir. Evita «cálmese» o «no grite»: suelen empeorarlo.",
+      "frases": ["Entiendo su molestia.", "Es normal sentirse así en esta situación."]
+    },
+    {
+      "titulo": "3. Baja tu ritmo y tu voz",
+      "texto": "Habla más bajo y más lento que la otra persona. Mantén una distancia segura y las manos visibles.",
+      "frases": ["Estoy aquí para ayudarle.", "Vamos a revisarlo juntos, paso a paso."]
+    },
+    {
+      "titulo": "4. Ofrece lo posible, sin prometer de más",
+      "texto": "Di con claridad qué sí puedes hacer. No culpes al sistema ni a tus compañeros y no prometas lo que no te toca decidir.",
+      "frases": ["Lo que sí puedo hacer ahora es esto.", "Eso no lo puedo resolver yo, pero lo voy a llevar a quien corresponde y le cuento cómo sigue."]
+    },
+    {
+      "titulo": "5. Pide apoyo si sube el riesgo",
+      "texto": "Si hay gritos con ofensas, invasión de tu espacio o amenazas, avisa a tu coordinador o a seguridad sin alterar más a la persona. No te quedes solo.",
+      "frases": ["Necesito ausentarme un momento, ya vuelvo.", "Voy a pedir apoyo de mi coordinador para ayudarle mejor."]
+    },
+    {
+      "titulo": "6. Cierra con un siguiente paso",
+      "texto": "Termina diciendo qué sigue y por qué canal. Después, anota lo ocurrido y cuéntalo a tu líder si fue fuerte.",
+      "frases": ["Quedamos así: esto pasa y usted recibirá respuesta por este medio.", "Gracias por contarme. Si necesita algo más, aquí estoy."]
+    }
+  ],
+  "pedirAyuda": [
+    "Pide primero apoyo a tu coordinador o líder del punto cuando sientas que no puedes continuar con la atención o la tensión sube.",
+    "Avisa a seguridad del punto si hay gritos con ofensas, invasión de tu espacio, amenazas o gestos violentos. Mantén distancia y no confrontes.",
+    "Llama a la Línea 123 si alguien está en riesgo: amenaza, agresión, emergencia médica o crisis que no se calma.",
+    "Después del episodio, cuéntaselo a tu líder y pide acompañamiento psicosocial si el impacto sigue."
+  ],
+  "fuente": "Basado en la guía de primeros auxilios psicológicos de la OMS (2011) y en el Manual de Servicio a la Ciudadanía del Distrito Capital v3 (nov 2025), numerales 2.5 a 2.7. Borrador sin revisión de una persona profesional en salud mental."
+}
