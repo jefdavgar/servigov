@@ -19,6 +19,7 @@ import type {
 import { createActivityRepos } from './actividades';
 import type { Db, Executor } from './client';
 import * as s from './schema';
+import { createReportRepos } from './repos-reportes';
 
 /*
  * Repositorios: única puerta de la API a la base. Devuelven las formas de
@@ -156,6 +157,8 @@ export function createRepos(db: Db) {
     ...createActivityRepos(db),
     db,
     transaction: <T>(fn: (tx: Executor) => Promise<T>) => db.transaction((tx) => fn(tx)),
+    // Reportes «me pasó esto» (repos-reportes.ts).
+    ...createReportRepos(db),
 
     // ---------- entidades y personas ----------
     async getEntity(id: string): Promise<Entity | null> {

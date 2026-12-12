@@ -25,6 +25,7 @@ import {
 } from './real/elevenlabs';
 import { ClaudeEvaluator } from './real/evaluator';
 import { ClaudeTutor } from './real/tutor';
+import { claudeReportes, mockReportes, type Reportes } from './reportes';
 import type { VoiceConfig } from './voice-config';
 
 export const DEFAULT_MODEL_FAST = 'claude-haiku-5-5';
@@ -76,6 +77,8 @@ export interface Ai {
   voiceSession: VoiceSessionIssuer;
   /** Actividades propias por entidad: la IA arma el borrador (modelo rápido). */
   actividades: ActivityProposer;
+  /** Reportes «me pasó esto»: triage y borrador de caso (solo sugieren). */
+  reportes: Reportes;
 }
 
 export interface CreateAiOptions {
@@ -134,6 +137,7 @@ export const createAi = ({ mode, env, deps = {} }: CreateAiOptions): Ai => {
       citizen: new MockCitizen(),
       evaluator: new MockEvaluator(),
       actividades: new MockActivityProposer(),
+      reportes: mockReportes(),
       ...servicioVoz,
     };
   }
@@ -153,6 +157,7 @@ export const createAi = ({ mode, env, deps = {} }: CreateAiOptions): Ai => {
     citizen: new ClaudeCitizen(claude, rapido),
     evaluator: new ClaudeEvaluator(claude, evaluador),
     actividades: new ClaudeActivityProposer(claude, rapido),
+    reportes: claudeReportes(claude, rapido),
   };
 
   return { ...base, modo: { llm: 'real', voz: modoVoz }, ...servicioVoz };

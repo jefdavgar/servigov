@@ -14,7 +14,7 @@ import type {
   TutorAgent,
   VoiceSessionIssuer,
 } from '@servigov/contracts';
-import { AiEnv, createAi, MockActivityProposer, MockTutor, MockVoiceSessionIssuer, RUBRICA, type EnvLike } from '@servigov/ai';
+import { AiEnv, createAi, MockActivityProposer, mockReportes, MockTutor, MockVoiceSessionIssuer, RUBRICA, type EnvLike, type Reportes } from '@servigov/ai';
 
 /*
  * Fábrica de IA de la API. Por defecto usa `createAi` de `@servigov/ai` (modo `mock` sin
@@ -41,6 +41,8 @@ export interface AiServices {
   versionRubrica: string;
   /** Propone actividades por entidad (borrador que edita el enlace y aprueba otra persona). */
   actividades: ActivityProposer;
+  /** Reportes «me pasó esto»: triage y borrador de caso. Solo sugieren; si fallan, el reporte se guarda igual. */
+  reportes: Reportes;
 }
 
 export interface Voces {
@@ -58,11 +60,12 @@ export interface AiImplementations {
   voces?: Voces | undefined;
   versionRubrica?: string | undefined;
   actividades?: ActivityProposer | undefined;
+  reportes?: Reportes | undefined;
 }
 
 /** `env` = variables crudas (AI_MODE, ANTHROPIC_API_KEY, CLAUDE_MODEL_*…). */
 export function createAiServices(env: EnvLike, impl: AiImplementations = {}): AiServices {
-  const needsDefault = !impl.citizen || !impl.evaluator || !impl.tutor || !impl.voiceSession || !impl.actividades;
+  const needsDefault = !impl.citizen || !impl.evaluator || !impl.tutor || !impl.voiceSession || !impl.actividades || !impl.reportes;
   const ai = needsDefault || !impl.tts ? createAi({ env }) : null;
   const e = AiEnv.parse(env);
   return {
@@ -76,6 +79,7 @@ export function createAiServices(env: EnvLike, impl: AiImplementations = {}): Ai
     voces: impl.voces ?? { tutora: e.ELEVENLABS_VOICE_TUTOR ?? null, ciudadano: e.ELEVENLABS_VOICE_CITIZEN ?? null },
     versionRubrica: impl.versionRubrica ?? ai?.rubrica.version ?? RUBRIC_VERSION,
     actividades: impl.actividades ?? ai!.actividades,
+    reportes: impl.reportes ?? ai!.reportes,
   };
 }
 
@@ -90,6 +94,7 @@ export const createFakeAiServices = (impl: AiImplementations = {}): AiServices =
   voces: impl.voces ?? { tutora: 'voz-sofia-prueba', ciudadano: 'voz-ciudadano-prueba' },
   versionRubrica: impl.versionRubrica ?? RUBRIC_VERSION,
   actividades: impl.actividades ?? new MockActivityProposer(),
+  reportes: impl.reportes ?? mockReportes(),
 });
 
 // ---------- dobles deterministas ----------

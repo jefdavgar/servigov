@@ -20,6 +20,8 @@ export {
   BorradorCaso,
   CasoContenido,
   FuenteCitada,
+  FuenteReporte,
+  FuenteSuit,
   RedaccionCaso,
   type OpcionesCaso,
   type RedactorDeCasos,
