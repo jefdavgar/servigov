@@ -19,10 +19,18 @@ import { HttpError, parseInput } from '../http';
 import { currentUser, requireRole } from '../plugins/session';
 import { validatedScores, type StoredEvent } from '../domain/analytics';
 import { copyToAnalytics, recordEvent } from '../services/eventos';
+import { createQueueSuggester } from '../services/jev';
+import { getCaseContent } from '@servigov/ai';
 
 /** Revisión humana (mentora) y devolución al servidor. */
 export async function reviewRoutes(app: FastifyInstance, deps: AppDeps) {
   const { repos } = deps;
+  const suggest = createQueueSuggester(deps.decisiones);
+  /** Datos oficiales del caso (los que el servidor debía decir): base de datos o `content/casos`. */
+  const officialData = async (caseId: string | null): Promise<string[]> => {
+    if (!caseId) return [];
+    return getCaseContent(caseId)?.datosCorrectos ?? [];
+  };
 
   app.get(endpoints.listReviews.path, { preHandler: requireRole('mentora') }, async (req): Promise<ReviewsResponse> => {
     const mentora = currentUser(req);
@@ -33,29 +41,53 @@ export async function reviewRoutes(app: FastifyInstance, deps: AppDeps) {
       repos.attemptSummaries(userIds),
       repos.userIdsWithEvent(userIds, 'certificado_solicitado'),
     ]);
-    const items: ReviewQueueItem[] = rows.map((r) => {
-      const previousTotals = (summaries.get(r.servidor.id) ?? [])
-        .filter((s) => s.attempt.creadoEn < r.attempt.creadoEn && s.attempt.id !== r.attempt.id)
-        .map((s) => s.revision?.totalFinal ?? s.evaluacion?.total)
-        .filter((x): x is number => typeof x === 'number');
-      const banderas = [...new Set<AiFlag>([...(r.evaluacion?.banderas ?? []), ...r.banderasSistema])];
-      return {
-        attemptId: r.attempt.id,
-        servidor: { id: r.servidor.id, nombre: r.servidor.nombre },
-        caso: r.caso,
-        modo: r.attempt.modo,
-        estado: r.attempt.estado,
-        creadoEn: r.attempt.creadoEn,
-        propuesta: r.evaluacion,
-        banderas,
-        prioridad: reviewPriority({
-          evaluacion: r.evaluacion,
-          previousTotals,
-          certificateRequested: certRequests.has(r.servidor.id),
-          systemFlags: r.banderasSistema,
-        }),
-      };
-    });
+    const items: ReviewQueueItem[] = await Promise.all(
+      rows.map(async (r) => {
+        const own = summaries.get(r.servidor.id) ?? [];
+        const previous = own.filter((s) => s.attempt.creadoEn < r.attempt.creadoEn && s.attempt.id !== r.attempt.id);
+        const previousTotals = previous
+          .map((s) => s.revision?.totalFinal ?? s.evaluacion?.total)
+          .filter((x): x is number => typeof x === 'number');
+        const unitId = own.find((s) => s.attempt.id === r.attempt.id)?.unitId ?? null;
+        const totalAnterior = previous.filter((s) => s.unitId === unitId && s.revision).at(-1)?.revision?.totalFinal ?? null;
+        const banderas = [...new Set<AiFlag>([...(r.evaluacion?.banderas ?? []), ...r.banderasSistema])];
+        const certificateRequested = certRequests.has(r.servidor.id);
+        // Jev solo en la bandeja pendiente: ordena y agrega señales; no toca el intento.
+        const sugerencia =
+          status === 'pending'
+            ? await suggest(
+                r.attempt.id,
+                {
+                  transcripcion: r.attempt.transcripcion,
+                  datosOficiales: await officialData(r.caso?.id ?? null),
+                  confianzaIa: r.evaluacion?.confianza ?? null,
+                  totalIa: r.evaluacion?.total ?? null,
+                  totalAnterior,
+                  certificadoSolicitado: certificateRequested,
+                },
+                req.log,
+              )
+            : undefined;
+        return {
+          attemptId: r.attempt.id,
+          servidor: { id: r.servidor.id, nombre: r.servidor.nombre },
+          caso: r.caso,
+          modo: r.attempt.modo,
+          estado: r.attempt.estado,
+          creadoEn: r.attempt.creadoEn,
+          propuesta: r.evaluacion,
+          banderas,
+          prioridad: reviewPriority({
+            evaluacion: r.evaluacion,
+            previousTotals,
+            certificateRequested,
+            systemFlags: r.banderasSistema,
+          }),
+          transcripcion: r.attempt.transcripcion,
+          ...(sugerencia ? { sugerencia } : {}),
+        };
+      }),
+    );
     return { items: status === 'pending' ? sortReviewQueue(items) : items.reverse() };
   });
 
