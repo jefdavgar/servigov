@@ -23,7 +23,7 @@ export function CallScreen({ tone = 'cz', label, landmark = true, children }: { 
   );
 }
 
-export function CallTop({ back, backLabel, right, badge = 'Simulación con IA' }: { back: string; backLabel: string; right?: ReactNode; badge?: string }) {
+export function CallTop({ back, backLabel, right, badge = 'Práctica' }: { back: string; backLabel: string; right?: ReactNode; badge?: string }) {
   return (
     <div className="call__top">
       <Link to={back} className="call__back" aria-label={backLabel}>
