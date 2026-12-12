@@ -2,7 +2,13 @@ import { CRITERIA, type AiEvaluation, type HumanReview, type ReviewSubmitRequest
 
 export class ReviewRuleError extends Error {
   constructor(
-    readonly code: 'ajuste_sin_motivo' | 'ajuste_sin_puntajes' | 'confirma_con_ajustes' | 'criterio_repetido',
+    readonly code:
+      | 'ajuste_sin_motivo'
+      | 'ajuste_sin_puntajes'
+      | 'confirma_con_ajustes'
+      | 'criterio_repetido'
+      | 'sin_propuesta'
+      | 'ajuste_incompleto',
     message: string,
   ) {
     super(message);
@@ -16,7 +22,8 @@ export const canReview = (reviewer: { rol: Role; entityId: string }, owner: { en
 export interface BuildReviewInput {
   attemptId: string;
   mentorId: string;
-  evaluacion: AiEvaluation;
+  /** null = la IA no dejó propuesta válida: la mentora puntúa los cuatro criterios. */
+  evaluacion: AiEvaluation | null;
   /** Salida de `ReviewSubmitRequest` (se revalida aquí: la regla no depende de zod). */
   request: Pick<ReviewSubmitRequest, 'decision'> & {
     ajustes?: { criterio: (typeof CRITERIA)[number]; puntaje: number }[] | undefined;
@@ -31,6 +38,7 @@ export interface BuildReviewInput {
  * Decisión de la mentora (specs §3, regla 2): siempre guarda nota IA y nota mentora por
  * criterio. `confirma` = sin ajustes, total de la IA. `ajusta` = al menos un puntaje y motivo;
  * el total se mueve con la diferencia promedio (los criterios no tocados no lo cambian).
+ * Sin propuesta (evaluacion_invalida): solo `ajusta`, con los cuatro criterios; nota IA null.
  */
 export function buildHumanReview({ attemptId, mentorId, evaluacion, request, now }: BuildReviewInput): HumanReview {
   const ajustes = request.ajustes ?? [];
@@ -47,18 +55,25 @@ export function buildHumanReview({ attemptId, mentorId, evaluacion, request, now
     if (byCriterion.has(a.criterio)) throw new ReviewRuleError('criterio_repetido', `Criterio repetido: ${a.criterio}`);
     byCriterion.set(a.criterio, a.puntaje);
   }
+  if (!evaluacion) {
+    if (request.decision === 'confirma') throw new ReviewRuleError('sin_propuesta', 'No hay propuesta de la IA que confirmar');
+    if (CRITERIA.some((c) => !byCriterion.has(c))) {
+      throw new ReviewRuleError('ajuste_incompleto', 'Sin propuesta de la IA hay que puntuar todos los criterios');
+    }
+  }
   const puntajesFinales = CRITERIA.map((criterio) => {
-    const puntajeIa = evaluacion.criterios.find((c) => c.id === criterio)!.puntaje;
-    return { criterio, puntajeIa, puntajeMentora: byCriterion.get(criterio) ?? puntajeIa };
+    const puntajeIa = evaluacion ? evaluacion.criterios.find((c) => c.id === criterio)!.puntaje : null;
+    return { criterio, puntajeIa, puntajeMentora: byCriterion.get(criterio) ?? puntajeIa! };
   });
-  const delta = puntajesFinales.reduce((s, p) => s + p.puntajeMentora - p.puntajeIa, 0) / CRITERIA.length;
-  const totalFinal = Math.min(100, Math.max(0, Math.round(evaluacion.total + delta)));
+  const totalFinal = evaluacion
+    ? Math.round(evaluacion.total + puntajesFinales.reduce((s, p) => s + p.puntajeMentora - p.puntajeIa!, 0) / CRITERIA.length)
+    : Math.round(puntajesFinales.reduce((s, p) => s + p.puntajeMentora, 0) / CRITERIA.length);
   return {
     attemptId,
     mentorId,
     decision: request.decision,
     puntajesFinales,
-    totalFinal,
+    totalFinal: Math.min(100, Math.max(0, totalFinal)),
     motivo: request.decision === 'ajusta' ? motivo : null,
     comentario: request.comentario?.trim() || null,
     plan: request.plan ?? [],

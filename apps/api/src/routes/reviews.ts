@@ -1,0 +1,103 @@
+import type { FastifyInstance } from 'fastify';
+import {
+  endpoints,
+  ReviewsQuery,
+  ReviewSubmitRequest,
+  type AiFlag,
+  type FeedbackResponse,
+  type ReviewQueueItem,
+  type ReviewsResponse,
+  type ReviewSubmitResponse,
+} from '@servigov/contracts';
+import { toAttempt } from '@servigov/db';
+import { IllegalTransitionError, nextState } from '../domain/attempt';
+import { buildFeedback } from '../domain/feedback';
+import { reviewPriority, sortReviewQueue } from '../domain/queue';
+import { buildHumanReview, canReview } from '../domain/review';
+import type { AppDeps } from '../deps';
+import { HttpError, parseInput } from '../http';
+import { currentUser, requireRole } from '../plugins/session';
+
+/** Revisión humana (mentora) y devolución al servidor. */
+export async function reviewRoutes(app: FastifyInstance, deps: AppDeps) {
+  const { repos } = deps;
+
+  app.get(endpoints.listReviews.path, { preHandler: requireRole('mentora') }, async (req): Promise<ReviewsResponse> => {
+    const mentora = currentUser(req);
+    const { status } = parseInput(ReviewsQuery, req.query);
+    const rows = await repos.reviewRows(mentora.entityId, status === 'pending' ? ['en_revision'] : ['validado', 'certificado_emitido']);
+    const userIds = [...new Set(rows.map((r) => r.servidor.id))];
+    const [summaries, certRequests] = await Promise.all([
+      repos.attemptSummaries(userIds),
+      repos.userIdsWithEvent(userIds, 'certificado_solicitado'),
+    ]);
+    const items: ReviewQueueItem[] = rows.map((r) => {
+      const previousTotals = (summaries.get(r.servidor.id) ?? [])
+        .filter((s) => s.attempt.creadoEn < r.attempt.creadoEn && s.attempt.id !== r.attempt.id)
+        .map((s) => s.revision?.totalFinal ?? s.evaluacion?.total)
+        .filter((x): x is number => typeof x === 'number');
+      const banderas = [...new Set<AiFlag>([...(r.evaluacion?.banderas ?? []), ...r.banderasSistema])];
+      return {
+        attemptId: r.attempt.id,
+        servidor: { id: r.servidor.id, nombre: r.servidor.nombre },
+        caso: r.caso,
+        modo: r.attempt.modo,
+        estado: r.attempt.estado,
+        creadoEn: r.attempt.creadoEn,
+        propuesta: r.evaluacion,
+        banderas,
+        prioridad: reviewPriority({
+          evaluacion: r.evaluacion,
+          previousTotals,
+          certificateRequested: certRequests.has(r.servidor.id),
+          systemFlags: r.banderasSistema,
+        }),
+      };
+    });
+    return { items: status === 'pending' ? sortReviewQueue(items) : items.reverse() };
+  });
+
+  app.post(endpoints.submitReview.path, { preHandler: requireRole('mentora') }, async (req): Promise<ReviewSubmitResponse> => {
+    const mentora = currentUser(req);
+    const { attemptId } = req.params as { attemptId: string };
+    const body = parseInput(ReviewSubmitRequest, req.body);
+    const row = await repos.getAttemptRow(attemptId).catch(() => null);
+    if (!row) throw new HttpError(404, 'intento_no_encontrado', 'No encontramos ese intento');
+    const owner = await repos.getUser(row.userId);
+    if (!owner || !canReview(mentora, owner)) {
+      throw new HttpError(403, 'otra_entidad', 'Solo una mentora de la entidad del servidor puede revisar');
+    }
+    const to = nextState(row.estado, 'validado');
+    const stored = await repos.getEvaluation(attemptId);
+    const revision = buildHumanReview({
+      attemptId,
+      mentorId: mentora.id,
+      evaluacion: stored?.evaluacion ?? null,
+      request: body,
+      now: deps.now(),
+    });
+    const attempt = await repos.transaction(async (tx) => {
+      const a = await repos.setAttemptState(tx, attemptId, row.estado, to);
+      if (!a) throw new IllegalTransitionError(row.estado, to);
+      await repos.saveReview(tx, revision);
+      await repos.addEvent(tx, owner.id, 'practica_validada', { attemptId, mentorId: mentora.id, decision: revision.decision });
+      return a;
+    });
+    return { revision, attempt };
+  });
+
+  app.get(endpoints.myFeedback.path, { preHandler: requireRole() }, async (req): Promise<FeedbackResponse> => {
+    const user = currentUser(req);
+    const { attemptId } = req.params as { attemptId: string };
+    const row = await repos.getAttemptRow(attemptId).catch(() => null);
+    if (!row || row.userId !== user.id) throw new HttpError(404, 'intento_no_encontrado', 'No encontramos ese intento');
+    const [stored, revision] = await Promise.all([repos.getEvaluation(attemptId), repos.getReview(attemptId)]);
+    const mentor = revision ? await repos.getUser(revision.mentorId) : null;
+    return buildFeedback({
+      attempt: toAttempt(row),
+      propuesta: stored?.evaluacion ?? null,
+      revision,
+      mentor: mentor ? { id: mentor.id, nombre: mentor.nombre } : null,
+    });
+  });
+}

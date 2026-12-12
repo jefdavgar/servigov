@@ -21,6 +21,16 @@ describe('prioridad de la bandeja', () => {
     ).toEqual([]);
   });
 
+  it('sin propuesta o con intento de manipulación va primero (baja confianza)', () => {
+    expect(reviewPriority({ evaluacion: null, previousTotals: [50], certificateRequested: false })).toEqual(['baja_confianza']);
+    expect(
+      reviewPriority({ evaluacion: calm, previousTotals: [], certificateRequested: false, systemFlags: ['intento_manipulacion'] }),
+    ).toEqual(['baja_confianza']);
+    expect(reviewPriority({ evaluacion: evaluation({ ...calm, banderas: ['intento_manipulacion'] }), previousTotals: [], certificateRequested: false })).toEqual([
+      'baja_confianza',
+    ]);
+  });
+
   it('ordena: baja confianza, info incorrecta, diferencia, certificado, resto; empate = más antiguo primero', () => {
     const item = (id: string, prioridad: ReviewPriorityReason[], creadoEn: string) => ({ id, prioridad, creadoEn });
     const sorted = sortReviewQueue([

@@ -44,6 +44,22 @@ describe('buildHumanReview', () => {
   });
 });
 
+describe('buildHumanReview sin propuesta (evaluacion_invalida)', () => {
+  const none = { ...base, evaluacion: null };
+  const all = (['empatia', 'claridad', 'informacion_correcta', 'cierre'] as const).map((criterio, i) => ({ criterio, puntaje: 60 + i * 10 }));
+  it('la mentora puntúa todo: nota IA null, total = promedio de la mentora', () => {
+    const r = HumanReview.parse(buildHumanReview({ ...none, request: { decision: 'ajusta', ajustes: all, motivo: 'La IA no pudo evaluar', plan: [] } }));
+    expect(r.puntajesFinales).toContainEqual({ criterio: 'empatia', puntajeIa: null, puntajeMentora: 60 });
+    expect(r.totalFinal).toBe(75);
+  });
+  it('no se puede confirmar ni dejar criterios sin puntaje', () => {
+    expect(() => buildHumanReview({ ...none, request: { decision: 'confirma', plan: [] } })).toThrow(/propuesta/);
+    expect(() =>
+      buildHumanReview({ ...none, request: { decision: 'ajusta', ajustes: all.slice(1), motivo: 'x', plan: [] } }),
+    ).toThrow(/todos los criterios/);
+  });
+});
+
 describe('canReview', () => {
   it('solo una mentora de la misma entidad', () => {
     expect(canReview({ rol: 'mentora', entityId: 'e1' }, { entityId: 'e1' })).toBe(true);

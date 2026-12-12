@@ -164,7 +164,7 @@ describe('práctica por chat', () => {
     expect(g.propuesta?.total).toBe(100);
     expect(g.estado).toBe('en_revision');
     const feedback = (await call('GET', `/api/me/feedback/${second.id}`)).json();
-    if (feedback.revision !== undefined) expect(feedback.revision).toBeNull();
+    expect(feedback).toMatchObject({ revision: null, validadoPor: null, attempt: { estado: 'en_revision' } });
   });
 
   it('aunque el simulador diga lo contrario, el ciudadano sale marcado como IA', async () => {
