@@ -38,5 +38,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/casos', title: 'Lecciones y casos', boards: ['D13'], zone: 'admin' },
   { path: '/admin/rutas', title: 'Diseñar una ruta', boards: ['D14'], zone: 'admin' },
   { path: '/admin/revision', title: 'Revisión humana', boards: ['D15'], zone: 'admin' },
+  { path: '/admin/reportes', title: 'Reportes «me pasó esto»', boards: [], zone: 'admin' },
+  { path: '/admin/actividades', title: 'Actividades de la entidad', boards: [], zone: 'admin' },
 ];
 

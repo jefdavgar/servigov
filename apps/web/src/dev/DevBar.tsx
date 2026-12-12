@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { FlaskConical, X } from 'lucide-react';
 import { Button } from '@servigov/ui';
 import { DEMO_ATTEMPTS, DEMO_CERT_CODE, DEMO_LOGINS, MOCK_LOGIN_CODE } from '../api/mock';
+import { GESTION_LOGINS } from '../api/mock/programa-gestion';
 
 /**
  * Barra de desarrollo (solo con el cliente simulado): datos de entrada de la demo,
@@ -33,7 +34,7 @@ export function DevBar({ onReset }: { onReset: () => void }) {
             </button>
           </div>
           <ul className="sg-t-s devbar__logins">
-            {DEMO_LOGINS.map((l) => (
+            {[...DEMO_LOGINS, ...GESTION_LOGINS].map((l) => (
               <li key={l.email}>
                 {l.rol}: <code>{l.email}</code>
               </li>
@@ -50,6 +51,9 @@ export function DevBar({ onReset }: { onReset: () => void }) {
             <Link to={`/verificar/${DEMO_CERT_CODE}`}>Verificar certificado</Link>
             <Link to="/admin/revision">Bandeja de la mentora</Link>
             <Link to="/admin/servidores">Servidores</Link>
+            <Link to="/admin">Tablero del programa</Link>
+            <Link to="/admin/reportes">Reportes</Link>
+            <Link to="/admin/actividades">Actividades</Link>
           </nav>
           <Button variant="secondary" size="sm" onClick={onReset}>
             Reiniciar datos de prueba

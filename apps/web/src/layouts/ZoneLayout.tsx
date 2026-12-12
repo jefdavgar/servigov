@@ -3,6 +3,8 @@ import { Link, Outlet, useLocation } from 'react-router';
 import {
   Award,
   BookOpen,
+  CalendarDays,
+  Inbox,
   Radio,
   ClipboardCheck,
   LayoutDashboard,
@@ -12,6 +14,7 @@ import {
   Users,
   Waypoints,
 } from 'lucide-react';
+import type { Role } from '@servigov/contracts';
 import { AppShell, Avatar, Brand, SofiaAvatar, type NavItem, type ShellLinkProps } from '@servigov/ui';
 import { apiMode } from '../api';
 import { ENTITY } from '../api/mock/data';
@@ -20,7 +23,7 @@ import { useSession } from '../session';
 
 const RouterLink = ({ href, ...rest }: ShellLinkProps) => <Link to={href} {...rest} />;
 
-type NavDef = Omit<NavItem, 'active'> & { icon: ReactNode };
+type NavDef = Omit<NavItem, 'active'> & { icon: ReactNode; roles?: Role[] };
 
 const ICON = { size: 22, strokeWidth: 2 } as const;
 
@@ -37,13 +40,21 @@ const APP_NAV: NavDef[] = [
   { href: '/app/avance', label: 'Mi avance', shortLabel: 'Avance', icon: <TrendingUp {...ICON} /> },
 ];
 
+/** Menú del panel por rol (en este orden; en teléfono caben 5, el resto queda en computador). */
 const ADMIN_NAV: NavDef[] = [
-  { href: '/admin', label: 'Tablero', icon: <LayoutDashboard {...ICON} /> },
-  { href: '/admin/servidores', label: 'Servidores', icon: <Users {...ICON} /> },
-  { href: '/admin/casos', label: 'Casos', icon: <BookOpen {...ICON} /> },
-  { href: '/admin/rutas', label: 'Rutas', icon: <Waypoints {...ICON} /> },
-  { href: '/admin/revision', label: 'Revisión', icon: <ClipboardCheck {...ICON} /> },
+  { href: '/admin', label: 'Tablero', icon: <LayoutDashboard {...ICON} />, roles: ['admin', 'mentora', 'enlace'] },
+  { href: '/admin/reportes', label: 'Reportes', icon: <Inbox {...ICON} />, roles: ['admin', 'contenido'] },
+  { href: '/admin/actividades', label: 'Actividades', icon: <CalendarDays {...ICON} />, roles: ['admin', 'contenido', 'enlace'] },
+  { href: '/admin/revision', label: 'Revisión', icon: <ClipboardCheck {...ICON} />, roles: ['admin', 'mentora'] },
+  { href: '/admin/casos', label: 'Casos', icon: <BookOpen {...ICON} />, roles: ['admin', 'contenido'] },
+  { href: '/admin/servidores', label: 'Servidores', icon: <Users {...ICON} />, roles: ['admin', 'mentora', 'enlace'] },
+  { href: '/admin/rutas', label: 'Rutas', icon: <Waypoints {...ICON} />, roles: ['admin', 'mentora', 'contenido'] },
 ];
+const MOBILE_TABS = 5;
+
+/** Entradas del rol (sin sesión, las del equipo del programa); más de 5 en teléfono pasan solo a computador. */
+export const adminNavFor = (rol: Role | null | undefined): NavDef[] =>
+  ADMIN_NAV.filter((d) => !d.roles || d.roles.includes(rol ?? 'admin')).map((d, i) => (i >= MOBILE_TABS ? { ...d, only: 'desktop' as const } : d));
 
 /** Activo: coincidencia exacta para la raíz de la zona y por prefijo para el resto (sin la consulta). */
 export const isActive = (href: string, pathname: string, root: string): boolean => {
@@ -116,7 +127,7 @@ export function AdminLayout() {
   const name = who?.nombre ?? 'Marta Peña';
   return (
     <ZoneLayout
-      defs={ADMIN_NAV}
+      defs={adminNavFor(user?.rol)}
       root="/admin"
       navLabel="Panel para entidades"
       who={name}
