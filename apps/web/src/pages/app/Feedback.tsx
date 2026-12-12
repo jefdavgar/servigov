@@ -1,11 +1,12 @@
 import { Link, useParams } from 'react-router';
-import { ChevronRight, ClipboardCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ClipboardCheck } from 'lucide-react';
 import { isHumanValidated, type AiEvaluation, type FeedbackResponse, type HumanReview } from '@servigov/contracts';
 import { AiTag, Badge, Bubble, buttonClass, Card, Gauge, Moment, ProgressBar, Stepper } from '@servigov/ui';
 import { api } from '../../api';
 import { LoadState } from '../../components/LoadState';
 import { PageHeader } from '../../components/PageHeader';
 import { CRITERION_LABEL, firstName } from '../../lib/format';
+import { useImmersive } from '../../lib/useImmersive';
 import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
 
@@ -25,10 +26,18 @@ export function FeedbackPage() {
 
 // ---------- M19 · Evaluación propuesta por la IA ----------
 function Proposal({ data }: { data: FeedbackResponse }) {
+  useImmersive();
   const p = data.propuesta;
   return (
-    <div className="feedback-page">
-      <PageHeader title="Tu evaluación" subtitle="Propuesta de la IA. Tu mentora la revisa antes de que cuente." />
+    <div className="feedback-page imm-page">
+      <div className="imm-top">
+        <Link to="/app" className="sg-iconbtn sg-iconbtn--plain" aria-label="Volver a mi ruta">
+          <ChevronLeft size={24} aria-hidden="true" />
+        </Link>
+        <span className="sg-t-s sg-muted">Tu evaluación</span>
+        <span className="imm-top__spacer" aria-hidden="true" />
+      </div>
+      <PageHeader title="Tu evaluación" srOnlyOnMobile />
       <div className="case-steps">
         <Stepper steps={STEPS} current={3} />
       </div>
@@ -42,15 +51,11 @@ function Proposal({ data }: { data: FeedbackResponse }) {
         </Card>
       ) : (
         <div className="feedback-grid">
-          <section className="stack-section" aria-labelledby="prop-title">
+          <section className="stack-section" aria-label="Resultado por criterio">
             <div className="prop-head">
-              <Gauge value={p.total} label="Propuesta de la IA, en revisión" caption="propuesta" />
+              <Gauge value={p.total} label="Propuesta de la IA, en revisión" />
               <div className="stack-tight">
-                <h2 id="prop-title" className="sg-t-m">
-                  Propuesta de la IA
-                </h2>
                 <div className="chip-wrap">
-                  <Badge tone="ai">Propuesta de la IA</Badge>
                   <Badge tone="ask">En revisión</Badge>
                 </div>
                 <p className="sg-t-s sg-muted">Aún no es tu nota: cuenta cuando tu mentora la valide.</p>
