@@ -59,11 +59,11 @@
 .class-live__side { display: none; }
 .class-live__caption { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--sp-2); padding: var(--sp-2) var(--sp-5); }
 .class-live__caption p { margin: 0; padding: var(--sp-3); border-radius: var(--rad-m); background: var(--glass); font-size: var(--fs-body); line-height: 1.45; }
-.class-live__caption small { display: block; font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--on-call); margin-bottom: 2px; }
+.class-live__caption small { display: block; font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--on-call); margin-bottom: var(--sp-1); }
 .class-live__caption .class-live__me { background: var(--call-me); align-self: flex-end; }
 .class-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
 .class-steps li { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--touch); }
-.class-steps__n { flex: none; width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: var(--fs-s); font-weight: 800; background: var(--bg); color: var(--muted); }
+.class-steps__n { flex: none; width: var(--sp-8); height: var(--sp-8); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: var(--fs-s); font-weight: 800; background: var(--bg); color: var(--muted); }
 .class-steps li[data-s='ok'] .class-steps__n { background: var(--g50); color: var(--g700); }
 .class-steps li[data-s='now'] { font-weight: 700; }
 .class-steps li[data-s='now'] .class-steps__n { background: var(--b600); color: var(--white); }
@@ -113,7 +113,7 @@
 .stat b { font-size: var(--fs-l); color: var(--ink); }
 .week { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--sp-2); height: 120px; align-items: end; }
 .week li { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: var(--sp-1); height: 100%; }
-.week__bar { width: 100%; max-width: 28px; min-height: 4px; border-radius: var(--rad-s) var(--rad-s) 0 0; background: var(--t300); }
+.week__bar { width: 100%; max-width: 28px; min-height: var(--sp-1); border-radius: var(--rad-s) var(--rad-s) 0 0; background: var(--t300); }
 .week__bar[data-n='0'] { background: var(--line); }
 .verify { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
 .verify__top { padding: var(--sp-4) var(--sp-5); }
@@ -132,3 +132,10 @@
 }
 .cert-side p { overflow-wrap: anywhere; }
 .cert-dest__name { flex-wrap: wrap; gap: var(--sp-2); }
+/* M12/M14 en computador: el chat ocupa el alto que queda bajo la cabecera (barra superior,
+   título y márgenes del shell ≈ 220 px) y la lista hace scroll por dentro: el último botón
+   no queda bajo el pliegue a 1440×900. */
+@media (min-width: 768px) {
+  .chat--class { height: max(420px, calc(100dvh - 220px)); min-height: 0; }
+  .chat--class .chat__scroll { max-height: none; min-height: 0; }
+}

@@ -221,7 +221,7 @@ function DiagnosticLive({
           {tag}
         </h1>
       </div>
-      <CallWho avatar={<CitizenFace name="C" />} name="Ciudadano simulado" role="Simulado con IA · voz generada con IA" />
+      <CallWho avatar={<CitizenFace />} name="Ciudadano simulado" role="Simulado con IA · voz generada con IA" />
       <CallTranscript lines={lines} />
       {sofia ? (
         <div className="call__card">

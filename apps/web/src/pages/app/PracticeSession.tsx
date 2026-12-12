@@ -9,7 +9,7 @@ import { PageHeader, useDocTitle } from '../../components/PageHeader';
 import { errorText, useLoad } from '../../lib/useLoad';
 import { useImmersive } from '../../lib/useImmersive';
 import { VOZ_MOTIVO_TEXTO } from '../../voz';
-import { personaName, VoiceCall, VoiceCaseContext } from './VoicePractice';
+import { personaName, personaRole, VoiceCall, VoiceCaseContext } from './VoicePractice';
 
 const STEPS = ['Clase', 'Contexto', 'Conversación', 'Devolución'] as const;
 
@@ -306,7 +306,7 @@ function Conversation({
             <Avatar name={`${name} S`} size={42} decorative className="chat__avatar" />
             <div className="grow">
               <b id="chat-who" className="chat__name">
-                {name} · ciudadana simulada <AiTag />
+                {name} <span className="sg-sr-only">· {personaRole(caso.personaSimulada)}</span> <AiTag />
               </b>
               <span className="sg-t-s chat__case">Caso: {caso.titulo}</span>
             </div>
