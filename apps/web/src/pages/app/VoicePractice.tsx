@@ -8,7 +8,7 @@ import { CallScreen, CallTop, CallTranscript, CallWho, CitizenFace, PttButton, t
 import { PageHeader, useDocTitle } from '../../components/PageHeader';
 import { useImmersive } from '../../lib/useImmersive';
 import { errorText } from '../../lib/useLoad';
-import { usePulsarParaHablar, type VozMotivo } from '../../voz';
+import { SilenciarBoton, usePulsarParaHablar, useRespuestaHablada, type VozMotivo } from '../../voz';
 
 /** Criterios de la rúbrica con la frase del tablero M17. */
 const CRITERIA = [
@@ -122,6 +122,7 @@ export function VoiceCall({
   const [error, setError] = useState<string | null>(null);
   const [secs, setSecs] = useState(0);
   const finishing = useRef(false);
+  const voz = useRespuestaHablada();
 
   useEffect(() => {
     if (done) return;
@@ -138,6 +139,8 @@ export function VoiceCall({
       try {
         const res = await api.practiceTurn(attemptId, { texto: t, modo: 'voz' });
         setMessages((m) => [...m, ...res.mensajes]);
+        // El ciudadano responde hablando; el texto queda igual en la transcripción.
+        voz.reproducir(res.mensajes);
         if (res.emocion) setEmo(res.emocion);
         if (res.listo) setDone(true);
       } catch (e) {
@@ -146,7 +149,7 @@ export function VoiceCall({
         setSending(false);
       }
     },
-    [attemptId, setMessages],
+    [attemptId, setMessages, voz],
   );
 
   const ptt = usePulsarParaHablar({ proposito: 'practica', refId: caso.id }, { onTexto: send, onFallo: onFallback });
@@ -171,7 +174,15 @@ export function VoiceCall({
     .filter((m) => m.role !== 'sistema')
     .map((m) => ({ id: m.id, who: m.isAi ? 'ia' : 'yo', label: m.isAi ? name : 'Tú', texto: m.texto }));
   if (ptt.estado !== 'lista') lines.push({ id: 'live', who: 'yo', label: 'Tú · escuchando', texto: ptt.parcial || '…', live: true });
-  const status = done ? 'Llamada terminada' : sending ? 'Enviando…' : ptt.estado === 'escuchando' ? 'Te está escuchando' : 'Tu turno';
+  const status = done
+    ? 'Llamada terminada'
+    : sending
+      ? 'Enviando…'
+      : voz.hablando
+        ? 'Hablando…'
+        : ptt.estado === 'escuchando'
+          ? 'Te está escuchando'
+          : 'Tu turno';
 
   return (
     <CallScreen label={`Llamada con ${name}`} landmark={false}>
@@ -207,9 +218,12 @@ export function VoiceCall({
         </p>
       ) : null}
       <div className="call__foot">
-        <p className="call__status" role="status">
-          {status}
-        </p>
+        <div className="call__status-row">
+          <p className="call__status" role="status">
+            {status}
+          </p>
+          <SilenciarBoton silencio={voz.silencio} onClick={voz.alternarSilencio} />
+        </div>
         {done ? (
           <Button variant="ok" onClick={() => void finish()} disabled={sending}>
             {sending ? 'Preparando la evaluación…' : 'Ver mi evaluación'}
@@ -225,13 +239,14 @@ export function VoiceCall({
             >
               <Lightbulb size={24} aria-hidden="true" />
             </button>
-            <PttButton estado={ptt.estado} onClick={() => void ptt.alternar()} disabled={sending} />
+            <PttButton estado={ptt.estado} onClick={() => void ptt.alternar()} disabled={sending || voz.hablando} />
             <button
               type="button"
               className="call__ctl call__ctl--end"
               aria-label="Colgar y ver mi evaluación"
               onClick={() => {
                 ptt.cancelar();
+                voz.detener();
                 if (own > 0) void finish();
                 else navigate('/app/practicar');
               }}
@@ -246,6 +261,7 @@ export function VoiceCall({
             className="call__switch"
             onClick={() => {
               ptt.cancelar();
+              voz.detener();
               onFallback(null);
             }}
           >

@@ -38,6 +38,7 @@
 .call__notice { margin: 0 var(--sp-4); padding: var(--sp-2) var(--sp-3); border-radius: var(--rad-s); background: var(--a50); color: var(--a800); font-size: var(--fs-s); }
 .call__foot { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4) var(--sp-6); }
 .call__status { font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--on-call); margin: 0; }
+.call__status-row { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); }
 .call__ctls { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); }
 .call__ctl { width: var(--control); height: var(--control); flex: none; border-radius: 50%; border: 0; display: flex; align-items: center; justify-content: center; background: var(--glass); color: var(--white); cursor: pointer; }
 .call__ctl[aria-pressed='true'] { background: var(--white); color: var(--v700); }

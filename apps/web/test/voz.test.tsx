@@ -7,7 +7,7 @@ import { api } from '../src/api';
 import { resetMockData } from '../src/api/mock';
 import { routes } from '../src/routes';
 import { crearRemuestreo, crearVozReal, pcmBase64, scribeUrl, type AbrirCaptura, type SocketLike, type VozRealDeps } from '../src/voz/real';
-import { VozNoDisponible, VozProvider, type CrearVoz, type VozOpciones } from '../src/voz';
+import { crearVozSimulada, Reproductor, ReproductorProvider, VozNoDisponible, VozProvider, type AudioLike, type CrearAudio, type CrearVoz, type VozOpciones } from '../src/voz';
 
 /*
  * Voz real sin red: WebSocket, micrófono y captura simulados. Se comprueba el protocolo de
@@ -259,5 +259,137 @@ describe('voz real en la pantalla M18', () => {
     await user.click(await screen.findByRole('button', { name: 'Hablar' }));
     expect(await screen.findByText(/La voz no está disponible ahora/)).toBeTruthy();
     expect(screen.getByRole('textbox', { name: 'Tu respuesta' })).toBeTruthy();
+  });
+});
+
+/** Audio falso: registra lo que suena y deja terminar, fallar o bloquear a mano. */
+class FakeAudio implements AudioLike {
+  static all: FakeAudio[] = [];
+  onended: ((ev: Event) => unknown) | null = null;
+  onerror: ((ev: Event | string) => unknown) | null = null;
+  paused = true;
+  constructor(
+    readonly url: string,
+    private readonly bloqueado = false,
+  ) {
+    FakeAudio.all.push(this);
+  }
+  play() {
+    if (this.bloqueado) return Promise.reject(new DOMException('autoplay', 'NotAllowedError'));
+    this.paused = false;
+    return Promise.resolve();
+  }
+  pause() {
+    this.paused = true;
+  }
+  terminar() {
+    this.paused = true;
+    this.onended?.(new Event('ended'));
+  }
+}
+
+describe('respuesta hablada en M18', () => {
+  const conAudio = () => {
+    const original = api.practiceTurn.bind(api);
+    return vi.spyOn(api, 'practiceTurn').mockImplementation(async (id, body) => {
+      const res = await original(id, body);
+      return { ...res, mensajes: res.mensajes.map((m, i) => (m.isAi ? { ...m, audioUrl: `/api/voice/audio/a${FakeAudio.all.length}-${i}` } : m)) };
+    });
+  };
+  const renderLlamada = (crearAudio: CrearAudio) => {
+    const router = createMemoryRouter(routes, { initialEntries: ['/app/practica/l-8?modo=voz'] });
+    render(
+      <ReproductorProvider crear={crearAudio}>
+        <VozProvider crear={crearVozSimulada}>
+          <RouterProvider router={router} />
+        </VozProvider>
+      </ReproductorProvider>,
+    );
+  };
+  const hablar = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('button', { name: 'Hablar' }));
+    await user.click(await screen.findByRole('button', { name: 'Enviar lo que dije' }));
+  };
+
+  beforeEach(() => {
+    FakeAudio.all = [];
+  });
+
+  it('reproduce el audioUrl del ciudadano, dice «Hablando…» y bloquea el micrófono hasta que termina', async () => {
+    conAudio();
+    const user = userEvent.setup({ delay: null });
+    renderLlamada((url) => new FakeAudio(url));
+    await user.click(await screen.findByRole('button', { name: 'Contestar la llamada' }));
+    await hablar(user);
+
+    await waitFor(() => expect(FakeAudio.all).toHaveLength(1));
+    const audio = FakeAudio.all[0]!;
+    expect(audio.url).toMatch(/^\/api\/voice\/audio\//);
+    expect(audio.paused).toBe(false);
+    expect(await screen.findByText('Hablando…')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Hablar' }) as HTMLButtonElement).disabled).toBe(true);
+    // El texto se ve como subtítulo mientras suena.
+    const log = screen.getByRole('log', { name: 'Transcripción en vivo' });
+    expect(within(log).getAllByText(/./).length).toBeGreaterThan(2);
+
+    audio.terminar();
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Hablar' }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.queryByText('Hablando…')).toBeNull();
+  });
+
+  it('silenciar corta el audio, suelta el micrófono y los turnos siguientes no suenan', async () => {
+    conAudio();
+    const user = userEvent.setup({ delay: null });
+    renderLlamada((url) => new FakeAudio(url));
+    await user.click(await screen.findByRole('button', { name: 'Contestar la llamada' }));
+    await hablar(user);
+    await screen.findByText('Hablando…');
+
+    const mute = screen.getByRole('button', { name: 'Silenciar las respuestas' });
+    await user.click(mute);
+    expect(mute.getAttribute('aria-pressed')).toBe('true');
+    expect(FakeAudio.all[0]!.paused).toBe(true);
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Hablar' }) as HTMLButtonElement).disabled).toBe(false));
+
+    await hablar(user);
+    await waitFor(() => expect(api.practiceTurn).toHaveBeenCalledTimes(2));
+    expect(FakeAudio.all).toHaveLength(1);
+    expect(localStorage.getItem('sg.silencio')).toBe('1');
+  });
+
+  it('si el navegador bloquea la reproducción, se ve el texto y el micrófono sigue disponible', async () => {
+    const turn = conAudio();
+    const user = userEvent.setup({ delay: null });
+    renderLlamada((url) => new FakeAudio(url, true));
+    await user.click(await screen.findByRole('button', { name: 'Contestar la llamada' }));
+    await hablar(user);
+    await waitFor(() => expect(FakeAudio.all).toHaveLength(1));
+    const res = await turn.mock.results[0]!.value;
+    const log = screen.getByRole('log', { name: 'Transcripción en vivo' });
+    expect(await within(log).findByText(res.mensajes[1]!.texto)).toBeTruthy();
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Hablar' }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.queryByText('Hablando…')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('Reproductor', () => {
+  it('toca en orden (diagnóstico: dos ciudadanos), salta un audio caído y avisa cuando termina', () => {
+    const creados: FakeAudio[] = [];
+    const estados: boolean[] = [];
+    const r = new Reproductor((url) => {
+      const a = new FakeAudio(url);
+      creados.push(a);
+      return a;
+    }, (h) => estados.push(h));
+    r.reproducir(['/a1', '/a2', '/a3']);
+    expect(creados.map((a) => a.url)).toEqual(['/a1']);
+    creados[0]!.terminar();
+    expect(creados.map((a) => a.url)).toEqual(['/a1', '/a2']);
+    creados[1]!.onerror?.('404');
+    expect(creados.at(-1)!.url).toBe('/a3');
+    creados[2]!.terminar();
+    expect(estados.at(-1)).toBe(false);
+    expect(estados.slice(0, 3)).toEqual([true, true, true]);
   });
 });

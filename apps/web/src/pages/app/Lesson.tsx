@@ -9,7 +9,7 @@ import { LoadState } from '../../components/LoadState';
 import { PageHeader, useDocTitle } from '../../components/PageHeader';
 import { useImmersive } from '../../lib/useImmersive';
 import { errorText, useLoad } from '../../lib/useLoad';
-import { usePulsarParaHablar, VOZ_MOTIVO_TEXTO, type VozMotivo } from '../../voz';
+import { SilenciarBoton, usePulsarParaHablar, useRespuestaHablada, VOZ_MOTIVO_TEXTO, type VozMotivo } from '../../voz';
 import { lessonHref } from './MyRoute';
 
 /*
@@ -313,7 +313,7 @@ const sofiaMsg = (texto: string, i: number): ChatMessage => ({
   creadoEn: new Date().toISOString(),
 });
 
-function useClass(ctx: Ctx) {
+function useClass(ctx: Ctx, onRespuesta?: (mensajes: ChatMessage[]) => void) {
   const guion = c<string[]>(ctx.lesson, 'guion') ?? [];
   const [messages, setMessages] = useState<ChatMessage[]>(() =>
     ctx.progreso?.mensajes.length ? ctx.progreso.mensajes : guion.map(sofiaMsg),
@@ -332,6 +332,7 @@ function useClass(ctx: Ctx) {
       try {
         const res = await api.answerLesson(ctx.lesson.id, { respuesta: t, modo });
         setMessages((m) => [...m, ...replyOf(res.mensajes)]);
+        onRespuesta?.(res.mensajes);
         if (res.completada) setDone(true);
       } catch (e) {
         setMessages((m) => m.filter((x) => x.id !== own.id));
@@ -340,7 +341,7 @@ function useClass(ctx: Ctx) {
         setBusy(false);
       }
     },
-    [ctx.lesson.id],
+    [ctx.lesson.id, onRespuesta],
   );
   return { messages, done, busy, error, say };
 }
@@ -456,7 +457,9 @@ function ClassChat({ ctx }: { ctx: Ctx }) {
 function ClassCall({ ctx }: { ctx: Ctx }) {
   useDocTitle('Clase en vivo con Sofía');
   useImmersive();
-  const { messages, done, busy, error, say } = useClass(ctx);
+  const voz = useRespuestaHablada();
+  // Sofía responde hablando; el subtítulo muestra el mismo texto.
+  const { messages, done, busy, error, say } = useClass(ctx, voz.reproducir);
   const [cc, setCc] = useState(true);
   const [secs, setSecs] = useState(0);
   const [typing, setTyping] = useState<VozMotivo | 'elegido' | null>(null);
@@ -558,20 +561,24 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
               </form>
             ) : (
               <>
-                <p className="call__status" role="status">
-                  {busy ? 'Sofía está pensando…' : ptt.estado === 'escuchando' ? 'Te está escuchando' : 'Tu turno: responde en voz alta'}
-                </p>
+                <div className="call__status-row">
+                  <p className="call__status" role="status">
+                    {busy ? 'Sofía está pensando…' : voz.hablando ? 'Hablando…' : ptt.estado === 'escuchando' ? 'Te está escuchando' : 'Tu turno: responde en voz alta'}
+                  </p>
+                  <SilenciarBoton silencio={voz.silencio} onClick={voz.alternarSilencio} />
+                </div>
                 <div className="call__ctls">
                   <button type="button" className="call__ctl" aria-label="Subtítulos" aria-pressed={cc} onClick={() => setCc((v) => !v)}>
                     <Captions size={24} aria-hidden="true" />
                   </button>
-                  <PttButton estado={ptt.estado} onClick={() => void ptt.alternar()} disabled={busy} />
+                  <PttButton estado={ptt.estado} onClick={() => void ptt.alternar()} disabled={busy || voz.hablando} />
                   <button
                     type="button"
                     className="call__ctl"
                     aria-label="Tengo una pregunta: escribirla"
                     onClick={() => {
                       ptt.cancelar();
+                      voz.detener();
                       setTyping('elegido');
                     }}
                   >
@@ -589,7 +596,14 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
               </>
             )}
             {!done && !typing ? (
-              <button type="button" className="call__switch" onClick={() => setTyping('elegido')}>
+              <button
+                type="button"
+                className="call__switch"
+                onClick={() => {
+                  voz.detener();
+                  setTyping('elegido');
+                }}
+              >
                 <Keyboard size={16} aria-hidden="true" /> Responder escribiendo
               </button>
             ) : null}

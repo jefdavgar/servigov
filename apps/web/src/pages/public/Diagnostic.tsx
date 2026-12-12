@@ -7,7 +7,7 @@ import { api } from '../../api';
 import { CallComposer, CallScreen, CallTop, CallTranscript, CallWho, CitizenFace, PTT_STATUS, PttButton, type CallLineData } from '../../components/Call';
 import { useDocTitle } from '../../components/PageHeader';
 import { errorText } from '../../lib/useLoad';
-import { usePulsarParaHablar, VOZ_MOTIVO_TEXTO, type VozMotivo } from '../../voz';
+import { SilenciarBoton, usePulsarParaHablar, useRespuestaHablada, VOZ_MOTIVO_TEXTO, type VozMotivo } from '../../voz';
 
 /** Lo que «dice» la voz simulada en cada caso del diagnóstico. */
 const GUION_VOZ = [
@@ -147,6 +147,7 @@ function DiagnosticLive({
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const voz = useRespuestaHablada();
 
   const lastSys = live.mensajes.map((m) => m.role).lastIndexOf('sistema');
   const current = live.mensajes.slice(lastSys + 1);
@@ -166,6 +167,8 @@ function DiagnosticLive({
       try {
         const res = await api.diagnosticTurn(live.id, { texto: t, modo });
         setLive((l) => (l ? { ...l, mensajes: [...l.mensajes, ...res.mensajes], caso: res.casoActual, listo: res.listo } : l));
+        // Por voz, cada ciudadano responde hablando; el texto queda igual en pantalla.
+        voz.reproducir(res.mensajes);
         setDraft('');
       } catch (e) {
         setError(errorText(e));
@@ -173,15 +176,16 @@ function DiagnosticLive({
         setSending(false);
       }
     },
-    [live.id, sending, setLive],
+    [live.id, sending, setLive, voz],
   );
 
   const toChat = useCallback(
     (motivo: VozMotivo) => {
+      voz.detener();
       setMode('chat');
       setNotice(VOZ_MOTIVO_TEXTO[motivo]);
     },
-    [setMode],
+    [setMode, voz],
   );
   const ptt = usePulsarParaHablar(
     { proposito: 'diagnostico', refId: live.id, guion: GUION_VOZ },
@@ -251,15 +255,19 @@ function DiagnosticLive({
           </>
         ) : mode === 'voz' ? (
           <>
-            <p className="call__status" role="status">
-              {sending ? 'Enviando…' : PTT_STATUS[ptt.estado]}
-            </p>
-            <PttButton estado={ptt.estado} onClick={() => void ptt.alternar()} disabled={sending} />
+            <div className="call__status-row">
+              <p className="call__status" role="status">
+                {sending ? 'Enviando…' : voz.hablando ? 'Hablando…' : PTT_STATUS[ptt.estado]}
+              </p>
+              <SilenciarBoton silencio={voz.silencio} onClick={voz.alternarSilencio} />
+            </div>
+            <PttButton estado={ptt.estado} onClick={() => void ptt.alternar()} disabled={sending || voz.hablando} />
             <button
               type="button"
               className="call__switch"
               onClick={() => {
                 ptt.cancelar();
+                voz.detener();
                 setMode('chat');
               }}
             >

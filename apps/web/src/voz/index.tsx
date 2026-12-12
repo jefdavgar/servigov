@@ -7,6 +7,7 @@ import { vozMotivo, type CrearVoz, type VozCliente, type VozMotivo, type VozOpci
 export * from './types';
 export { crearVozSimulada } from './simulada';
 export { crearVozReal } from './real';
+export * from './reproductor';
 
 /** Con el cliente simulado la voz también es simulada; con la API real, voz real. */
 export const crearVozPorDefecto: CrearVoz = (o) => (apiMode === 'http' ? crearVozReal(api, o) : crearVozSimulada(o));
