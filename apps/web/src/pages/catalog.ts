@@ -37,6 +37,7 @@ export const PAGES: PageDef[] = [
   { path: '/app/reportar', title: 'Me pasó esto', boards: [], zone: 'app' },
   { path: '/app/reportes', title: 'Mis reportes', boards: [], zone: 'app' },
   { path: '/app/actividades', title: 'Actividades de mi entidad', boards: [], zone: 'app' },
+  { path: '/app/sesiones', title: 'Mis sesiones', boards: [], zone: 'app' },
 
   { path: '/admin', title: 'Tablero del líder', boards: ['D11'], zone: 'admin' },
   { path: '/admin/servidores', title: 'Servidores y accesos', boards: ['D12'], zone: 'admin' },
@@ -45,5 +46,6 @@ export const PAGES: PageDef[] = [
   { path: '/admin/revision', title: 'Revisión humana', boards: ['D15'], zone: 'admin' },
   { path: '/admin/reportes', title: 'Reportes «me pasó esto»', boards: [], zone: 'admin' },
   { path: '/admin/actividades', title: 'Actividades de la entidad', boards: [], zone: 'admin' },
+  { path: '/admin/sesiones', title: 'Sesiones de la entidad', boards: [], zone: 'admin' },
 ];
 

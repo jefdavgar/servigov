@@ -1,0 +1,72 @@
+/* Agendamiento de las 3 sesiones: «Mis sesiones» (servidor) y «Sesiones de mi entidad» (enlace). Solo tokens de @servigov/ui. */
+
+/* ---------- servidor: Mis sesiones ---------- */
+.ses-page { display: flex; flex-direction: column; gap: var(--sp-4); }
+.ses-grid { display: grid; gap: var(--sp-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1024px) { .ses-grid { grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); } }
+
+.ses-mine { display: flex; flex-direction: column; gap: var(--sp-3); }
+.ses-mine__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.ses-mine__head h2 { margin: 0; color: var(--ink); }
+.ses-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.ses-row { display: flex; align-items: center; gap: var(--sp-3); min-height: 64px; padding: var(--sp-2) var(--sp-3); border-radius: var(--rad-m); background: var(--bg); border: 1px solid var(--line); }
+.ses-row--on { background: var(--white); border-color: var(--g300); }
+.ses-row--moving { border-color: var(--t500); box-shadow: var(--focus-ring); }
+.ses-row__n { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--track); color: var(--muted); }
+.ses-row--on .ses-row__n { background: var(--g100); color: var(--g700); }
+.ses-row__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ses-row__title { font-weight: 700; color: var(--ink); }
+.ses-row__acts { flex: none; display: flex; align-items: center; gap: var(--sp-2); }
+
+.ses-cal { display: flex; flex-direction: column; gap: var(--sp-4); }
+.ses-cal__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); flex-wrap: wrap; }
+.ses-cal__head h2 { margin: 0; color: var(--ink); }
+.ses-week { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.ses-week__label { font-family: var(--font-display); font-size: var(--fs-m); color: var(--ink); }
+
+.ses-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-2); }
+.ses-day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 72px; padding: var(--sp-2) 2px; border-radius: var(--rad-m); border: 1px solid var(--line); background: var(--white); color: var(--ink); font: inherit; cursor: pointer; }
+.ses-day:focus-visible, .ses-slot:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.ses-day:disabled { background: var(--bg); color: var(--faint); cursor: not-allowed; }
+.ses-day__w { font-size: var(--fs-xs); text-transform: capitalize; color: var(--muted); }
+.ses-day__n { font-family: var(--font-display); font-size: var(--fs-l); line-height: 1; }
+.ses-day__m { font-size: 11px; line-height: 1.1; min-height: 12px; color: var(--g700); font-weight: 600; }
+.ses-day:disabled .ses-day__m { color: var(--faint); }
+.ses-day--on { background: var(--cta); color: var(--white); border-color: transparent; }
+.ses-day--on .ses-day__w, .ses-day--on .ses-day__m { color: var(--white); }
+.ses-day--has:not(.ses-day--on) { border-color: var(--g300); }
+
+.ses-slots { display: grid; gap: var(--sp-2); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 640px) { .ses-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ses-slot { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 84px; padding: var(--sp-3); border-radius: var(--rad-m); border: 1px solid var(--line-strong); background: var(--white); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ses-slot:hover:not(:disabled) { border-color: var(--t500); }
+.ses-slot__h { font-family: var(--font-display); font-size: var(--fs-l); line-height: 1; }
+.ses-slot__r { font-size: var(--fs-s); color: var(--muted); }
+.ses-slot__c { margin-top: auto; font-size: var(--fs-xs); font-weight: 600; color: var(--t700); }
+.ses-slot:disabled { background: var(--bg); border-color: var(--line); color: var(--faint); cursor: not-allowed; }
+.ses-slot:disabled .ses-slot__r, .ses-slot:disabled .ses-slot__c { color: var(--faint); }
+.ses-slot--mine:disabled { background: var(--g50); border-color: var(--g300); color: var(--g700); }
+.ses-slot--on { background: var(--cta); color: var(--white); border-color: transparent; }
+.ses-slot--on .ses-slot__r, .ses-slot--on .ses-slot__c { color: var(--white); }
+.ses-empty { margin: 0; padding: var(--sp-5) 0; text-align: center; }
+.ses-confirm { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+@media (max-width: 767px) { .ses-confirm .sg-btn { flex: 1; } }
+
+/* ---------- enlace: Sesiones de mi entidad ---------- */
+.ses-admin { display: flex; flex-direction: column; gap: var(--sp-4); }
+.ses-kpi__of { font-family: var(--font-body); font-size: var(--fs-s); color: var(--muted); }
+.ses-card { display: flex; flex-direction: column; gap: var(--sp-3); }
+.ses-card__bar { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.ses-people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ses-person { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+.ses-person:first-child { border-top: 0; }
+.ses-person__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.ses-person__name { display: flex; flex-direction: column; min-width: 0; }
+.ses-person__dates { list-style: none; margin: 0; padding: 0; }
+.ses-days-list { display: grid; gap: var(--sp-3); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) { .ses-days-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ses-dayhead { margin: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); color: var(--ink); text-transform: capitalize; }
+.ses-line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); min-height: var(--touch); padding: var(--sp-2) 0; border-top: 1px solid var(--line); }
+.ses-line:first-child { border-top: 0; }
+.ses-line__time { color: var(--t700); font-weight: 700; white-space: nowrap; }
+.ses-line__who { min-width: 0; overflow-wrap: anywhere; }

@@ -99,6 +99,12 @@ export function createHttpClient(baseUrl = '', fetchImpl: typeof fetch = (...a) 
     myActivities: () => call('myActivities'),
     attendActivity: (id) => call('attendActivity', { params: { id } }),
     puntos: () => call('puntos'),
+    agendaSemana: (query) => call('agendaSemana', { query: query ?? {} }),
+    mySessions: () => call('mySessions'),
+    bookSession: (body) => call('bookSession', { body }),
+    rescheduleSession: (id, body) => call('rescheduleSession', { params: { id }, body }),
+    cancelSession: (id) => call('cancelSession', { params: { id } }),
+    entitySessions: (query) => call('entitySessions', { query: query ?? {} }),
     programDashboard: (query) => call('programDashboard', { query }),
   };
 }

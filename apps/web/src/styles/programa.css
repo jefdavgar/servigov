@@ -258,7 +258,7 @@
 .paso--cerrado .paso__dot { background: var(--lock); border-color: var(--lock); color: var(--faint); }
 
 /* Atajos: tres mosaicos */
-.atajos { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
+.atajos { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-2); }
 .atajo { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: var(--sp-3) var(--sp-2); background: var(--white); border: 1px solid var(--line); border-radius: 16px; text-decoration: none; color: var(--ink); font-weight: 600; font-size: 13px; text-align: center; line-height: 1.2; }
 .atajo:active { transform: scale(0.98); }
 .atajo__ico { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; }
