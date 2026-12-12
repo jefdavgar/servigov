@@ -10,9 +10,15 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.5",
     "@servigov/contracts": "workspace:*",
+    "@servigov/db": "workspace:*",
     "fastify": "^5.12.9",
+    "nodemailer": "^10.6.6",
     "tsx": "^4.23.15",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "^8.0.2"
   }
 }

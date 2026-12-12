@@ -1,8 +1,11 @@
 import { buildApp } from './app';
 import { loadEnv } from './env';
+import { createServices } from './services';
 
 const env = loadEnv();
-const app = await buildApp({ env });
+const services = await createServices(env);
+const app = await buildApp({ env, deps: services.deps });
+app.addHook('onClose', () => services.db.close());
 
 try {
   await app.listen({ host: env.HOST, port: env.PORT });
