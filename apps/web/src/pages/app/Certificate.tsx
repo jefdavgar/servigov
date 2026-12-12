@@ -249,7 +249,7 @@ function CertificateView({ data }: { data: Extract<Loaded, { kind: 'ok' }> }) {
               </p>
             ) : null}
           </Card>
-          <Link to="/app" className="link-strong">
+          <Link to="/app" className={buttonClass({ variant: 'secondary', block: true })}>
             Seguir mi ruta
           </Link>
         </aside>
