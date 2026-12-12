@@ -2,6 +2,7 @@ import type { Analitica } from '@servigov/analitica';
 import type { Repos } from '@servigov/db';
 import type { Decisiones } from '@servigov/decisiones';
 import type { Fuentes } from '@servigov/fuentes';
+import type { AgendaProvider } from './services/agenda';
 import type { AiServices } from './services/ai';
 import type { AudioCache } from './services/audio-cache';
 import type { Mailer } from './services/mailer';
@@ -19,5 +20,7 @@ export interface AppDeps {
   decisiones: Decisiones;
   /** Trámites SUIT y entidades SIGEP (Croma o copias guardadas). */
   fuentes: Fuentes;
+  /** Conector de agendamiento de las 3 sesiones; sin él, `crearAgenda(env)` (local por defecto). */
+  agenda?: AgendaProvider;
   now: () => Date;
 }
