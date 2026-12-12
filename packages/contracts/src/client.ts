@@ -46,6 +46,9 @@ export interface ApiClient {
 
   // Aditivos (frente API, segunda tanda): opcionales hasta que el front los implemente.
   adminDashboard?(query?: A.AdminDashboardQuery): Promise<A.AdminDashboardResponse>;
+  adminLearnerRoute?(userId: Id): Promise<A.AdminLearnerRouteResponse>;
+  adminUpdateLearnerRoute?(userId: Id, body: A.AdminLearnerRouteUpdateRequest): Promise<A.AdminLearnerRouteResponse>;
+  adminPendingRoutes?(): Promise<A.AdminPendingRoutesResponse>;
 }
 
 /** Error que lanzan ambas implementaciones del cliente. */

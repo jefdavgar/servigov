@@ -142,12 +142,31 @@ export const MyRouteResponse = z.object({
 });
 export type MyRouteResponse = z.infer<typeof MyRouteResponse>;
 
+/**
+ * Ruta sugerida por el diagnóstico (Jev, track B). Se aplica de inmediato (specs §3 regla 4)
+ * y queda `pendiente` hasta que la mentora o el admin la confirma o la ajusta.
+ */
+export const DiagnosticRouteSuggestion = z.object({
+  /** Unidades que conviene hacer (incluye siempre las obligatorias). */
+  sugeridas: z.array(Id),
+  /** Opcionales que se proponen saltar (son las que quedan saltadas al aplicar). */
+  saltables: z.array(Id),
+  /** Jev no estuvo seguro: no se saltan y decide una persona. */
+  paraPersona: z.array(Id),
+  estado: z.enum(['pendiente', 'confirmada', 'ajustada']),
+  revisadaPor: PersonRef.nullable(),
+  revisadaEn: IsoDateTime.nullable(),
+});
+export type DiagnosticRouteSuggestion = z.infer<typeof DiagnosticRouteSuggestion>;
+
 /** El diagnóstico nunca se muestra como nota: solo fortalezas, focos y la ruta resultante. */
 export const DiagnosticFinishResponse = z.object({
   ruta: MyRouteResponse,
   fortalezas: z.array(z.string()),
   focos: z.array(z.string()),
   unidadesSaltadas: z.array(Id),
+  /** Aditivo (frente API): la sugerencia y su estado de confirmación humana. */
+  sugerencia: DiagnosticRouteSuggestion.optional(),
 });
 export type DiagnosticFinishResponse = z.infer<typeof DiagnosticFinishResponse>;
 
@@ -218,6 +237,8 @@ export const VoiceSessionResponse = z.object({
   token: z.string().min(1),
   expiraEn: IsoDateTime,
   vozId: z.string().nullable(),
+  /** Aditivo (frente API): true = credencial falsa del modo simulado (no sirve con ElevenLabs). */
+  simulada: z.boolean().optional(),
 });
 export type VoiceSessionResponse = z.infer<typeof VoiceSessionResponse>;
 
@@ -375,3 +396,42 @@ export const AdminDashboardResponse = z.object({
   certificadosEmitidos: z.array(z.object({ entityId: Id, routeId: Id, mes: z.string(), certificados: z.number().int().min(0) })),
 });
 export type AdminDashboardResponse = z.infer<typeof AdminDashboardResponse>;
+
+// ---------- admin: ruta de un servidor (aditivo, frente API) ----------
+/** Unidades de la ruta de un servidor: la mentora arma el plan (D15/M21) y confirma la ruta del diagnóstico. */
+export const AdminLearnerRouteResponse = z.object({
+  servidor: PersonRef,
+  ruta: Route,
+  unidades: z.array(
+    z.object({
+      unidad: Unit,
+      orden: z.number().int().min(0),
+      obligatoria: z.boolean(),
+      saltada: z.boolean(),
+      estado: UnitStatus,
+      /** Lecciones de la unidad (para enlazar el plan a una lección). */
+      lecciones: z.array(z.object({ id: Id, titulo: z.string(), tipo: Lesson.shape.tipo })),
+    }),
+  ),
+  avance: Score,
+  /** Último diagnóstico terminado (sin notas: fortalezas, focos y la sugerencia). */
+  diagnostico: z
+    .object({
+      fortalezas: z.array(z.string()),
+      focos: z.array(z.string()),
+      sugerencia: DiagnosticRouteSuggestion,
+      terminadoEn: IsoDateTime,
+    })
+    .nullable(),
+});
+export type AdminLearnerRouteResponse = z.infer<typeof AdminLearnerRouteResponse>;
+
+/** La mentora o el admin confirma (misma lista) o ajusta las unidades saltadas. Solo opcionales. */
+export const AdminLearnerRouteUpdateRequest = z.object({ unidadesSaltadas: z.array(Id) });
+export type AdminLearnerRouteUpdateRequest = z.input<typeof AdminLearnerRouteUpdateRequest>;
+
+/** Rutas de diagnóstico que esperan confirmación humana en la entidad. */
+export const AdminPendingRoutesResponse = z.object({
+  items: z.array(z.object({ servidor: PersonRef, terminadoEn: IsoDateTime, sugerencia: DiagnosticRouteSuggestion })),
+});
+export type AdminPendingRoutesResponse = z.infer<typeof AdminPendingRoutesResponse>;
