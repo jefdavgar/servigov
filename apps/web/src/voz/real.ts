@@ -123,7 +123,7 @@ const motivoDe = (tipo: string): VozMotivo => (tipo === 'auth_error' ? 'sin_cred
  * se cierra solo cuando el micrófono lleva SILENCIO_FIN_MS sin voz (medido por nivel de audio, que
  * reacciona al instante; el texto parcial llega tarde). Una pausa para pensar no corta la frase.
  */
-export const SILENCIO_FIN_MS = 1500;
+export const SILENCIO_FIN_MS = 2000;
 /** Si el texto no cambia en este tiempo, se cierra igual (ruido de fondo que parece voz). */
 const TEXTO_QUIETO_MS = 4000;
 /** Voz = nivel por encima de este múltiplo del ruido de fondo (y de un mínimo absoluto). */
