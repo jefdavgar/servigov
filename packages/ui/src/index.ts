@@ -23,6 +23,7 @@ export { ListRow, type ListRowProps, type ListRowKind } from './components/ListR
 export { Stepper, type StepperProps } from './components/Stepper';
 export { Toast, type ToastProps } from './components/Toast';
 export { Dots, type DotsProps } from './components/Dots';
+export { FaceRating, type FaceRatingProps } from './components/FaceRating';
 export { IconButton, type IconButtonProps } from './components/IconButton';
 export {
   AppShell,

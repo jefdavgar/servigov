@@ -620,3 +620,22 @@ a.sg-lrow:hover, button.sg-lrow:hover { border-color: var(--t300); }
   font-weight: 600;
 }
 .sg-offline svg { flex: none; }
+
+/* ---------- FaceRating (1 a 5 caritas) ---------- */
+.sg-faces { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.sg-faces__opt {
+  width: var(--control);
+  height: var(--control);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--muted);
+  cursor: pointer;
+}
+.sg-faces__opt:hover:not(:disabled) { border-color: var(--t300); color: var(--t700); }
+.sg-faces__opt:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.sg-faces__opt:disabled { cursor: default; opacity: 0.6; }
+.sg-faces__opt--on { background: var(--t50); border-color: var(--t600); color: var(--t700); opacity: 1 !important; }
