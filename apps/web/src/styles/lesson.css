@@ -41,9 +41,13 @@
 .class-live__caption small { display: block; font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--on-call); margin-bottom: 2px; }
 .class-live__caption .class-live__me { background: var(--call-me); align-self: flex-end; }
 .class-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
-.class-steps li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--rad-s); border: 1px solid var(--line); }
-.class-steps li[data-s='now'] { border-color: var(--t300); background: var(--t50); font-weight: 700; }
-.class-steps li[data-s='ok'] { color: var(--muted); }
+.class-steps li { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--touch); }
+.class-steps__n { flex: none; width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: var(--fs-s); font-weight: 800; background: var(--bg); color: var(--muted); }
+.class-steps li[data-s='ok'] .class-steps__n { background: var(--g50); color: var(--g700); }
+.class-steps li[data-s='now'] { font-weight: 700; }
+.class-steps li[data-s='now'] .class-steps__n { background: var(--b600); color: var(--white); }
+.class-steps li[data-s='next'] { color: var(--muted); }
+.class-live__tile { display: none; }
 
 @media (min-width: 768px) {
   .lesson-grid { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
@@ -51,6 +55,7 @@
   .class-live__grid { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
   .class-live__side { display: flex; flex-direction: column; gap: var(--sp-3); }
   .class-live .call { max-width: none; margin: 0; }
+  .class-live__tile { display: block; align-self: flex-end; margin: 0 var(--sp-5); padding: var(--sp-3) var(--sp-4); border-radius: var(--rad-m); background: var(--glass); border: 1px solid var(--glass-strong); color: var(--on-call); font-size: var(--fs-s); }
 }
 @media (max-width: 767px) {
   html[data-immersive] .class-live { gap: 0; }

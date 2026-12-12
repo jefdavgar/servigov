@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { Captions, ChevronLeft, Hand, Keyboard, Mic, Pause, Play, SendHorizontal } from 'lucide-react';
+import { Captions, Check, ChevronLeft, Hand, Keyboard, Lightbulb, Mic, Pause, PhoneOff, Play, SendHorizontal } from 'lucide-react';
 import type { ChatMessage, Lesson, MyRouteResponse } from '@servigov/contracts';
 import { AiTag, Badge, Bubble, Button, buttonClass, Card, Chip, IconButton, SofiaAvatar } from '@servigov/ui';
 import { api } from '../../api';
@@ -451,6 +451,7 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
   const [secs, setSecs] = useState(0);
   const [typing, setTyping] = useState<VozMotivo | 'elegido' | null>(null);
   const [draft, setDraft] = useState('');
+  const [hint, setHint] = useState(false);
   const navigate = useNavigate();
   const dur = c<number>(ctx.lesson, 'duracionSeg') ?? 180;
   const idea = c<string>(ctx.lesson, 'ideaClave');
@@ -477,7 +478,16 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
       <PageHeader title="Clase en vivo con Sofía" subtitle="3 minutos, uno a uno, con voz." srOnlyOnMobile />
       <div className="class-live__grid">
         <CallScreen tone="tutor" label="Clase en vivo con Sofía" landmark={false}>
-          <CallTop back="/app" backLabel="Salir de la clase" badge="Voz generada con IA" right={`${mmss(secs)} / ${mmss(dur)}`} />
+          <CallTop
+            back={`/app/leccion/${ctx.lesson.id}`}
+            backLabel="Volver a la clase por chat"
+            badge="Voz generada con IA"
+            right={
+              <>
+                {done ? null : <span className="call__live">En vivo</span>} {mmss(secs)} / {mmss(dur)}
+              </>
+            }
+          />
           <CallWho avatar={<SofiaAvatar size={96} />} name="Sofía" role={`Tutora con IA · clase en vivo · voz generada con IA`} />
           <div className="class-live__caption" aria-live="polite">
             {cc && caption ? (
@@ -488,6 +498,17 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
             ) : null}
             {messages.at(-1)?.role === 'servidor' ? <p className="class-live__me">Tú: {messages.at(-1)!.texto}</p> : null}
           </div>
+          <p className="class-live__tile" aria-hidden="true">
+            Tú · {typing ? 'escribiendo' : ptt.estado === 'escuchando' ? 'micrófono abierto' : 'micrófono en pausa'}
+          </p>
+          {hint && idea ? (
+            <div className="call__card" role="status">
+              <Lightbulb size={20} aria-hidden="true" />
+              <p>
+                <b>Pista de Sofía (IA):</b> {idea}
+              </p>
+            </div>
+          ) : null}
           {typing ? (
             <p className="call__notice" role="status">
               {typing === 'elegido' ? 'Escríbele a Sofía; ella te responde igual.' : VOZ_MOTIVO_TEXTO[typing].replace('la evaluación es la misma', 'Sofía te responde igual')}
@@ -542,6 +563,14 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
                   >
                     <Hand size={24} aria-hidden="true" />
                   </button>
+                  {idea ? (
+                    <button type="button" className="call__ctl" aria-label="Pedir una pista" aria-pressed={hint} onClick={() => setHint((v) => !v)}>
+                      <Lightbulb size={24} aria-hidden="true" />
+                    </button>
+                  ) : null}
+                  <Link to="/app" className="call__ctl call__ctl--end" aria-label="Salir de la clase">
+                    <PhoneOff size={24} aria-hidden="true" />
+                  </Link>
                 </div>
               </>
             )}
@@ -556,13 +585,22 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
           <Card className="stack-card">
             <span className="sg-t-s sg-muted">{ctx.unit ? `Unidad ${ctx.unit.orden + 1} · ${ctx.unit.unidad.titulo}` : ctx.lesson.titulo}</span>
             {pasos.length > 0 ? (
-              <ol className="class-steps">
-                {pasos.map((p, i) => (
-                  <li key={p} data-s={done || i < step ? 'ok' : i === step ? 'now' : ''}>
-                    <span>{p}</span>
-                    {!done && i === step ? <Badge tone="now">Ahora</Badge> : null}
-                  </li>
-                ))}
+              <ol className="class-steps" aria-label="Pasos de la clase">
+                {pasos.map((p, i) => {
+                  const s = done || i < step ? 'ok' : i === step ? 'now' : 'next';
+                  return (
+                    <li key={p} data-s={s} aria-current={s === 'now' ? 'step' : undefined}>
+                      <span className="class-steps__n" aria-hidden="true">
+                        {s === 'ok' ? <Check size={16} /> : i + 1}
+                      </span>
+                      <span className="grow">
+                        {p}
+                        {s === 'ok' ? <span className="sg-sr-only"> (hecho)</span> : s === 'next' ? <span className="sg-sr-only"> (pendiente)</span> : null}
+                      </span>
+                      {s === 'now' ? <Badge tone="now">Ahora</Badge> : null}
+                    </li>
+                  );
+                })}
               </ol>
             ) : null}
           </Card>

@@ -118,6 +118,19 @@ describe('M11 · video', () => {
   });
 });
 
+describe('M13/D04 · clase en vivo', () => {
+  it('tiene colgar, pastilla «En vivo» y pasos con estado', async () => {
+    renderAt('/app/clase?modo=voz');
+    const colgar = await screen.findByRole('link', { name: 'Salir de la clase' });
+    expect(colgar.getAttribute('href')).toBe('/app');
+    expect(document.querySelector('.call__live')?.textContent).toBe('En vivo');
+    const pasos = screen.getByRole('list', { name: 'Pasos de la clase' });
+    const ahora = within(pasos).getAllByRole('listitem').filter((li) => li.getAttribute('aria-current') === 'step');
+    expect(ahora).toHaveLength(1);
+    expect(within(ahora[0]!).getByText('Ahora')).toBeTruthy();
+  });
+});
+
 describe('M14 · quiz con Sofía', () => {
   it('la API califica cada respuesta (sin exponer la correcta) y al final muestra el resultado', async () => {
     const user = userEvent.setup({ delay: null });
