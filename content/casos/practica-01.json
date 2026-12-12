@@ -1,0 +1,23 @@
+{
+  "id": "caso-prac-01",
+  "tipo": "practica",
+  "unitId": "unidad-empatia",
+  "titulo": "Tercera visita por el recibo",
+  "canal": "presencial",
+  "personaSimulada": "Rosa Amaya, 58 años, comerciante de Kennedy; está cansada de hacer filas y habla rápido.",
+  "situacion": "Rosa viene por tercera vez porque necesita el recibo del impuesto de su local y en cada visita le dieron una indicación distinta.",
+  "objetivo": "Reconocer la frustración de Rosa, darle una sola indicación clara para obtener el recibo y dejarle un canal de seguimiento.",
+  "vozId": null,
+  "datosCorrectos": [
+    "El recibo se puede descargar en el portal oficial de la Secretaría de Hacienda o pedir en un punto de atención.",
+    "Para obtenerlo se necesita un dato de identificación del predio, como el CHIP o la matrícula inmobiliaria.",
+    "Si el sistema presenta un error, se registra una solicitud con número de radicado para hacerle seguimiento."
+  ],
+  "guion": [
+    { "texto": "Buenos días. Vengo por lo del recibo del impuesto del local y ya es la tercera vez que vengo. Cada persona me dice una cosa distinta.", "emocion": 4 },
+    { "texto": "Es que yo tengo el negocio solo y cada vez que vengo lo tengo que cerrar.", "emocion": 3 },
+    { "texto": "¿Y ese número del predio dónde lo encuentro?", "emocion": 2 },
+    { "texto": "¿Y si me vuelve a salir error en la página?", "emocion": 2 }
+  ],
+  "cierre": "Bueno, mija, gracias. Por lo menos usted sí me explicó."
+}

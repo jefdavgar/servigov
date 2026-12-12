@@ -137,7 +137,8 @@ export type PlanItem = z.infer<typeof PlanItem>;
 /** Nota IA y nota mentora por criterio (se guarda siempre, también al confirmar). */
 export const CriterionAdjustment = z.object({
   criterio: CriterionId,
-  puntajeIa: Score,
+  /** null cuando no hubo propuesta válida de la IA (`evaluacion_invalida`). */
+  puntajeIa: Score.nullable(),
   puntajeMentora: Score,
 });
 export type CriterionAdjustment = z.infer<typeof CriterionAdjustment>;

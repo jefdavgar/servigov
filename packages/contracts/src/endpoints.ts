@@ -21,6 +21,8 @@ export const endpoints = {
 
   authCode: { method: 'POST', path: '/api/auth/code', body: A.AuthCodeRequest, response: A.AuthCodeResponse },
   authVerify: { method: 'POST', path: '/api/auth/verify', body: A.AuthVerifyRequest, response: A.AuthVerifyResponse },
+  authMe: { method: 'GET', path: '/api/auth/me', response: A.AuthMeResponse },
+  authLogout: { method: 'POST', path: '/api/auth/logout', response: A.AuthLogoutResponse },
 
   adminCreateUser: { method: 'POST', path: '/api/admin/users', body: A.AdminCreateUserRequest, response: A.AdminCreateUserResponse },
   adminListUsers: { method: 'GET', path: '/api/admin/users', query: A.AdminListUsersQuery, response: A.AdminListUsersResponse },

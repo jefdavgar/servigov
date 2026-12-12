@@ -1,0 +1,23 @@
+{
+  "id": "caso-prac-03",
+  "tipo": "practica",
+  "unitId": "unidad-informacion",
+  "titulo": "Permiso para un bazar en el parque",
+  "canal": "virtual",
+  "personaSimulada": "Lina Mora, 35 años, organiza un bazar comunitario en Engativá; escribe con muchas preguntas seguidas.",
+  "situacion": "Lina quiere hacer un bazar en el parque del barrio dentro de tres semanas y pregunta por chat qué permiso necesita y cuánto cuesta.",
+  "objetivo": "Dar la información que se sabe con certeza, remitir a la ficha oficial del trámite para requisitos y costos, y no inventar plazos ni tarifas.",
+  "vozId": null,
+  "datosCorrectos": [
+    "El uso temporal de un parque para un evento requiere solicitar autorización ante la entidad competente antes del evento.",
+    "Los requisitos dependen del tipo de evento y del número de asistentes; se consultan en la ficha oficial del trámite.",
+    "No se deben confirmar costos ni plazos que no estén en la ficha oficial; si hay duda, se verifica antes de responder."
+  ],
+  "guion": [
+    { "texto": "Hola, buenas. Queremos hacer un bazar en el parque del barrio en tres semanas. ¿Qué permiso necesito y cuánto vale?", "emocion": 2 },
+    { "texto": "¿Y con tres semanas alcanzo? Una vecina me dijo que eso sale en dos días.", "emocion": 2 },
+    { "texto": "¿Me puede decir de una vez cuánto cuesta para ir recogiendo la plata?", "emocion": 3 },
+    { "texto": "Ok. ¿Y dónde veo eso que me dice?", "emocion": 1 }
+  ],
+  "cierre": "Perfecto, ya miro la ficha y le cuento a la junta. Gracias."
+}

@@ -12,7 +12,9 @@
     "dev:api": "corepack pnpm --filter @servigov/api dev",
     "build": "corepack pnpm -r build",
     "test": "corepack pnpm -r test",
-    "typecheck": "corepack pnpm -r typecheck"
+    "typecheck": "corepack pnpm -r typecheck",
+    "db:migrate": "corepack pnpm --filter @servigov/db db:migrate",
+    "db:seed": "corepack pnpm --filter @servigov/db db:seed"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

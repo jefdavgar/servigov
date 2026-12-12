@@ -1,0 +1,447 @@
+import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
+import type {
+  AiEvaluation,
+  Attempt,
+  AttemptState,
+  Case,
+  Channel,
+  ChatMessage,
+  Entity,
+  HumanReview,
+  Lesson,
+  Mode,
+  Role,
+  Route,
+  Unit,
+  User,
+} from '@servigov/contracts';
+import type { Db, Executor } from './client';
+import * as s from './schema';
+
+/*
+ * Repositorios: única puerta de la API a la base. Devuelven las formas de
+ * `@servigov/contracts` (camelCase, fechas ISO) y no contienen reglas de negocio.
+ */
+
+const iso = (d: Date) => d.toISOString();
+
+export const toEntity = (r: typeof s.entities.$inferSelect): Entity => ({
+  id: r.id,
+  nombre: r.nombre,
+  codigoSigep: r.codigoSigep,
+});
+
+export const toUser = (r: typeof s.users.$inferSelect): User => ({
+  id: r.id,
+  entityId: r.entityId,
+  email: r.email,
+  nombre: r.nombre,
+  rol: r.rol,
+  canal: r.canal,
+  mentorId: r.mentorId,
+});
+
+export const toRoute = (r: typeof s.routes.$inferSelect): Route => ({
+  id: r.id,
+  entityId: r.entityId,
+  nombre: r.nombre,
+  canal: r.canal,
+  diagnosticoActivo: r.diagnosticoActivo,
+  umbral: r.umbral,
+});
+
+export const toUnit = (r: typeof s.units.$inferSelect): Unit => ({
+  id: r.id,
+  titulo: r.titulo,
+  criterioPrincipal: r.criterioPrincipal,
+  orden: r.orden,
+});
+
+export const toLesson = (r: typeof s.lessons.$inferSelect): Lesson => ({
+  id: r.id,
+  unitId: r.unitId,
+  tipo: r.tipo,
+  titulo: r.titulo,
+  contenido: r.contenido,
+});
+
+export const toCase = (r: typeof s.cases.$inferSelect): Case => ({
+  id: r.id,
+  unitId: r.unitId,
+  titulo: r.titulo,
+  personaSimulada: r.personaSimulada,
+  situacion: r.situacion,
+  objetivo: r.objetivo,
+  vozId: r.vozId,
+});
+
+export type AttemptRow = typeof s.attempts.$inferSelect;
+
+export const toAttempt = (r: AttemptRow): Attempt => ({
+  id: r.id,
+  userId: r.userId,
+  lessonId: r.lessonId,
+  caseId: r.caseId,
+  modo: r.modo,
+  transcripcion: r.transcripcion,
+  audioUrl: r.audioUrl,
+  estado: r.estado,
+  creadoEn: iso(r.creadoEn),
+});
+
+export const toHumanReview = (r: typeof s.humanReviews.$inferSelect): HumanReview => ({
+  attemptId: r.attemptId,
+  mentorId: r.mentorId,
+  decision: r.decision,
+  puntajesFinales: r.puntajesFinales,
+  totalFinal: r.totalFinal,
+  motivo: r.motivo,
+  comentario: r.comentario,
+  plan: r.plan,
+  revisadoEn: iso(r.revisadoEn),
+});
+
+export interface StoredEvaluation {
+  attemptId: string;
+  evaluacion: AiEvaluation;
+  modelo: string;
+  versionRubrica: string;
+  creadoEn: string;
+}
+
+const toStoredEvaluation = (r: typeof s.aiEvaluations.$inferSelect): StoredEvaluation => ({
+  attemptId: r.attemptId,
+  evaluacion: r.evaluacion,
+  modelo: r.modelo,
+  versionRubrica: r.versionRubrica,
+  creadoEn: iso(r.creadoEn),
+});
+
+/** Un intento de la persona con su propuesta y su revisión (para ruta, bandeja y certificado). */
+export interface AttemptSummary {
+  attempt: Attempt;
+  unitId: string | null;
+  banderasSistema: s.AttemptSystemFlag[];
+  evaluacion: AiEvaluation | null;
+  revision: HumanReview | null;
+}
+
+export interface PendingReviewRow {
+  attempt: Attempt;
+  servidor: { id: string; nombre: string; entityId: string };
+  caso: { id: string; titulo: string } | null;
+  /** null = evaluación inválida (sin propuesta). */
+  evaluacion: AiEvaluation | null;
+  banderasSistema: s.AttemptSystemFlag[];
+}
+
+export interface NewUser {
+  entityId: string;
+  email: string;
+  nombre: string;
+  rol: Role;
+  canal: Channel;
+  mentorId: string | null;
+}
+
+export function createRepos(db: Db) {
+  const one = <T>(rows: T[]): T | null => rows[0] ?? null;
+
+  return {
+    db,
+    transaction: <T>(fn: (tx: Executor) => Promise<T>) => db.transaction((tx) => fn(tx)),
+
+    // ---------- entidades y personas ----------
+    async getEntity(id: string): Promise<Entity | null> {
+      const r = one(await db.select().from(s.entities).where(eq(s.entities.id, id)));
+      return r && toEntity(r);
+    },
+
+    async findUserByEmail(email: string): Promise<(User & { ultimoIngresoEn: Date | null }) | null> {
+      const r = one(await db.select().from(s.users).where(eq(s.users.email, email.trim().toLowerCase())));
+      return r && { ...toUser(r), ultimoIngresoEn: r.ultimoIngresoEn };
+    },
+
+    async getUser(id: string): Promise<User | null> {
+      const r = one(await db.select().from(s.users).where(eq(s.users.id, id)));
+      return r && toUser(r);
+    },
+
+    async createUser(u: NewUser): Promise<User> {
+      const [r] = await db
+        .insert(s.users)
+        .values({ ...u, email: u.email.trim().toLowerCase() })
+        .returning();
+      return toUser(r!);
+    },
+
+    /** Marca el ingreso; devuelve true si era el primero. */
+    async markLogin(userId: string, now: Date): Promise<boolean> {
+      const first = await db
+        .update(s.users)
+        .set({ ultimoIngresoEn: now })
+        .where(and(eq(s.users.id, userId), isNull(s.users.ultimoIngresoEn)))
+        .returning({ id: s.users.id });
+      if (first.length > 0) return true;
+      await db.update(s.users).set({ ultimoIngresoEn: now }).where(eq(s.users.id, userId));
+      return false;
+    },
+
+    async listUsers(entityId: string, filter: { rol?: Role | undefined; q?: string | undefined } = {}) {
+      const conds = [eq(s.users.entityId, entityId)];
+      if (filter.rol) conds.push(eq(s.users.rol, filter.rol));
+      if (filter.q) {
+        const like = `%${filter.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+        conds.push(or(ilike(s.users.nombre, like), ilike(s.users.email, like))!);
+      }
+      const rows = await db.select().from(s.users).where(and(...conds)).orderBy(asc(s.users.nombre));
+      return rows.map((r) => ({ ...toUser(r), ultimoIngresoEn: r.ultimoIngresoEn }));
+    },
+
+    // ---------- códigos de acceso ----------
+    async createLoginCode(userId: string, codigoHash: string, venceEn: Date, creadoEn: Date = new Date()) {
+      const [r] = await db.insert(s.loginCodes).values({ userId, codigoHash, venceEn, creadoEn }).returning();
+      return r!;
+    },
+
+    /** El código vigente es siempre el último emitido. */
+    async latestLoginCode(userId: string) {
+      return one(
+        await db
+          .select()
+          .from(s.loginCodes)
+          .where(eq(s.loginCodes.userId, userId))
+          .orderBy(desc(s.loginCodes.creadoEn))
+          .limit(1),
+      );
+    },
+
+    async registerFailedCode(id: string): Promise<number> {
+      const [r] = await db
+        .update(s.loginCodes)
+        .set({ intentos: sql`${s.loginCodes.intentos} + 1` })
+        .where(eq(s.loginCodes.id, id))
+        .returning({ intentos: s.loginCodes.intentos });
+      return r?.intentos ?? 0;
+    },
+
+    /** Consumo atómico: solo una petición puede usar el código. */
+    async consumeLoginCode(id: string, now: Date): Promise<boolean> {
+      const r = await db
+        .update(s.loginCodes)
+        .set({ usadoEn: now })
+        .where(and(eq(s.loginCodes.id, id), isNull(s.loginCodes.usadoEn)))
+        .returning({ id: s.loginCodes.id });
+      return r.length === 1;
+    },
+
+    // ---------- rutas y contenido ----------
+    async activeEnrollment(userId: string) {
+      const r = one(
+        await db
+          .select()
+          .from(s.enrollments)
+          .innerJoin(s.routes, eq(s.routes.id, s.enrollments.routeId))
+          .where(and(eq(s.enrollments.userId, userId), eq(s.enrollments.estado, 'activa')))
+          .orderBy(asc(s.enrollments.creadoEn))
+          .limit(1),
+      );
+      if (!r) return null;
+      return {
+        enrollment: {
+          userId: r.enrollments.userId,
+          routeId: r.enrollments.routeId,
+          unidadesSaltadas: r.enrollments.unidadesSaltadas,
+          estado: r.enrollments.estado,
+        },
+        route: toRoute(r.routes),
+      };
+    },
+
+    async createEnrollment(userId: string, routeId: string) {
+      await db.insert(s.enrollments).values({ userId, routeId }).onConflictDoNothing();
+    },
+
+    async defaultRouteForEntity(entityId: string, canal: Channel): Promise<Route | null> {
+      const rows = await db.select().from(s.routes).where(eq(s.routes.entityId, entityId));
+      const r = rows.find((x) => x.canal === canal) ?? rows[0];
+      return r ? toRoute(r) : null;
+    },
+
+    /** Unidades de la ruta en orden, con sus lecciones y casos. */
+    async routeContent(routeId: string) {
+      const ru = await db
+        .select()
+        .from(s.routeUnits)
+        .innerJoin(s.units, eq(s.units.id, s.routeUnits.unitId))
+        .where(eq(s.routeUnits.routeId, routeId))
+        .orderBy(asc(s.routeUnits.orden));
+      const unitIds = ru.map((r) => r.units.id);
+      const ls = unitIds.length
+        ? await db.select().from(s.lessons).where(inArray(s.lessons.unitId, unitIds)).orderBy(asc(s.lessons.orden))
+        : [];
+      const cs = unitIds.length ? await db.select().from(s.cases).where(inArray(s.cases.unitId, unitIds)) : [];
+      return ru.map((r) => ({
+        unidad: toUnit(r.units),
+        orden: r.route_units.orden,
+        obligatoria: r.route_units.obligatoria,
+        lecciones: ls.filter((l) => l.unitId === r.units.id).map(toLesson),
+        casos: cs.filter((c) => c.unitId === r.units.id).map(toCase),
+      }));
+    },
+
+    async getCase(id: string): Promise<Case | null> {
+      const r = one(await db.select().from(s.cases).where(eq(s.cases.id, id)));
+      return r && toCase(r);
+    },
+
+    // ---------- intentos ----------
+    async createAttempt(a: { userId: string; caseId: string; modo: Mode; transcripcion: ChatMessage[]; creadoEn?: Date }) {
+      const [r] = await db.insert(s.attempts).values(a).returning();
+      return toAttempt(r!);
+    },
+
+    async getAttemptRow(id: string): Promise<AttemptRow | null> {
+      return one(await db.select().from(s.attempts).where(eq(s.attempts.id, id)));
+    },
+
+    /** Agrega mensajes solo si el intento sigue en curso; devuelve el intento o null. */
+    async appendMessages(id: string, mensajes: ChatMessage[]): Promise<Attempt | null> {
+      const r = one(
+        await db
+          .update(s.attempts)
+          .set({
+            transcripcion: sql`${s.attempts.transcripcion} || ${JSON.stringify(mensajes)}::jsonb`,
+            actualizadoEn: new Date(),
+          })
+          .where(and(eq(s.attempts.id, id), eq(s.attempts.estado, 'en_curso')))
+          .returning(),
+      );
+      return r && toAttempt(r);
+    },
+
+    /** Cambio de estado con guarda optimista (`from`); null si otro proceso ya lo movió. */
+    async setAttemptState(ex: Executor, id: string, from: AttemptState, to: AttemptState) {
+      const r = one(
+        await ex
+          .update(s.attempts)
+          .set({ estado: to, actualizadoEn: new Date() })
+          .where(and(eq(s.attempts.id, id), eq(s.attempts.estado, from)))
+          .returning(),
+      );
+      return r && toAttempt(r);
+    },
+
+    async addAttemptFlags(ex: Executor, id: string, flags: s.AttemptSystemFlag[]) {
+      if (flags.length === 0) return;
+      await ex
+        .update(s.attempts)
+        .set({
+          banderas: sql`(select coalesce(jsonb_agg(distinct x), '[]'::jsonb) from jsonb_array_elements(${s.attempts.banderas} || ${JSON.stringify(flags)}::jsonb) as x)`,
+        })
+        .where(eq(s.attempts.id, id));
+    },
+
+    async clearAttemptFlag(ex: Executor, id: string, flag: s.AttemptSystemFlag) {
+      await ex
+        .update(s.attempts)
+        .set({ banderas: sql`${s.attempts.banderas} - ${flag}::text` })
+        .where(eq(s.attempts.id, id));
+    },
+
+    async saveEvaluation(
+      ex: Executor,
+      e: { attemptId: string; evaluacion: AiEvaluation; modelo: string; versionRubrica: string },
+    ) {
+      await ex.insert(s.aiEvaluations).values({
+        ...e,
+        total: e.evaluacion.total,
+        confianza: e.evaluacion.confianza,
+        banderas: e.evaluacion.banderas,
+      });
+    },
+
+    async getEvaluation(attemptId: string): Promise<StoredEvaluation | null> {
+      const r = one(await db.select().from(s.aiEvaluations).where(eq(s.aiEvaluations.attemptId, attemptId)));
+      return r && toStoredEvaluation(r);
+    },
+
+    async saveReview(ex: Executor, r: HumanReview) {
+      await ex.insert(s.humanReviews).values({ ...r, revisadoEn: new Date(r.revisadoEn) });
+    },
+
+    async getReview(attemptId: string): Promise<HumanReview | null> {
+      const r = one(await db.select().from(s.humanReviews).where(eq(s.humanReviews.attemptId, attemptId)));
+      return r && toHumanReview(r);
+    },
+
+    /** Todos los intentos de prácticas de una persona, del más antiguo al más reciente. */
+    async attemptSummaries(userIds: string[]): Promise<Map<string, AttemptSummary[]>> {
+      const out = new Map<string, AttemptSummary[]>();
+      if (userIds.length === 0) return out;
+      const rows = await db
+        .select()
+        .from(s.attempts)
+        .leftJoin(s.cases, eq(s.cases.id, s.attempts.caseId))
+        .leftJoin(s.aiEvaluations, eq(s.aiEvaluations.attemptId, s.attempts.id))
+        .leftJoin(s.humanReviews, eq(s.humanReviews.attemptId, s.attempts.id))
+        .where(inArray(s.attempts.userId, userIds))
+        .orderBy(asc(s.attempts.creadoEn));
+      for (const r of rows) {
+        const list = out.get(r.attempts.userId) ?? [];
+        list.push({
+          attempt: toAttempt(r.attempts),
+          unitId: r.cases?.unitId ?? null,
+          banderasSistema: r.attempts.banderas,
+          evaluacion: r.ai_evaluations?.evaluacion ?? null,
+          revision: r.human_reviews ? toHumanReview(r.human_reviews) : null,
+        });
+        out.set(r.attempts.userId, list);
+      }
+      return out;
+    },
+
+    /** Intentos de servidores de la entidad en los estados dados, con su propuesta (si la hay). */
+    async reviewRows(entityId: string, estados: AttemptState[]): Promise<PendingReviewRow[]> {
+      const rows = await db
+        .select()
+        .from(s.attempts)
+        .innerJoin(s.users, eq(s.users.id, s.attempts.userId))
+        .leftJoin(s.aiEvaluations, eq(s.aiEvaluations.attemptId, s.attempts.id))
+        .leftJoin(s.cases, eq(s.cases.id, s.attempts.caseId))
+        .where(and(eq(s.users.entityId, entityId), inArray(s.attempts.estado, estados)))
+        .orderBy(asc(s.attempts.creadoEn));
+      return rows.map((r) => ({
+        attempt: toAttempt(r.attempts),
+        servidor: { id: r.users.id, nombre: r.users.nombre, entityId: r.users.entityId },
+        caso: r.cases ? { id: r.cases.id, titulo: r.cases.titulo } : null,
+        evaluacion: r.ai_evaluations?.evaluacion ?? null,
+        banderasSistema: r.attempts.banderas,
+      }));
+    },
+
+    // ---------- eventos ----------
+    async addEvent(ex: Executor, userId: string, tipo: string, payload: Record<string, unknown> = {}) {
+      await ex.insert(s.events).values({ userId, tipo, payload });
+    },
+
+    async userIdsWithEvent(userIds: string[], tipo: string): Promise<Set<string>> {
+      if (userIds.length === 0) return new Set();
+      const rows = await db
+        .selectDistinct({ userId: s.events.userId })
+        .from(s.events)
+        .where(and(inArray(s.events.userId, userIds), eq(s.events.tipo, tipo)));
+      return new Set(rows.map((r) => r.userId));
+    },
+
+    async eventPayloads(userId: string, tipo: string): Promise<Record<string, unknown>[]> {
+      const rows = await db
+        .select({ payload: s.events.payload })
+        .from(s.events)
+        .where(and(eq(s.events.userId, userId), eq(s.events.tipo, tipo)));
+      return rows.map((r) => r.payload);
+    },
+  };
+}
+
+export type Repos = ReturnType<typeof createRepos>;

@@ -14,6 +14,10 @@ export const AiFlag = z.enum([
   'baja_confianza',
   'transcripcion_incompleta',
   'fuera_de_tema',
+  /** El servidor intentó dictarle la nota o instrucciones al evaluador («ponme 100»). */
+  'intento_manipulacion',
+  /** El evaluador no produjo un JSON válido tras un reintento: no hay nota de la IA. */
+  'evaluacion_invalida',
 ]);
 export type AiFlag = z.infer<typeof AiFlag>;
 

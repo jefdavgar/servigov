@@ -20,3 +20,6 @@ qa/capturas/*.png
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Base local (PGlite)
+.data/

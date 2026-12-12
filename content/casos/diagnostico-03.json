@@ -1,0 +1,22 @@
+{
+  "id": "caso-diag-03",
+  "tipo": "diagnostico",
+  "unitId": "unidad-diagnostico",
+  "titulo": "Chat sobre el recibo del predial",
+  "canal": "virtual",
+  "personaSimulada": "Valentina Ruiz, 29 años, compró su primer apartamento en Suba; escribe rápido y con prisa.",
+  "situacion": "Valentina escribe por el chat porque no le llegó el recibo del impuesto predial y teme que la multen.",
+  "objetivo": "Indicar cómo obtener el recibo por el canal oficial y qué dato del predio necesita, sin inventar fechas ni descuentos.",
+  "vozId": null,
+  "datosCorrectos": [
+    "El recibo se puede descargar en el portal oficial de la Secretaría de Hacienda.",
+    "Para descargarlo se necesita un dato de identificación del predio, como el CHIP o la matrícula inmobiliaria.",
+    "Las fechas de pago vigentes se consultan en el calendario tributario oficial."
+  ],
+  "guion": [
+    { "texto": "Hola!! no me llegó el recibo del predial y me da miedo que me cobren multa", "emocion": 3 },
+    { "texto": "ok y qué dato me piden? el apto es nuevo y no sé nada de eso", "emocion": 2 },
+    { "texto": "y hasta cuándo tengo para pagar?", "emocion": 2 }
+  ],
+  "cierre": "listo, ya lo voy a buscar. gracias!"
+}

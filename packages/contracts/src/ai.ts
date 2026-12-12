@@ -2,7 +2,7 @@ import type { VoicePurpose, VoiceSessionResponse } from './api';
 import type { ChatMessage } from './chat';
 import type { Channel, Id } from './common';
 import type { Case, Lesson } from './entities';
-import type { AiEvaluation } from './evaluation';
+import type { AiEvaluation, AiFlag } from './evaluation';
 
 /*
  * Interfaces que implementa `packages/ai` y consume `apps/api`.
@@ -74,14 +74,33 @@ export interface EvaluationInput {
 }
 
 export interface EvaluationResult {
+  estado: 'valida';
   /** Ya validado con el esquema `AiEvaluation` y con evidencias literales. */
   evaluacion: AiEvaluation;
   modelo: string;
   versionRubrica: string;
 }
 
+/**
+ * El evaluador no logró una propuesta válida (JSON inválido, evidencia inexistente o
+ * rechazo del modelo) tras un reintento. Nunca trae nota: la mentora evalúa desde cero.
+ */
+export interface InvalidEvaluationResult {
+  estado: 'invalida';
+  evaluacion: null;
+  /** Siempre incluye `evaluacion_invalida`; puede traer `intento_manipulacion`. */
+  banderas: AiFlag[];
+  /** Por qué se descartó cada intento (para soporte; no se muestra al servidor). */
+  motivos: string[];
+  intentos: number;
+  modelo: string;
+  versionRubrica: string;
+}
+
+export type EvaluationOutcome = EvaluationResult | InvalidEvaluationResult;
+
 export interface Evaluator {
-  evaluate(input: EvaluationInput): Promise<EvaluationResult>;
+  evaluate(input: EvaluationInput): Promise<EvaluationOutcome>;
 }
 
 // ---------- voz ----------

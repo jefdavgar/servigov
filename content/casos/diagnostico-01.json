@@ -1,0 +1,22 @@
+{
+  "id": "caso-diag-01",
+  "tipo": "diagnostico",
+  "unitId": "unidad-diagnostico",
+  "titulo": "Segunda visita por un certificado",
+  "canal": "presencial",
+  "personaSimulada": "Gloria Benítez, 46 años, madre cabeza de familia; viene molesta porque es su segunda visita.",
+  "situacion": "Gloria pidió un certificado de residencia en la alcaldía local, pero se lo devolvieron porque le faltaba un documento que nadie le mencionó la primera vez.",
+  "objetivo": "Reconocer la molestia, explicar qué documento falta y cómo completar la solicitud sin otra visita innecesaria.",
+  "vozId": null,
+  "datosCorrectos": [
+    "La solicitud se completa entregando el documento faltante por el mismo canal donde se radicó.",
+    "La persona puede pedir el número de radicado para hacer seguimiento.",
+    "Los requisitos vigentes se consultan en la ficha oficial del trámite de la entidad."
+  ],
+  "guion": [
+    { "texto": "Buenas. Vengo otra vez por el certificado de residencia. La vez pasada nadie me dijo que faltaba un papel.", "emocion": 3 },
+    { "texto": "¿Y cuál es el papel? Porque yo no puedo seguir pidiendo permiso en el trabajo.", "emocion": 3 },
+    { "texto": "Bueno, ¿y eso lo puedo mandar sin venir otra vez?", "emocion": 2 }
+  ],
+  "cierre": "Listo, gracias. Ojalá esta vez sí salga."
+}
