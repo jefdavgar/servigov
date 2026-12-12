@@ -32,6 +32,11 @@ export const PAGES: PageDef[] = [
   { path: '/app/certificado', title: 'Certificado', boards: ['M22', 'D08'], zone: 'app' },
   { path: '/app/certificado/hoja-de-vida', title: 'Agregar a mi hoja de vida', boards: ['D09'], zone: 'app' },
   { path: '/app/avance', title: 'Mi avance', boards: ['M23', 'D10'], zone: 'app' },
+  // Programa «Cuidadores de la Confianza» (12-dic): sin tablero en el prototipo.
+  { path: '/app/apoyo', title: 'Tengo un ciudadano exaltado', boards: [], zone: 'app' },
+  { path: '/app/reportar', title: 'Me pasó esto', boards: [], zone: 'app' },
+  { path: '/app/reportes', title: 'Mis reportes', boards: [], zone: 'app' },
+  { path: '/app/actividades', title: 'Actividades de mi entidad', boards: [], zone: 'app' },
 
   { path: '/admin', title: 'Tablero del líder', boards: ['D11'], zone: 'admin' },
   { path: '/admin/servidores', title: 'Servidores y accesos', boards: ['D12'], zone: 'admin' },
