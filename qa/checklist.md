@@ -9,22 +9,22 @@ Criterios por pantalla: mismo contenido y jerarquía · un paso principal y un s
 |---|---|---|---|---|---|
 | 1 | DS | DS-Tokens | Tokens: color, tipo y forma | [ ] | [ ] |
 | 1 | DS | DS-Componentes | Átomos, moléculas y organismos | [ ] | [ ] |
-| 4 | Landing | Main | Portada · aprende fácil, atiende mejor | [ ] | [ ] |
-| 4 | M01 | Movil-Entrada | Llega al teléfono | [ ] | — |
-| 4 | M02 / D01 | Movil-Login · Web-Login | Entrar con el correo, sin contraseña | [ ] | [ ] |
-| 4 | M03 / D02 | Movil-Registro · Web-Registro | Activar invitación | [ ] | [ ] |
-| 4 | M04 | Movil-Codigo | Código de 6 dígitos | [ ] | [ ] |
-| 4 | M05 | Movil-Recuperar | ¿No puedes entrar? | [ ] | [ ] |
-| 4 | M06 | Movil-Bienvenida | Bienvenida con Sofía | [ ] | [ ] |
-| 4 | D12 | Panel-Usuarios | Servidores y accesos (alta) | [ ] | [ ] |
-| 5 | M10 / D03 | Movil-Ruta · App-Ruta | Mi ruta: un paso principal | [ ] | [ ] |
-| 5 | M15 | Movil-Practicar | Practicar: elige cómo | [ ] | [ ] |
-| 5 | M16 / D06 | Movil-Practica · App-Conversacion | Práctica por chat con ciudadano simulado | [ ] | [ ] |
-| 5 | D05 | App-Caso | Contexto del caso | [ ] | [ ] |
-| 5 | M19 | Movil-Voz-Evaluacion | Evaluación propuesta por la IA | [ ] | [ ] |
-| 6 | D15 | Panel-Revision | Revisión humana de la mentora | [ ] | [ ] |
-| 6 | M20 / D07 | Movil-Devolucion · App-Devolucion | Devolución | [ ] | [ ] |
-| 6 | M21 | Movil-Acompanamiento | Validación y plan de tu mentora | [ ] | [ ] |
+| 4 | Landing | Main | Portada · aprende fácil, atiende mejor | [x] | [x] |
+| 4 | M01 | Movil-Entrada | Llega al teléfono | [x] | — |
+| 4 | M02 / D01 | Movil-Login · Web-Login | Entrar con el correo, sin contraseña | [x] | [x] |
+| 4 | M03 / D02 | Movil-Registro · Web-Registro | Activar invitación | [x] | [x] |
+| 4 | M04 | Movil-Codigo | Código de 6 dígitos | [x] | [x] |
+| 4 | M05 | Movil-Recuperar | ¿No puedes entrar? | [x] | [x] |
+| 4 | M06 | Movil-Bienvenida | Bienvenida con Sofía | [x] | [x] |
+| 4 | D12 | Panel-Usuarios | Servidores y accesos (alta) | [x] | [x] |
+| 5 | M10 / D03 | Movil-Ruta · App-Ruta | Mi ruta: un paso principal | [x] | [x] |
+| 5 | M15 | Movil-Practicar | Practicar: elige cómo | [x] | [x] |
+| 5 | M16 / D06 | Movil-Practica · App-Conversacion | Práctica por chat con ciudadano simulado | [x] | [x] |
+| 5 | D05 | App-Caso | Contexto del caso | [x] | [x] |
+| 5 | M19 | Movil-Voz-Evaluacion | Evaluación propuesta por la IA | [x] | [x] |
+| 6 | D15 | Panel-Revision | Revisión humana de la mentora | [x] | [x] |
+| 6 | M20 / D07 | Movil-Devolucion · App-Devolucion | Devolución | [x] | [x] |
+| 6 | M21 | Movil-Acompanamiento | Validación y plan de tu mentora | [x] | [x] |
 | 7 | M07 | Movil-Diagnostico | Invitación al diagnóstico | [ ] | [ ] |
 | 7 | M08 | Movil-Diagnostico-Vivo | Diagnóstico por voz, 3 casos | [ ] | [ ] |
 | 7 | M09 | Movil-Diagnostico-Resultado | Tu ruta personalizada | [ ] | [ ] |
