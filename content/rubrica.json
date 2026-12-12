@@ -1,0 +1,61 @@
+{
+  "version": "2026-12-v1",
+  "nombre": "Rúbrica de atención a la ciudadanía",
+  "escala": { "min": 0, "max": 100 },
+  "niveles": [
+    { "id": "inicial", "nombre": "Inicial", "min": 0, "max": 39 },
+    { "id": "en_desarrollo", "nombre": "En desarrollo", "min": 40, "max": 69 },
+    { "id": "competente", "nombre": "Competente", "min": 70, "max": 84 },
+    { "id": "destacado", "nombre": "Destacado", "min": 85, "max": 100 }
+  ],
+  "criterios": [
+    {
+      "id": "empatia",
+      "nombre": "Empatía",
+      "peso": 0.25,
+      "pregunta": "¿Reconoce la situación y la emoción de la persona y la trata con respeto?",
+      "descriptores": {
+        "inicial": "Ignora la molestia o responde con frialdad, culpa o impaciencia.",
+        "en_desarrollo": "Saluda con cortesía, pero no reconoce la situación concreta de la persona.",
+        "competente": "Reconoce la emoción o la situación con sus palabras y mantiene un trato respetuoso.",
+        "destacado": "Nombra la emoción, valida la experiencia y la conecta con una acción concreta para resolver."
+      }
+    },
+    {
+      "id": "claridad",
+      "nombre": "Claridad",
+      "peso": 0.25,
+      "pregunta": "¿Explica en lenguaje sencillo, ordenado y sin tecnicismos?",
+      "descriptores": {
+        "inicial": "Usa jerga o siglas sin explicar; la persona no sabría qué hacer.",
+        "en_desarrollo": "Da la información, pero desordenada o con términos técnicos.",
+        "competente": "Explica en pasos ordenados y en lenguaje cotidiano.",
+        "destacado": "Explica en pasos cortos, confirma que se entendió y adapta el lenguaje a la persona."
+      }
+    },
+    {
+      "id": "informacion_correcta",
+      "nombre": "Información correcta",
+      "peso": 0.25,
+      "pregunta": "¿Lo que dice coincide con los datos correctos del caso y evita inventar?",
+      "descriptores": {
+        "inicial": "Da información equivocada o inventa requisitos, plazos o costos.",
+        "en_desarrollo": "Acierta en parte; omite datos clave o da alguno dudoso.",
+        "competente": "Da los datos clave del caso sin errores.",
+        "destacado": "Da los datos clave, indica el canal oficial y reconoce lo que debe verificar en lugar de suponer."
+      }
+    },
+    {
+      "id": "cierre",
+      "nombre": "Cierre",
+      "peso": 0.25,
+      "pregunta": "¿Cierra con un resumen, el siguiente paso y la verificación de dudas?",
+      "descriptores": {
+        "inicial": "Termina de forma abrupta o sin decir qué sigue.",
+        "en_desarrollo": "Despide con cortesía, pero sin siguiente paso claro.",
+        "competente": "Resume y deja claro el siguiente paso.",
+        "destacado": "Resume, da el siguiente paso, pregunta si quedan dudas y deja un canal de seguimiento."
+      }
+    }
+  ]
+}

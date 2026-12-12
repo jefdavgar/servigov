@@ -1,0 +1,23 @@
+{
+  "id": "caso-prac-04",
+  "tipo": "practica",
+  "unitId": "unidad-cierre",
+  "titulo": "Luminaria dañada en la cuadra",
+  "canal": "telefonico",
+  "personaSimulada": "Esperanza Quintero, 52 años, vive en San Cristóbal; llama preocupada porque la calle está oscura y le da miedo llegar de noche.",
+  "situacion": "Esperanza reporta que el poste de luz de su cuadra lleva dos semanas apagado y quiere saber qué va a pasar.",
+  "objetivo": "Registrar el reporte, resumir lo acordado, dar el siguiente paso con el número de radicado y confirmar que no queden dudas.",
+  "vozId": null,
+  "datosCorrectos": [
+    "El daño de alumbrado público se reporta con la dirección exacta o un punto de referencia del poste.",
+    "Al registrar el reporte se entrega un número de radicado para consultar el estado.",
+    "La atención la programa la entidad responsable del alumbrado; no se debe prometer una fecha exacta."
+  ],
+  "guion": [
+    { "texto": "Buenas noches. Llamo porque el poste de la luz de mi cuadra lleva dos semanas apagado y eso está muy oscuro.", "emocion": 3 },
+    { "texto": "Es en la calle de la tienda de don Pacho, el poste que queda al frente.", "emocion": 2 },
+    { "texto": "¿Y cuándo lo vienen a arreglar? Yo llego tarde del trabajo.", "emocion": 3 },
+    { "texto": "¿Y si en una semana sigue igual, qué hago?", "emocion": 2 }
+  ],
+  "cierre": "Bueno, anoté el número. Gracias por la ayuda."
+}

@@ -1,0 +1,22 @@
+{
+  "id": "caso-diag-02",
+  "tipo": "diagnostico",
+  "unitId": "unidad-diagnostico",
+  "titulo": "Llamada para radicar una petición",
+  "canal": "telefonico",
+  "personaSimulada": "Jairo Pulido, 71 años, pensionado de Bosa; habla despacio y no usa internet.",
+  "situacion": "Jairo llama porque quiere pedir que poden un árbol que está levantando el andén de su cuadra y no sabe cómo presentar la solicitud.",
+  "objetivo": "Explicar en pasos sencillos cómo radicar la petición por un canal que Jairo pueda usar y qué número guardar.",
+  "vozId": null,
+  "datosCorrectos": [
+    "La petición se puede radicar de forma presencial en un punto de atención o por el canal telefónico.",
+    "Al radicar se entrega un número de radicado para hacer seguimiento.",
+    "La entidad responde dentro de los plazos que fija la ley para peticiones."
+  ],
+  "guion": [
+    { "texto": "Aló, buenas tardes. Mire, hay un árbol en mi cuadra que está levantando todo el andén y yo no sé a quién decirle.", "emocion": 2 },
+    { "texto": "Es que yo no manejo eso del computador. ¿No hay otra forma?", "emocion": 2 },
+    { "texto": "¿Y ese número que me dan, para qué me sirve?", "emocion": 1 }
+  ],
+  "cierre": "Ah bueno, ya lo anoté. Muy amable."
+}
