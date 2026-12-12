@@ -10,13 +10,17 @@ import { useLoad } from '../../lib/useLoad';
 
 const longDate = (iso: string) => new Date(iso).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
 
-/** `/verificar/:codigo`: página pública para que un tercero compruebe un certificado. */
+/**
+ * `/verificar/:codigo`: página pública para que un tercero compruebe un certificado.
+ * `/verificar` sin código muestra solo el formulario para escribirlo.
+ */
 export function VerifyPage() {
   useDocTitle('Verificar un certificado');
   const { codigo = '' } = useParams();
   const navigate = useNavigate();
   const [other, setOther] = useState('');
   const { data: res, error, loading, reload } = useLoad(async () => {
+    if (!codigo) return { v: undefined };
     if (!api.verifyCertificate) throw new Error('La verificación no está disponible');
     try {
       return { v: await api.verifyCertificate(codigo) };
@@ -26,6 +30,7 @@ export function VerifyPage() {
     }
   }, [codigo]);
   const data = res ? res.v : undefined;
+  const empty = !codigo;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -41,8 +46,18 @@ export function VerifyPage() {
         </Link>
       </header>
       <main id="contenido" className="verify__body">
-        {data === undefined ? (
-          <LoadState loading={loading} error={error} onRetry={reload} />
+        {empty ? (
+          <section className="verify__card" aria-labelledby="verify-title">
+            <span className="verify__ok" aria-hidden="true">
+              <BadgeCheck size={36} />
+            </span>
+            <h1 id="verify-title" className="sg-t-l">
+              Verificar un certificado
+            </h1>
+            <p className="sg-muted">Escribe el código que aparece en el certificado, debajo de la fecha.</p>
+          </section>
+        ) : data === undefined ? (
+          <LoadState loading={loading} error={error} onRetry={reload} level={1} />
         ) : data ? (
           <section className="verify__card" aria-labelledby="verify-title">
             <span className="verify__ok" aria-hidden="true">
@@ -89,8 +104,15 @@ export function VerifyPage() {
           </section>
         )}
         <form className="verify__form" onSubmit={submit}>
-          <TextField label="Verificar otro código" value={other} onChange={(e) => setOther(e.target.value)} placeholder="SG-XXXX-XXXX" autoComplete="off" />
-          <Button type="submit" variant="secondary" disabled={!other.trim()}>
+          <TextField
+            label={empty ? 'Código del certificado' : 'Verificar otro código'}
+            value={other}
+            onChange={(e) => setOther(e.target.value)}
+            placeholder="SG-XXXX-XXXX"
+            autoComplete="off"
+            autoFocus={empty}
+          />
+          <Button type="submit" variant={empty ? 'primary' : 'secondary'} disabled={!other.trim()}>
             Verificar
           </Button>
         </form>

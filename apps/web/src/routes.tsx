@@ -1,7 +1,8 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import type { RouteObject } from 'react-router';
 import { AdminLayout, AppLayout, PublicLayout } from './layouts/ZoneLayout';
-import { NOT_FOUND, PAGES, type Zone } from './pages/catalog';
+import { PAGES, type Zone } from './pages/catalog';
+import { NotFoundPage } from './pages/NotFound';
 import { Placeholder } from './pages/Placeholder';
 import { ActivatePage } from './pages/public/Activate';
 import { CodePage } from './pages/public/Code';
@@ -44,6 +45,7 @@ export const SCREENS: Record<string, () => ReactNode> = {
   '/app/certificado': () => <CertificatePage />,
   '/app/certificado/hoja-de-vida': () => <ResumePage />,
   '/app/avance': () => <ProgressPage />,
+  '/verificar': () => <VerifyPage />,
   '/verificar/:codigo': () => <VerifyPage />,
   '/app/practica/:id': () => <PracticeSessionPage />,
   '/app/devolucion/:attemptId': () => <FeedbackPage />,
@@ -60,11 +62,12 @@ const childrenOf = (zone: Zone, standalone = false): RouteObject[] =>
   PAGES.filter((p) => p.zone === zone).map((page) => {
     const rel = page.path === ROOTS[zone] ? '' : page.path.slice(ROOTS[zone].length).replace(/^\//, '');
     const screen = SCREENS[page.path];
-    const element = screen ? screen() : <Placeholder page={page} standalone={standalone} />;
+    // Placeholder de desarrollo solo en dev; en producción una pantalla sin construir es un 404.
+    const element = screen ? screen() : import.meta.env.DEV ? <Placeholder page={page} standalone={standalone} /> : <NotFoundPage standalone={standalone} />;
     return rel === '' ? { index: true, element } : { path: rel, element };
   });
 
-const notFound: RouteObject = { path: '*', element: <Placeholder page={NOT_FOUND} /> };
+const notFound: RouteObject = { path: '*', element: <NotFoundPage /> };
 
 export const routes: RouteObject[] = [
   {
@@ -75,7 +78,7 @@ export const routes: RouteObject[] = [
       {
         path: '/',
         element: <PublicLayout />,
-        children: [...childrenOf('publica', true), { path: '*', element: <Placeholder page={NOT_FOUND} standalone /> }],
+        children: [...childrenOf('publica', true), { path: '*', element: <NotFoundPage standalone /> }],
       },
     ],
   },

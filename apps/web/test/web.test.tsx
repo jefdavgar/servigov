@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -45,9 +45,69 @@ describe('rutas', () => {
     expect(current.every((a) => /Avance/i.test(a.textContent ?? ''))).toBe(true);
   });
 
-  it('ruta desconocida muestra M24', async () => {
-    renderAt('/no-existe');
-    expect(await screen.findByText('Tablero M24')).toBeTruthy();
+});
+
+describe('M24 · estados', () => {
+  it('una ruta desconocida muestra la 404 con una sola salida, sin el marcador de desarrollo', async () => {
+    const router = renderAt('/no-existe');
+    expect(await screen.findByRole('heading', { level: 1, name: 'No encontramos esta página' })).toBeTruthy();
+    expect(screen.queryByText(/Tablero M24/)).toBeNull();
+    expect(screen.queryByText('Pendiente')).toBeNull();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('link', { name: 'Ir al inicio' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+  });
+
+  it('dentro del portal la 404 lleva a Mi ruta', async () => {
+    renderAt('/app/no-existe');
+    expect(await screen.findByRole('heading', { level: 1, name: 'No encontramos esta página' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ir a mi ruta' }).getAttribute('href')).toBe('/app');
+  });
+
+  it('un 404 de la API ofrece volver a la ruta y no «Intentar de nuevo»', async () => {
+    renderAt('/app/leccion/no-existe');
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByRole('heading', { level: 1, name: 'No encontramos esto' })).toBeTruthy();
+    expect(within(alert).getByRole('link', { name: 'Volver a mi ruta' }).getAttribute('href')).toBe('/app');
+    expect(screen.queryByRole('button', { name: 'Intentar de nuevo' })).toBeNull();
+  });
+
+  it('un error de red sí ofrece reintentar', async () => {
+    vi.spyOn(api, 'myRoute').mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    renderAt('/app/avance');
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByRole('heading', { name: 'No pudimos conectar' })).toBeTruthy();
+    expect(within(alert).getByRole('button', { name: 'Intentar de nuevo' })).toBeTruthy();
+  });
+
+  it('/verificar sin código muestra el formulario y lleva a la verificación', async () => {
+    const router = renderAt('/verificar');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Verificar un certificado' })).toBeTruthy();
+    expect(screen.queryByText(/No encontramos/)).toBeNull();
+    const user = userEvent.setup();
+    const send = screen.getByRole('button', { name: 'Verificar' });
+    expect((send as HTMLButtonElement).disabled).toBe(true);
+    await user.type(screen.getByRole('textbox', { name: 'Código del certificado' }), 'sg-7q2k-ar41');
+    await user.click(send);
+    await waitFor(() => expect(router.state.location.pathname).toBe('/verificar/SG-7Q2K-AR41'));
+    expect(await screen.findByRole('heading', { name: 'Certificado válido' })).toBeTruthy();
+  });
+
+  it('sin conexión aparece la banda y se va al volver la señal', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    renderAt('/app');
+    await screen.findByRole('heading', { level: 1, name: 'Mi ruta' });
+    expect(screen.queryByText(/Sin conexión/)).toBeNull();
+    online.mockReturnValue(false);
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(screen.getByText(/Sin conexión/)).toBeTruthy();
+    online.mockReturnValue(true);
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(screen.queryByText(/Sin conexión/)).toBeNull();
   });
 });
 

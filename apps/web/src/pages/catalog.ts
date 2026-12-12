@@ -19,6 +19,7 @@ export const PAGES: PageDef[] = [
   { path: '/recuperar', title: '¿No puedes entrar?', boards: ['M05'], zone: 'publica' },
   { path: '/bienvenida', title: 'Bienvenida con Sofía', boards: ['M06'], zone: 'publica' },
   { path: '/bienvenida/diagnostico', title: 'Diagnóstico inicial', boards: ['M07', 'M08', 'M09'], zone: 'publica' },
+  { path: '/verificar', title: 'Verificar un certificado', boards: [], zone: 'publica' },
   { path: '/verificar/:codigo', title: 'Verificar un certificado', boards: [], zone: 'publica' },
 
   { path: '/app', title: 'Mi ruta', boards: ['M10', 'D03'], zone: 'app' },
@@ -39,4 +40,3 @@ export const PAGES: PageDef[] = [
   { path: '/admin/revision', title: 'Revisión humana', boards: ['D15'], zone: 'admin' },
 ];
 
-export const NOT_FOUND: PageDef = { path: '*', title: 'No encontramos esta página', boards: ['M24'], zone: 'publica' };

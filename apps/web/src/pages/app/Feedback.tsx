@@ -18,7 +18,7 @@ const STEPS = ['Clase', 'Contexto', 'Conversación', 'Devolución'] as const;
 export function FeedbackPage() {
   const { attemptId = '' } = useParams();
   const { data, error, loading, reload } = useLoad(() => api.myFeedback(attemptId), [attemptId]);
-  if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
+  if (!data) return <LoadState loading={loading} error={error} onRetry={reload} level={1} />;
   if (data.revision && isHumanValidated(data.attempt.estado)) return <Validated data={data} revision={data.revision} />;
   return <Proposal data={data} />;
 }

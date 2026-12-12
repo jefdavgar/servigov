@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router';
-import { Toast } from '@servigov/ui';
+import { OfflineBanner, Toast } from '@servigov/ui';
 import { apiMode } from './api';
 import { resetMockData } from './api/mock';
 import { DevBar } from './dev/DevBar';
@@ -26,6 +26,8 @@ function RootInner() {
 
   return (
     <>
+      {/* M24: banda «Sin conexión» con navigator.onLine; no promete envío automático (no hay cola). */}
+      <OfflineBanner />
       <Outlet key={resetKey} />
       {showDevBar ? (
         <>

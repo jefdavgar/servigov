@@ -1,7 +1,7 @@
 import { createRef } from 'react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -14,6 +14,9 @@ import {
   CodeInput,
   Dialog,
   Dots,
+  EmptyState,
+  ErrorState,
+  OfflineBanner,
   Gauge,
   IconButton,
   ListRow,
@@ -201,5 +204,46 @@ describe('componentes del paso 4 a 6', () => {
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('Invitación lista.');
     expect(screen.getByText('92')).toBeTruthy();
+  });
+});
+
+describe('M24 · estados', () => {
+  it('EmptyState: título con su nivel, ícono oculto al lector, frase y una salida', () => {
+    render(
+      <EmptyState icon={<svg data-testid="ico" />} title="Aún no tienes certificados" level={2} action={<a href="/app">Seguir mi ruta</a>}>
+        Termina tu primera unidad y aquí aparece el primero.
+      </EmptyState>,
+    );
+    const h = screen.getByRole('heading', { level: 2, name: 'Aún no tienes certificados' });
+    const box = h.closest('.sg-empty')!;
+    expect(box.className).not.toContain('sg-empty--error');
+    expect(screen.getByTestId('ico').parentElement!.getAttribute('aria-hidden')).toBe('true');
+    expect(screen.getByText('Termina tu primera unidad y aquí aparece el primero.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Seguir mi ruta' }).getAttribute('href')).toBe('/app');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('ErrorState se anuncia como alerta, con tono de error y título de página', () => {
+    render(<ErrorState title="No encontramos esta página" level={1} action={<a href="/">Ir al inicio</a>} />);
+    const alert = screen.getByRole('alert');
+    expect(alert.className).toContain('sg-empty--error');
+    expect(screen.getByRole('heading', { level: 1, name: 'No encontramos esta página' })).toBeTruthy();
+  });
+
+  it('OfflineBanner aparece con el evento offline y se va con online', () => {
+    const spy = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    render(<OfflineBanner />);
+    expect(screen.queryByRole('alert')).toBeNull();
+    spy.mockReturnValue(false);
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(screen.getByRole('alert').textContent).toContain('Sin conexión');
+    spy.mockReturnValue(true);
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
+    spy.mockRestore();
   });
 });

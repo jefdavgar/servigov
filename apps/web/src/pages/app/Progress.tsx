@@ -30,7 +30,7 @@ function week(intentos: Intento[], now = new Date()) {
 
 export function ProgressPage() {
   const { data, error, loading, reload } = useLoad(() => Promise.all([api.myRoute(), api.myAttempts ? api.myAttempts() : Promise.resolve({ intentos: [] })]), []);
-  if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
+  if (!data) return <LoadState loading={loading} error={error} onRetry={reload} level={1} />;
   return <ProgressView route={data[0]} intentos={data[1].intentos} />;
 }
 

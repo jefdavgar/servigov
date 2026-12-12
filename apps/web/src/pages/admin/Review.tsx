@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ClipboardList } from 'lucide-react';
 import type { CriterionId, PlanItem, ReviewQueueItem, ReviewSubmitRequest } from '@servigov/contracts';
-import { AiTag, Avatar, Badge, Bubble, Button, buttonClass, Card, Checkbox, Moment, Segmented, TextArea, Chip } from '@servigov/ui';
+import { AiTag, Avatar, Badge, Bubble, Button, buttonClass, Card, Checkbox, EmptyState, Moment, Segmented, TextArea, Chip } from '@servigov/ui';
 import { api, apiMode } from '../../api';
 import { LoadState } from '../../components/LoadState';
 import { PageHeader } from '../../components/PageHeader';
@@ -77,12 +77,9 @@ export function ReviewPage() {
               <span className="sg-t-s sg-muted">Primero las que la IA marcó</span>
             </div>
             {items.length === 0 ? (
-              <Card className="stack-card" role="status">
-                <span className="tile-icon tile-icon--g" aria-hidden="true">
-                  <ClipboardList size={22} />
-                </span>
-                <p>No hay prácticas por revisar. Cuando un servidor termine una, aparece aquí.</p>
-              </Card>
+              <EmptyState role="status" level={3} icon={<ClipboardList size={24} />} title="Sin prácticas por revisar">
+                Cuando un servidor termine una, aparece aquí.
+              </EmptyState>
             ) : (
               <ul className="queue-list">
                 {items.map((q) => {

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Award, BriefcaseBusiness, Copy, FileDown, Lock, Share2, Mail, ShieldCheck } from 'lucide-react';
+import { Award, BriefcaseBusiness, Copy, FileDown, Share2, Mail, ShieldCheck } from 'lucide-react';
 import { ApiError, type Certificate, type CertificateStatusResponse, type CertificateVerifyResponse, type MyRouteResponse } from '@servigov/contracts';
-import { Badge, Button, buttonClass, Card, Switch } from '@servigov/ui';
+import { Badge, Button, buttonClass, Card, EmptyState, Switch } from '@servigov/ui';
 import { api } from '../../api';
 import { LoadState } from '../../components/LoadState';
 import { PageHeader } from '../../components/PageHeader';
@@ -86,7 +86,7 @@ function useCertificate() {
 
 export function CertificatePage() {
   const { data, error, loading, reload, request, busy, fail } = useCertificate();
-  if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
+  if (!data) return <LoadState loading={loading} error={error} onRetry={reload} level={1} />;
   return data.kind === 'ok' ? <CertificateView data={data} /> : <CertificateStatus data={data} onRequest={() => void request(data.route)} busy={busy} fail={fail} />;
 }
 
@@ -132,35 +132,39 @@ function CertificateStatus({
       </div>
     );
   }
+  const none = data.razon === 'sin_unidades_logradas';
   return (
     <div className="cert-page">
       <PageHeader title="Certificados" subtitle={subtitle} />
-      <Card className="stack-card cert-missing" role="status">
-        <span className="row-center">
-          <span className="tile-icon tile-icon--a" aria-hidden="true">
-            <Lock size={22} />
-          </span>
-          <b>Aún no puedes recibir el certificado</b>
-        </span>
-        <p className="sg-muted">{data.razon ? (RAZON[data.razon] ?? data.message) : data.message}</p>
-        {pend.length > 0 ? (
-          <>
-            <h2 className="sg-eyebrow">Te falta</h2>
-            <ul className="cert-list">
-              {pend.map((u) => (
-                <li key={u.unidad.id}>
-                  <b>{u.unidad.titulo}</b>
-                  <Badge tone={u.estado === 'bloqueada' ? 'lock' : 'now'}>{u.estado === 'bloqueada' ? 'Bloqueada' : 'Por validar'}</Badge>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : null}
-        <p className="sg-t-s sg-muted">La IA no emite certificados: cada práctica la valida una persona.</p>
-      </Card>
-      <Link to="/app" className={buttonClass({ block: false })}>
-        Seguir mi ruta
-      </Link>
+      <EmptyState
+        role="status"
+        className="cert-missing"
+        icon={<Award size={28} />}
+        title={none ? 'Aún no tienes certificados' : 'Aún no puedes recibir el certificado'}
+        action={
+          <Link to="/app" className={buttonClass()}>
+            Seguir mi ruta
+          </Link>
+        }
+      >
+        {data.razon ? (RAZON[data.razon] ?? data.message) : data.message}
+      </EmptyState>
+      {pend.length > 0 ? (
+        <Card as="section" className="stack-card" aria-labelledby="cert-falta">
+          <h2 id="cert-falta" className="sg-eyebrow">
+            Te falta
+          </h2>
+          <ul className="cert-list">
+            {pend.map((u) => (
+              <li key={u.unidad.id}>
+                <b>{u.unidad.titulo}</b>
+                <Badge tone={u.estado === 'bloqueada' ? 'lock' : 'now'}>{u.estado === 'bloqueada' ? 'Bloqueada' : 'Por validar'}</Badge>
+              </li>
+            ))}
+          </ul>
+          <p className="sg-t-s sg-muted">La IA no emite certificados: cada práctica la valida una persona.</p>
+        </Card>
+      ) : null}
     </div>
   );
 }
@@ -266,7 +270,7 @@ export function ResumePage() {
   const { data, error, loading, reload, request, busy, fail } = useCertificate();
   const [on, setOn] = useState<Record<string, boolean>>({ sigep: true, linkedin: false, correo: true, pdf: false });
   const [done, setDone] = useState<string | null>(null);
-  if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
+  if (!data) return <LoadState loading={loading} error={error} onRetry={reload} level={1} />;
   if (data.kind === 'estado') return <CertificateStatus data={data} onRequest={() => void request(data.route)} busy={busy} fail={fail} />;
   const n = Object.values(on).filter(Boolean).length;
   const apply = () => {

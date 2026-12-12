@@ -77,7 +77,7 @@ export function LessonPage() {
   const { id = '' } = useParams();
   const [params] = useSearchParams();
   const { data, error, loading, reload } = useLoad(() => loadLesson(id), [id]);
-  if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
+  if (!data) return <LoadState loading={loading} error={error} onRetry={reload} level={1} />;
   return <LessonView ctx={data} voice={params.get('modo') === 'voz'} />;
 }
 
@@ -91,7 +91,7 @@ export function ClassPage() {
     if (!pick) throw new Error('Tu ruta no tiene clases con Sofía');
     return loadLesson(pick.id);
   }, []);
-  if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
+  if (!data) return <LoadState loading={loading} error={error} onRetry={reload} level={1} />;
   return <LessonView ctx={data} voice={params.get('modo') === 'voz'} />;
 }
 

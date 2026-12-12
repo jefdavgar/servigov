@@ -31,6 +31,7 @@
 .link-back { align-self: flex-start; display: inline-flex; align-items: center; min-height: var(--touch); padding: 0; border: 0; background: none; color: var(--muted); font-weight: 600; font-size: var(--fs-s); cursor: pointer; }
 .field-readonly .sg-field__input { background: var(--bg); color: var(--muted); }
 .load-state { display: flex; flex-direction: column; gap: var(--sp-3); align-items: flex-start; }
+.sg-empty.load-state { align-items: center; width: 100%; max-width: 560px; margin: var(--sp-6) auto; }
 
 .tile-icon { width: var(--touch); height: var(--touch); border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .tile-icon--lg { width: 56px; height: 56px; border-radius: var(--rad-m); }
@@ -95,3 +96,7 @@
 .gallery__frame .sg-shell__side { height: 420px; }
 .form-error { margin: 0; color: var(--r700); font-size: var(--fs-s); font-weight: 600; }
 .devbar__logins { margin: 0; padding-left: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-1); }
+
+/* M24 · página no encontrada */
+.not-found { width: 100%; max-width: 520px; margin: var(--sp-8) auto; }
+.public__main--state { display: flex; align-items: flex-start; justify-content: center; }

@@ -78,7 +78,7 @@ export function PracticeSessionPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
 
-  if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
+  if (!data) return <LoadState loading={loading} error={error} onRetry={reload} level={1} />;
   const msgs = messages ?? data.mensajes;
   const setMsgs = (fn: (m: ChatMessage[]) => ChatMessage[]) => setMessages((m) => fn(m ?? data.mensajes));
   if (phase === 'contexto') {
