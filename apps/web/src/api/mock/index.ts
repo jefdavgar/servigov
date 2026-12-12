@@ -494,9 +494,15 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       };
     },
 
+    myAttempts: pendiente('myAttempts'),
     issueCertificate: pendiente('issueCertificate'),
+    verifyCertificate: pendiente('verifyCertificate'),
     adminGetRoute: pendiente('adminGetRoute'),
     adminUpdateRoute: pendiente('adminUpdateRoute'),
+    adminDashboard: pendiente('adminDashboard'),
+    adminLearnerRoute: pendiente('adminLearnerRoute'),
+    adminUpdateLearnerRoute: pendiente('adminUpdateLearnerRoute'),
+    adminPendingRoutes: pendiente('adminPendingRoutes'),
   };
 
   // Envoltura: valida entrada y salida con el contrato y simula la demora de red.

@@ -58,8 +58,14 @@ export function createHttpClient(baseUrl = '', fetchImpl: typeof fetch = (...a) 
     listReviews: (query) => call('listReviews', { query }),
     submitReview: (attemptId, body) => call('submitReview', { params: { attemptId }, body }),
     myFeedback: (attemptId) => call('myFeedback', { params: { attemptId } }),
+    myAttempts: () => call('myAttempts'),
     issueCertificate: (routeId) => call('issueCertificate', { params: { routeId } }),
+    verifyCertificate: (codigo) => call('verifyCertificate', { params: { codigo } }),
     adminGetRoute: (id) => call('adminGetRoute', { params: { id } }),
     adminUpdateRoute: (id, body) => call('adminUpdateRoute', { params: { id }, body }),
+    adminDashboard: (query) => call('adminDashboard', { query }),
+    adminLearnerRoute: (userId) => call('adminLearnerRoute', { params: { userId } }),
+    adminUpdateLearnerRoute: (userId, body) => call('adminUpdateLearnerRoute', { params: { userId }, body }),
+    adminPendingRoutes: () => call('adminPendingRoutes'),
   };
 }
