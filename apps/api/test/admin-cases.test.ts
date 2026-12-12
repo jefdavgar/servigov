@@ -63,3 +63,21 @@ describe('casos desde Croma (borrador → persona que valida)', () => {
     expect((await call(diana, 'POST', `/api/admin/cases/${SEED.cases.empatia}/aprobar`)).statusCode).toBe(404);
   });
 });
+
+describe('GET /admin/cases: unidades de la entidad (aditivo)', () => {
+  it('trae las unidades de las rutas de la entidad con su título, en orden', async () => {
+    t = await makeApp();
+    for (const email of [SEED.emails.diana, SEED.emails.carlos]) {
+      const body = AdminCasesResponse.parse((await call(await login(t, email), 'GET', '/api/admin/cases')).json());
+      expect(body.unidades!.map((u) => u.id)).toEqual([...SEED.units]);
+      expect(body.unidades![0]!.titulo).toBe('Escuchar y reconocer la emoción');
+    }
+  });
+
+  it('entidad sin rutas todavía: el catálogo completo (el front no tiene que buscarlas por otro lado)', async () => {
+    t = await makeApp();
+    await t.deps.repos.createUser({ entityId: SEED.otherEntity, email: 'contenido@movilidad.example', nombre: 'Equipo de contenido', rol: 'contenido', canal: 'virtual', mentorId: null });
+    const body = AdminCasesResponse.parse((await call(await login(t, 'contenido@movilidad.example'), 'GET', '/api/admin/cases')).json());
+    expect(body.unidades!.map((u) => u.id)).toEqual([...SEED.units]);
+  });
+});

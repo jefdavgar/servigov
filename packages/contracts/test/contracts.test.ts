@@ -11,6 +11,7 @@ import {
   endpoints,
   findMissingEvidence,
   CertificateStatusResponse,
+  AdminRoutesResponse,
 } from '../src';
 
 describe('AiEvaluation', () => {
@@ -88,5 +89,14 @@ describe('certificado: consultar sin emitir (aditivo)', () => {
     });
     expect(ok.success).toBe(true);
     expect(CertificateStatusResponse.safeParse({ certificado: null, puedeSolicitar: true }).success).toBe(false);
+  });
+});
+
+describe('admin: rutas de la entidad (aditivo)', () => {
+  it('GET /admin/routes lista las rutas con la misma forma de Route', () => {
+    expect(endpoints.adminListRoutes).toMatchObject({ method: 'GET', path: '/api/admin/routes' });
+    const ruta = { id: 'r-1', entityId: 'e-1', nombre: 'Nivel 1', canal: 'presencial', diagnosticoActivo: true, umbral: 70 };
+    expect(AdminRoutesResponse.safeParse({ rutas: [ruta] }).success).toBe(true);
+    expect(AdminRoutesResponse.safeParse({ rutas: [{ ...ruta, umbral: 120 }] }).success).toBe(false);
   });
 });

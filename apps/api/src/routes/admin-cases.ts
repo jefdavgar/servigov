@@ -9,6 +9,7 @@ import {
   type AdminCasesResponse,
   type AdminTramitesResponse,
   type PersonRef,
+  type Unit,
 } from '@servigov/contracts';
 import { aprobarBorrador, BorradorCaso, generarCasoDesdeFicha } from '@servigov/fuentes';
 import type { CaseRow } from '@servigov/db';
@@ -33,6 +34,18 @@ export async function adminCaseRoutes(app: FastifyInstance, deps: AppDeps) {
   const view = async (row: CaseRow): Promise<AdminCaseDraft> =>
     caseDraftView({ row, creadoPor: await person(row.creadoPor), aprobadoPor: await person(row.aprobadoPor) });
 
+  /**
+   * Unidades de las rutas de la entidad (sin repetir, en el orden de cada ruta) con su título.
+   * Si la entidad aún no tiene rutas, el catálogo completo: así D13 nunca busca por otro lado.
+   */
+  const entityUnits = async (entityId: string): Promise<Unit[]> => {
+    const all = await repos.listUnits();
+    const catalogo = new Map(all.map((u) => [u.id, u]));
+    const ids = new Set<string>();
+    for (const r of await repos.listRoutes(entityId)) for (const ru of await repos.routeUnits(r.id)) ids.add(ru.unitId);
+    return ids.size ? [...ids].flatMap((id) => catalogo.get(id) ?? []) : all;
+  };
+
   app.get(endpoints.adminTramites.path, { preHandler: requireRole('contenido', 'admin') }, async (req): Promise<AdminTramitesResponse> => {
     const { texto } = parseInput(AdminTramitesQuery, req.query);
     try {
@@ -46,7 +59,7 @@ export async function adminCaseRoutes(app: FastifyInstance, deps: AppDeps) {
 
   app.get(endpoints.adminCases.path, { preHandler: requireRole('contenido', 'admin') }, async (req): Promise<AdminCasesResponse> => {
     const { estado } = parseInput(AdminCasesQuery, req.query);
-    return { casos: await Promise.all((await repos.listSourcedCases(estado)).map(view)) };
+    return { casos: await Promise.all((await repos.listSourcedCases(estado)).map(view)), unidades: await entityUnits(currentUser(req).entityId) };
   });
 
   app.post(endpoints.adminCaseFromTramite.path, { preHandler: requireRole('contenido', 'admin') }, async (req, reply): Promise<AdminCaseDraftResponse> => {

@@ -89,4 +89,15 @@ describe('GET /admin/dashboard', () => {
     expect(otra.avancePorRuta).toEqual([]);
     expect((await call(laura, 'GET', '/api/admin/dashboard')).statusCode).toBe(403);
   });
+
+  it('contenido lo lee (D14 saca de ahí la ruta de la entidad): solo números de su entidad', async () => {
+    t = await makeApp();
+    const diana = await login(t, SEED.emails.diana);
+    const r = await t.app.inject({ method: 'GET', url: '/api/admin/dashboard', headers: { cookie: diana } });
+    expect(r.statusCode).toBe(200);
+    const d = AdminDashboardResponse.parse(r.json());
+    expect(d.entityId).toBe(SEED.entity);
+    expect(d.avancePorRuta.map((x) => x.routeId)).toEqual([SEED.route]);
+    expect(r.body).not.toMatch(/@|Laura|Marta/);
+  });
 });

@@ -60,6 +60,8 @@ export interface ApiClient {
   adminApproveCase?(caseId: Id): Promise<A.AdminCaseDraftResponse>;
   /** Aditivo (frente web): consulta el certificado sin emitirlo. */
   certificateStatus?(routeId: Id): Promise<A.CertificateStatusResponse>;
+  /** Aditivo (frente API): rutas de la entidad (admin, contenido y mentora). */
+  adminListRoutes?(): Promise<A.AdminRoutesResponse>;
 }
 
 /** Error que lanzan ambas implementaciones del cliente. */
