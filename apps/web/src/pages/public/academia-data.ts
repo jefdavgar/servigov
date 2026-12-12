@@ -38,6 +38,7 @@ export const RECORRIDOS: Recorrido[] = [
       { id: 'clase', titulo: 'Clase con Sofía', texto: 'Tres minutos. Hablas o escribes.', fichas: ['Sofía es IA y lo dice', 'Subtítulos'], img: 'clase', formato: 'movil', ir: '/app/clase?modo=voz' },
       { id: 'practicar', titulo: 'Practica un caso', texto: 'Un ciudadano simulado te habla.', fichas: ['Por voz', 'Por chat', 'Misma rúbrica'], img: 'practicar', formato: 'movil', ir: '/app/practicar' },
       { id: 'devolucion', titulo: 'Tu evaluación', texto: 'La IA propone. Tu mentora valida.', fichas: ['Frases tuyas como evidencia', 'Cuenta al validar'], img: 'devolucion', formato: 'movil' },
+      { id: 'sesiones', titulo: 'Agenda tus 3 sesiones', texto: 'Elige día y franja de 1,5 h entre 7:00 y 16:30.', fichas: ['Lunes a viernes', 'Reprograma o cancela', 'Tu enlace lo ve'], img: 'sesiones', formato: 'movil', ir: '/app/sesiones' },
       { id: 'apoyo', titulo: 'Ciudadano exaltado', texto: 'Botón rojo arriba. Primero respiras tú.', fichas: ['Menos de 90 s', 'Paso a paso'], img: 'apoyo', formato: 'movil', ir: '/app/apoyo' },
       { id: 'reportar', titulo: 'Me pasó esto', texto: 'Cuenta algo fuera de protocolo.', fichas: ['Datos del ciudadano tapados', 'Puedes dictar'], img: 'reportar', formato: 'movil', ir: '/app/reportar' },
       { id: 'avance', titulo: 'Mi avance', texto: 'Racha, XP y dominio por habilidad.', fichas: ['Solo lo ves tú'], img: 'avance', formato: 'movil', ir: '/app/avance' },
@@ -59,7 +60,7 @@ export const RECORRIDOS: Recorrido[] = [
     quien: 'Sigues el programa',
     minutos: 2,
     pasos: [
-      { id: 'tablero', titulo: 'Tablero del programa', texto: 'Acceso, uso, avance y satisfacción por entidad.', fichas: ['Meta 10 % graduados', 'Filtros por estado'], img: 'tablero', formato: 'pc', ir: '/admin' },
+      { id: 'tablero', titulo: 'Tablero del programa', texto: 'Acceso, uso, recurrencia y satisfacción por entidad.', fichas: ['Meta 10 % graduados', 'Recertificación anual', 'Filtros por estado'], img: 'tablero', formato: 'pc', ir: '/admin' },
       { id: 'servidores', titulo: 'Servidores y accesos', texto: 'Invita, activa y mira quién falta.', fichas: ['Invitación por correo', 'Estado de cada cuenta'], img: 'servidores', formato: 'pc', ir: '/admin/servidores' },
     ],
   },
@@ -79,6 +80,7 @@ export const RECORRIDOS: Recorrido[] = [
     quien: 'Coordinas tu entidad',
     minutos: 2,
     pasos: [
+      { id: 'agenda-entidad', titulo: 'Sesiones de tu entidad', texto: 'Quién agendó, cuándo y a quién le falta.', fichas: ['Por servidor', 'Por día', 'Solo tu entidad'], img: 'agenda-entidad', formato: 'pc', ir: '/admin/sesiones' },
       { id: 'actividades', titulo: 'Actividades de la entidad', texto: 'Propón actividades y envíalas al programa.', fichas: ['Borrador', 'Enviada', 'Aprobada'], img: 'actividades', formato: 'pc', ir: '/admin/actividades' },
     ],
   },
