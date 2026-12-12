@@ -61,11 +61,20 @@ export const AdminListUsersQuery = z.object({
   q: z.string().optional(),
 });
 export type AdminListUsersQuery = z.input<typeof AdminListUsersQuery>;
+/** Estado del acceso de un servidor invitado (tablero D12). */
+export const AccessState = z.enum(['activo', 'por_activar', 'vencido']);
+export type AccessState = z.infer<typeof AccessState>;
+
 export const AdminUserRow = User.extend({
   /** Avance de la ruta 0-100 (solo prácticas validadas por una persona). */
   avance: Score,
   ultimaActividad: IsoDateTime.nullable(),
   mentora: PersonRef.nullable(),
+  /**
+   * Aditivo (frente web): activo = ya entró; por_activar = invitación vigente sin usar;
+   * vencido = la invitación expiró. Si falta, el front lo deduce de `ultimaActividad`.
+   */
+  estadoAcceso: AccessState.optional(),
 });
 export type AdminUserRow = z.infer<typeof AdminUserRow>;
 export const AdminListUsersResponse = z.object({ usuarios: z.array(AdminUserRow) });
@@ -224,6 +233,8 @@ export const ReviewQueueItem = z.object({
   propuesta: AiEvaluation,
   banderas: z.array(AiFlag),
   prioridad: z.array(ReviewPriorityReason),
+  /** Aditivo (frente web): conversación completa para que la mentora la lea antes de decidir. */
+  transcripcion: z.array(ChatMessage).optional(),
 });
 export type ReviewQueueItem = z.infer<typeof ReviewQueueItem>;
 export const ReviewsResponse = z.object({ items: z.array(ReviewQueueItem) });
