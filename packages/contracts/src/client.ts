@@ -51,6 +51,9 @@ export interface ApiClient {
   adminPendingRoutes?(): Promise<A.AdminPendingRoutesResponse>;
   /** Público, sin sesión. */
   verifyCertificate?(code: string): Promise<A.CertificateVerifyResponse>;
+  meActivate?(body: A.MeActivateRequest): Promise<A.MeActivateResponse>;
+  myAttempts?(): Promise<A.MyAttemptsResponse>;
+  adminResendInvitation?(userId: Id): Promise<A.AdminResendInvitationResponse>;
 }
 
 /** Error que lanzan ambas implementaciones del cliente. */

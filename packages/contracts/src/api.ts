@@ -41,11 +41,17 @@ export const AuthVerifyResponse = z.object({
   usuario: User,
   /** Primera entrada: el front lleva a `/bienvenida` (diagnóstico). */
   primeraVez: z.boolean(),
+  /** Aditivo (frente API): false = falta activar la cuenta (nombre, canal y autorización de datos, M03/D02). */
+  cuentaActivada: z.boolean().optional(),
 });
 export type AuthVerifyResponse = z.infer<typeof AuthVerifyResponse>;
 
 /** Sesión actual (para que el front sepa quién entró sin leer la cookie httpOnly). */
-export const AuthMeResponse = z.object({ usuario: User });
+export const AuthMeResponse = z.object({
+  usuario: User,
+  /** Aditivo (frente API): false = falta activar la cuenta (M03/D02). */
+  cuentaActivada: z.boolean().optional(),
+});
 export type AuthMeResponse = z.infer<typeof AuthMeResponse>;
 /** Cierre de sesión: borra la cookie. */
 export const AuthLogoutResponse = z.object({ ok: z.literal(true) });
@@ -455,3 +461,39 @@ export const AdminPendingRoutesResponse = z.object({
   items: z.array(z.object({ servidor: PersonRef, terminadoEn: IsoDateTime, sugerencia: DiagnosticRouteSuggestion })),
 });
 export type AdminPendingRoutesResponse = z.infer<typeof AdminPendingRoutesResponse>;
+
+// ---------- cuenta e intentos propios (aditivo, frente API) ----------
+/** Activar la cuenta del invitado (M03/D02): confirma nombre y canal y autoriza el tratamiento de datos. */
+export const MeActivateRequest = z.object({
+  nombre: z.string().trim().min(1).max(120),
+  canal: Channel,
+  /** Debe ser true: sin autorización no se activa la cuenta. */
+  autorizaDatos: z.literal(true),
+});
+export type MeActivateRequest = z.input<typeof MeActivateRequest>;
+export const MeActivateResponse = z.object({ usuario: User, activadaEn: IsoDateTime });
+export type MeActivateResponse = z.infer<typeof MeActivateResponse>;
+
+/** Prácticas propias con su estado. La nota solo aparece si una persona la validó. */
+export const MyAttemptsResponse = z.object({
+  intentos: z.array(
+    z.object({
+      attemptId: Id,
+      caso: z.object({ id: Id, titulo: z.string() }).nullable(),
+      modo: Mode,
+      estado: AttemptState,
+      creadoEn: IsoDateTime,
+      validado: z.boolean(),
+      /** null mientras no la valide una persona. */
+      totalFinal: Score.nullable(),
+      validadoPor: PersonRef.nullable(),
+      /** Ruta de la API con la devolución completa (`GET /api/me/feedback/:attemptId`). */
+      devolucion: z.string(),
+    }),
+  ),
+});
+export type MyAttemptsResponse = z.infer<typeof MyAttemptsResponse>;
+
+/** Reenvío de la invitación a quien aún no ha entrado. */
+export const AdminResendInvitationResponse = z.object({ usuario: User, invitacionEnviada: z.boolean(), estadoAcceso: AccessState });
+export type AdminResendInvitationResponse = z.infer<typeof AdminResendInvitationResponse>;

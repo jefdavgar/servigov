@@ -58,6 +58,9 @@ export const endpoints = {
   adminUpdateLearnerRoute: { method: 'PUT', path: '/api/admin/servidores/:userId/ruta', body: A.AdminLearnerRouteUpdateRequest, response: A.AdminLearnerRouteResponse },
   adminPendingRoutes: { method: 'GET', path: '/api/admin/rutas/pendientes', response: A.AdminPendingRoutesResponse },
   verifyCertificate: { method: 'GET', path: '/api/certificates/:code/verificar', response: A.CertificateVerifyResponse },
+  meActivate: { method: 'POST', path: '/api/me/activar', body: A.MeActivateRequest, response: A.MeActivateResponse },
+  myAttempts: { method: 'GET', path: '/api/me/attempts', response: A.MyAttemptsResponse },
+  adminResendInvitation: { method: 'POST', path: '/api/admin/users/:id/reenviar', response: A.AdminResendInvitationResponse },
 } as const satisfies Record<string, EndpointDef>;
 
 export type EndpointName = keyof typeof endpoints;
