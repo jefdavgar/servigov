@@ -63,6 +63,7 @@ const deps = (over: Partial<VozRealDeps> = {}): VozRealDeps => ({
     return { detener: () => (pcmSink = null) };
   }) as AbrirCaptura,
   esperaMs: 500,
+  graciaMs: 10,
   ...over,
 });
 const fakeApi = (fn: ApiClient['voiceSession'] = async () => credencial()) => ({ voiceSession: vi.fn(fn) });
@@ -148,6 +149,18 @@ describe('voz real · protocolo de Scribe Realtime', () => {
     expect(a.voiceTranscribe).toHaveBeenCalledWith(expect.objectContaining({ proposito: 'practica', refId: 'c1', ultimo: 'Vengo por el recibo' }));
     const enviado = (a.voiceTranscribe.mock.calls as unknown as [{ audioBase64: string }][])[0]![0];
     expect(atob(enviado.audioBase64).length).toBe(32000);
+  });
+
+  it('una pausa no corta la frase: si sigue hablando, los dos trozos van en un solo turno', async () => {
+    const turnos: string[] = [];
+    const voz = crearVozReal({ voiceSession: vi.fn(async () => credencial()) }, { proposito: 'practica', manosLibres: true, onTurnoSolo: (t) => turnos.push(t) }, deps({ graciaMs: 60 }));
+    const listo = voz.escuchar();
+    const ws = await iniciar();
+    await listo;
+    ws.emit({ message_type: 'committed_transcript', text: 'Sí, claro.' });
+    ws.emit({ message_type: 'partial_transcript', text: 'Le cuento' });
+    ws.emit({ message_type: 'committed_transcript', text: 'Le cuento que el recibo sale a las doce.' });
+    await waitFor(() => expect(turnos).toEqual(['Sí, claro. Le cuento que el recibo sale a las doce.']));
   });
 
   it('segunda pasada sin texto o con error: se queda el texto en vivo', async () => {

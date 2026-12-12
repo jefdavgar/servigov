@@ -9,7 +9,7 @@ import { getCaseContent } from '@servigov/ai';
 
 export interface Transcriptor {
   /** `pcm`: PCM 16 bits, mono, 16 kHz. Devuelve null si no hay voz entendible o falla. */
-  transcribir(input: { pcm: Uint8Array; contexto: string }): Promise<string | null>;
+  transcribir(input: { pcm: Uint8Array; contexto: string; borrador?: string }): Promise<string | null>;
 }
 
 const SIN_VOZ = '[SIN_VOZ]';
@@ -40,15 +40,17 @@ export function wavDePcm(pcm: Uint8Array, hz = 16000): Uint8Array {
 }
 
 /** Instrucción para Gemini: transcribir tal cual, con el vocabulario de trámites, sin inventar. */
-export function instruccion(contexto: string): string {
+export function instruccion(contexto: string, borrador = ''): string {
   return [
-    'Transcribe al español, palabra por palabra y tal cual se dijo, lo que dice un servidor público de Bogotá',
+    'Transcribe al español, palabra por palabra y tal cual se dijo, TODO lo que dice en el audio un servidor público de Bogotá',
     'que atiende a una persona en una práctica de atención a la ciudadanía.',
-    'Corrige solo la puntuación. No resumas, no completes frases ni agregues nada.',
+    'Incluye todas las frases, también las cortas y las que van después de una pausa.',
+    'Corrige solo la puntuación. No resumas, no completes frases ni agregues nada. Escribe horas y cifras como se dijeron.',
     'Vocabulario frecuente: SuperCADE, RedCADE, Línea 195, Bogotá te escucha, impuesto predial, ICA, Secretaría de Hacienda,',
     'Catastro, Sisbén, cédula, certificado de residencia, radicado, derecho de petición, recibo de servicios públicos.',
     contexto ? `Contexto de la conversación: ${contexto}` : '',
-    `Si el audio está en silencio, es ruido o no tiene voz entendible, responde exactamente ${SIN_VOZ}.`,
+    borrador ? `Borrador automático en vivo (puede tener errores; úsalo solo como pista, manda el audio): «${borrador}».` : '',
+    `Solo si en el audio no se dice ninguna palabra, responde exactamente ${SIN_VOZ}.`,
     'Responde solo con el texto transcrito.',
   ]
     .filter(Boolean)
@@ -74,6 +76,8 @@ export interface GeminiConfig {
 
 export class GeminiTranscriptor implements Transcriptor {
   private cache: { token: string; vence: number } | null = null;
+  /** Por qué falló la última vez (para el registro, sin contenido): http, sin_voz, tiempo o red. */
+  ultimoError: string | null = null;
   constructor(private readonly c: GeminiConfig) {}
 
   private async token(f: Fetch): Promise<string> {
@@ -86,7 +90,7 @@ export class GeminiTranscriptor implements Transcriptor {
     return j.access_token;
   }
 
-  async transcribir({ pcm, contexto }: { pcm: Uint8Array; contexto: string }): Promise<string | null> {
+  async transcribir({ pcm, contexto, borrador }: { pcm: Uint8Array; contexto: string; borrador?: string }): Promise<string | null> {
     const f = this.c.fetch ?? fetch;
     const ubicacion = this.c.ubicacion ?? 'global';
     const host = ubicacion === 'global' ? 'aiplatform.googleapis.com' : `${ubicacion}-aiplatform.googleapis.com`;
@@ -100,16 +104,24 @@ export class GeminiTranscriptor implements Transcriptor {
         signal: ctrl.signal,
         headers: { authorization: `Bearer ${await this.token(f)}`, 'content-type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/wav', data: Buffer.from(wavDePcm(pcm)).toString('base64') } }, { text: instruccion(contexto) }] }],
+          contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/wav', data: Buffer.from(wavDePcm(pcm)).toString('base64') } }, { text: instruccion(contexto, borrador) }] }],
           generationConfig: { temperature: 0, maxOutputTokens: 400, thinkingConfig: { thinkingBudget: 0 } },
         }),
       });
-      if (!r.ok) return null;
+      if (!r.ok) {
+        this.ultimoError = `http ${r.status}`;
+        return null;
+      }
       const j = (await r.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
       const texto = (j.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('').trim();
-      if (!texto || texto.includes(SIN_VOZ)) return null;
+      if (!texto || texto.includes(SIN_VOZ)) {
+        this.ultimoError = 'sin_voz';
+        return null;
+      }
+      this.ultimoError = null;
       return texto;
-    } catch {
+    } catch (e) {
+      this.ultimoError = e instanceof Error && e.name === 'AbortError' ? 'tiempo' : 'red';
       return null;
     } finally {
       clearTimeout(reloj);

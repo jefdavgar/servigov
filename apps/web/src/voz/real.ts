@@ -85,6 +85,8 @@ export interface VozRealDeps {
   modelo?: string;
   /** Espera de `session_started` y del texto final tras soltar. */
   esperaMs?: number;
+  /** Margen tras la confirmación por silencio para seguir hablando (llamada sin botones). */
+  graciaMs?: number;
 }
 
 const OPEN = 1;
@@ -114,6 +116,11 @@ export function pcmBase64(pcm: Int16Array): string {
 
 const motivoDe = (tipo: string): VozMotivo => (tipo === 'auth_error' ? 'sin_credencial' : 'error');
 
+/**
+ * Tras la confirmación por silencio se espera un poco más: si la persona sigue hablando, el turno
+ * continúa (una pausa para pensar no corta la frase).
+ */
+export const GRACIA_MS = 700;
 /** Más de esto no se manda a la segunda pasada (60 s). */
 const MAX_TURNO = SCRIBE_HZ * 60;
 /** Si la segunda pasada tarda más, se usa el texto en vivo. */
@@ -126,6 +133,7 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession' | 'voiceTranscr
     (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia ? (c: MediaStreamConstraints) => navigator.mediaDevices.getUserMedia(c) : undefined);
   const abrirCaptura = deps.abrirCaptura ?? (typeof AudioContext === 'undefined' ? undefined : capturaPcm16k);
   const espera = deps.esperaMs ?? 8000;
+  const gracia = deps.graciaMs ?? GRACIA_MS;
   // Con credencial simulada (API sin llave de ElevenLabs) los turnos se simulan.
   const simulada = crearVozSimulada(opciones);
 
@@ -166,27 +174,38 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession' | 'voiceTranscr
         throw cancelado();
       }
 
+      // Se graba desde ya: lo que se diga mientras llegan la credencial y la conexión no se pierde.
+      const t = nuevoTurno(stream);
+      turno = t;
+      try {
+        t.captura = await abrirCaptura(stream, (pcm) => empujar(t, pcm));
+      } catch {
+        soltar(t);
+        turno = null;
+        throw new VozNoDisponible('sin_soporte', 'No se pudo leer el audio del micrófono');
+      }
+
       let credencial: VoiceSessionResponse;
       try {
         credencial = await api.voiceSession({ proposito: opciones.proposito, ...(opciones.refId ? { refId: opciones.refId } : {}) });
       } catch {
-        stopStream(stream);
+        soltar(t);
+        if (turno === t) turno = null;
         throw new VozNoDisponible('sin_credencial', 'La API no entregó la credencial de voz');
       }
       if (!vigente()) {
-        stopStream(stream);
+        soltar(t);
         throw cancelado();
       }
       if (credencial.simulada) {
         // Modo simulado de la API: el micrófono se pidió de verdad, el texto es de guion.
-        stopStream(stream);
+        soltar(t);
+        turno = null;
         usandoSimulada = true;
         await simulada.escuchar();
         return;
       }
 
-      const t = nuevoTurno(stream);
-      turno = t;
       try {
         t.ws = new Ws(
           scribeUrl(credencial.token, { ...(deps.url ? { url: deps.url } : {}), ...(deps.modelo ? { modelo: deps.modelo } : {}), vad: !!opciones.manosLibres }),
@@ -208,12 +227,6 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession' | 'voiceTranscr
       };
       const reloj = setTimeout(() => fallar(t, 'error', 'La voz no respondió a tiempo'), espera);
       try {
-        // El micrófono graba desde ya: lo que se diga mientras abre la conexión se guarda y se envía al abrir.
-        try {
-          t.captura = await abrirCaptura(stream, (pcm) => empujar(t, pcm));
-        } catch {
-          throw new VozNoDisponible('sin_soporte', 'No se pudo leer el audio del micrófono');
-        }
         await inicio;
       } catch (e) {
         soltar(t);
@@ -297,6 +310,11 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession' | 'voiceTranscr
     }
     if (tipo === 'partial_transcript') {
       t.parcial = msg.text ?? '';
+      // Sigue hablando tras una pausa: el turno continúa.
+      if (t.gracia && t.parcial.trim()) {
+        clearTimeout(t.gracia);
+        t.gracia = null;
+      }
       opciones.onParcial?.([...t.segmentos, t.parcial].join(' ').replace(/\s+/g, ' ').trim());
       return;
     }
@@ -307,7 +325,10 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession' | 'voiceTranscr
       opciones.onParcial?.(t.segmentos.join(' '));
       // Puede haber confirmaciones automáticas antes de soltar; la de nuestro `commit` cierra el turno.
       if (t.terminando) t.alFinal?.();
-      else if (opciones.manosLibres && texto) cerrarSolo(t);
+      else if (opciones.manosLibres && t.segmentos.length) {
+        if (t.gracia) clearTimeout(t.gracia);
+        t.gracia = setTimeout(() => cerrarSolo(t), gracia);
+      }
       return;
     }
     if (ERRORES.has(tipo)) fallar(t, motivoDe(tipo), msg.error ?? tipo);
@@ -315,6 +336,8 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession' | 'voiceTranscr
 
   /** El servidor confirmó el turno por silencio (llamada sin botones): se entrega el texto y se suelta todo. */
   function cerrarSolo(t: Turno) {
+    t.gracia = null;
+    if (t.terminando || t.soltado) return;
     t.terminando = true;
     const vivo = t.segmentos.join(' ').replace(/\s+/g, ' ').trim();
     soltar(t);
@@ -343,7 +366,13 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession' | 'voiceTranscr
     const ultimo = opciones.ultimo?.();
     try {
       const r = await Promise.race([
-        transcribir({ proposito: opciones.proposito, ...(opciones.refId ? { refId: opciones.refId } : {}), audioBase64: pcmBase64(pcm), ...(ultimo ? { ultimo: ultimo.slice(0, 600) } : {}) }),
+        transcribir({
+          proposito: opciones.proposito,
+          ...(opciones.refId ? { refId: opciones.refId } : {}),
+          audioBase64: pcmBase64(pcm),
+          ...(ultimo ? { ultimo: ultimo.slice(0, 600) } : {}),
+          ...(vivo ? { borrador: vivo.slice(0, 2000) } : {}),
+        }),
         new Promise<null>((res) => setTimeout(() => res(null), REFINAR_MS)),
       ]);
       return r?.texto?.trim() || vivo;
@@ -428,6 +457,7 @@ interface Turno {
   todoN: number;
   cancelado: boolean;
   soltado: boolean;
+  gracia: ReturnType<typeof setTimeout> | null;
   parcial: string;
   segmentos: string[];
   listo: boolean;
@@ -452,6 +482,7 @@ function nuevoTurno(stream: MediaStream): Turno {
     todoN: 0,
     cancelado: false,
     soltado: false,
+    gracia: null,
     parcial: '',
     segmentos: [],
     listo: false,
@@ -472,6 +503,8 @@ function stopStream(stream: MediaStream) {
 function soltar(t: Turno | null) {
   if (!t || t.soltado) return;
   t.soltado = true;
+  if (t.gracia) clearTimeout(t.gracia);
+  t.gracia = null;
   t.captura?.detener();
   t.captura = null;
   t.cerrando = true;

@@ -259,6 +259,8 @@ export const VoiceTranscribeRequest = z.object({
   audioBase64: z.string().min(1).max(2_600_000),
   /** Lo último que dijo el personaje (ayuda a entender nombres y trámites). */
   ultimo: z.string().max(600).optional(),
+  /** Texto en vivo del turno: pista para la segunda pasada (puede tener errores). */
+  borrador: z.string().max(2000).optional(),
 });
 export type VoiceTranscribeRequest = z.input<typeof VoiceTranscribeRequest>;
 /** `texto` null = sin segunda pasada (se queda el texto en vivo). */

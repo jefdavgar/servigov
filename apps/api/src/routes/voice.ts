@@ -38,8 +38,13 @@ export async function voiceRoutes(app: FastifyInstance, deps: AppDeps) {
     const pcm = new Uint8Array(Buffer.from(body.audioBase64, 'base64'));
     if (pcm.byteLength < 3200) return { texto: null };
     const t0 = Date.now();
-    const texto = await deps.transcriptor.transcribir({ pcm, contexto: contextoDe(body.refId, body.ultimo) });
-    req.log.info({ ms: Date.now() - t0, segundos: Math.round(pcm.byteLength / 3200) / 10, ok: texto !== null }, 'Segunda pasada de voz');
+    const texto = await deps.transcriptor.transcribir({ pcm, contexto: contextoDe(body.refId, body.ultimo), ...(body.borrador ? { borrador: body.borrador } : {}) });
+    // Solo tiempos y tamaños: nunca el contenido.
+    const motivo = texto === null ? ((deps.transcriptor as { ultimoError?: string | null }).ultimoError ?? 'desconocido') : null;
+    req.log.info(
+      { ms: Date.now() - t0, segundos: Math.round(pcm.byteLength / 3200) / 10, ok: texto !== null, motivo, palabrasVivo: body.borrador?.split(/\s+/).length ?? 0, palabras: texto?.split(/\s+/).length ?? 0 },
+      'Segunda pasada de voz',
+    );
     return { texto };
   });
 
