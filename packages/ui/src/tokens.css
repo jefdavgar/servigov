@@ -1,0 +1,108 @@
+/* Servigov · tokens de diseño (paleta v3: azul base, acentos verde y turquesa).
+   Fuente única de colores, tipo, forma y sombras. Espejo en tokens.ts (una prueba los compara). */
+:root {
+  /* neutros */
+  --ink: #0A1A33;
+  --text: #121C2E;
+  --muted: #55627A;
+  --faint: #8792A6;
+  --line: #E1E7F0;
+  --line-strong: #C6D0DE;
+  --track: #E3E8F0;
+  --lock: #E8ECF3;
+  --bg: #F3F6FB;
+  --white: #FFFFFF;
+
+  /* azul · ruta y acción */
+  --b900: #0A2A6B;
+  --b800: #0F3A8F;
+  --b700: #1546B8;
+  --b600: #1D5BE0;
+  --b500: #3B7BFF;
+  --b300: #9CBCFF;
+  --b100: #DCE7FF;
+  --b50: #EEF3FF;
+
+  /* verde · logrado */
+  --g900: #073B26;
+  --g700: #0B6B3F;
+  --g600: #0E8A4F;
+  --g500: #16A862;
+  --g300: #7DDBA8;
+  --g100: #D6F5E3;
+  --g50: #EEFBF3;
+
+  /* turquesa · estado activo y acento v3 */
+  --t700: #0A7C78;
+  --t600: #0BA5A0;
+  --t500: #14C4B4;
+  --t300: #7FE3D6;
+  --t100: #CFF5EF;
+  --t50: #ECFBF8;
+  --lime: #8BE38F;
+  --mint: #D8F6EC;
+
+  /* ámbar · te pide atención */
+  --a800: #8A5300;
+  --a500: #F2A93B;
+  --a100: #FDE7C2;
+  --a50: #FFF6E6;
+
+  /* violeta · Sofía y todo lo que es IA */
+  --v700: #5B3FD1;
+  --v500: #7C66F0;
+  --v100: #E2DCFD;
+  --v50: #F3F0FF;
+
+  /* rojo · error y fin de llamada */
+  --r700: #B42330;
+  --r600: #D63B47;
+  --r100: #FBDDE0;
+  --r50: #FEF1F2;
+
+  /* degradados */
+  --hero: linear-gradient(135deg, #1D5BE0 0%, #0E8FB5 50%, #10B48C 100%);
+  --cta: linear-gradient(120deg, #1D5BE0 0%, #0BA5A0 100%);
+  --ok: linear-gradient(120deg, #16A862 0%, #0BA5A0 100%);
+  --sea: linear-gradient(160deg, #ECFBF8 0%, #EEF3FF 100%);
+  --tutor: linear-gradient(135deg, #7C66F0 0%, #3B7BFF 55%, #16A862 100%);
+  --progress: linear-gradient(90deg, #0BA5A0, #16A862);
+  --progress-blue: linear-gradient(90deg, #1D5BE0, #14C4B4);
+  --active: linear-gradient(90deg, #ECFBF8, #EEF3FF);
+
+  /* forma */
+  --rad-s: 10px;
+  --rad-m: 14px;
+  --rad-l: 20px;
+  --rad-xl: 28px;
+  --rad-pill: 999px;
+
+  /* sombras */
+  --sh1: 0 1px 2px rgba(10, 26, 51, 0.06), 0 2px 8px rgba(10, 26, 51, 0.05);
+  --sh2: 0 8px 28px rgba(10, 26, 51, 0.14);
+  --sh-cta: 0 8px 20px rgba(11, 165, 160, 0.30);
+  --sh-ok: 0 8px 20px rgba(22, 168, 98, 0.30);
+  --focus-ring: 0 0 0 4px rgba(20, 196, 180, 0.35);
+
+  /* tipografía */
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', sans-serif;
+  --fs-xl: 40px;
+  --fs-l: 28px;
+  --fs-m: 20px;
+  --fs-body: 15px;
+  --fs-s: 13px;
+  --fs-xs: 11px;
+
+  /* espacios y controles */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --touch: 44px;
+  --control: 52px;
+  --side-w: 256px;
+}
