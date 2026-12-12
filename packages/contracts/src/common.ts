@@ -33,7 +33,8 @@ export const LoginCodeValue = z.string().regex(/^\d{6}$/, 'El código tiene 6 d�
 export const WorkEmail = z.email().max(254);
 
 /** Marca de tiempo dentro de una conversación, «m:ss». */
-export const Timestamp = z.string().regex(/^\d{1,3}:[0-5]\d$/, 'Formato m:ss');
+/** «m:ss». Acepta hasta 5 cifras de minutos: hay mensajes guardados de lecciones retomadas días después. */
+export const Timestamp = z.string().regex(/^\d{1,5}:[0-5]\d$/, 'Formato m:ss');
 
 /** Error estándar de la API. */
 export const ApiErrorBody = z.object({
