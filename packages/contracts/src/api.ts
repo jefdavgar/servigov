@@ -316,3 +316,48 @@ export const AdminRouteUpdateRequest = z.object({
     .optional(),
 });
 export type AdminRouteUpdateRequest = z.input<typeof AdminRouteUpdateRequest>;
+
+// ---------- admin: tablero (aditivo, frente API) ----------
+/** Filtros del tablero. La entidad sale de la sesión (admin y mentora ven solo la suya). */
+export const AdminDashboardQuery = z.object({
+  routeId: Id.optional(),
+  desde: IsoDateTime.optional(),
+  hasta: IsoDateTime.optional(),
+});
+export type AdminDashboardQuery = z.input<typeof AdminDashboardQuery>;
+
+/** Las 5 consultas de `packages/analitica`. Solo ids y números; la nota que cuenta es la de la mentora. */
+export const AdminDashboardResponse = z.object({
+  entityId: Id,
+  /** `memoria` (desarrollo) o `clickhouse`. */
+  fuente: z.enum(['memoria', 'clickhouse']),
+  avancePorRuta: z.array(
+    z.object({
+      entityId: Id,
+      routeId: Id,
+      inscritos: z.number().int().min(0),
+      leccionesCompletadas: z.number().int().min(0),
+      practicasEnviadas: z.number().int().min(0),
+      practicasValidadas: z.number().int().min(0),
+      servidoresConValidacion: z.number().int().min(0),
+      certificados: z.number().int().min(0),
+      avanceCertificacion: z.number().min(0).nullable(),
+    }),
+  ),
+  criteriosDebiles: z.array(z.object({ criterio: CriterionId, promedioMentora: z.number().nullable(), revisiones: z.number().int().min(0) })),
+  tiempoHastaValidacion: z.array(
+    z.object({ entityId: Id, revisiones: z.number().int().min(0), promedioMinutos: z.number(), medianaMinutos: z.number(), maximoMinutos: z.number() }),
+  ),
+  tasaDeAjuste: z.array(
+    z.object({
+      entityId: Id,
+      revisiones: z.number().int().min(0),
+      ajustadas: z.number().int().min(0),
+      tasaAjuste: z.number().nullable(),
+      deltaPromedio: z.number().nullable(),
+      sinPropuesta: z.number().int().min(0),
+    }),
+  ),
+  certificadosEmitidos: z.array(z.object({ entityId: Id, routeId: Id, mes: z.string(), certificados: z.number().int().min(0) })),
+});
+export type AdminDashboardResponse = z.infer<typeof AdminDashboardResponse>;
