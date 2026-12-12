@@ -1,0 +1,134 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { ChevronLeft, Mic, SendHorizontal } from 'lucide-react';
+import { AiTag, cx } from '@servigov/ui';
+import type { PttEstado } from '../voz';
+
+/*
+ * Piezas de las pantallas de llamada (M08 diagnóstico, M13 clase en vivo, M18 práctica por voz):
+ * fondo oscuro, transcripción en vivo, botón de pulsar para hablar y siempre la salida a chat.
+ */
+
+export function CallScreen({ tone = 'cz', label, children }: { tone?: 'cz' | 'tutor'; label: string; children: ReactNode }) {
+  return (
+    <main id="contenido" className={cx('call', `call--${tone}`)} aria-label={label} tabIndex={-1}>
+      {children}
+    </main>
+  );
+}
+
+export function CallTop({ back, backLabel, right }: { back: string; backLabel: string; right?: ReactNode }) {
+  return (
+    <div className="call__top">
+      <Link to={back} className="call__back" aria-label={backLabel}>
+        <ChevronLeft size={24} aria-hidden="true" />
+      </Link>
+      <span className="call__badge">Simulación con IA</span>
+      <span className="call__right sg-num">{right}</span>
+    </div>
+  );
+}
+
+/** Persona simulada (o Sofía) con su marca de IA. */
+export function CallWho({ avatar, name, role }: { avatar: ReactNode; name: string; role: string }) {
+  return (
+    <div className="call__who">
+      {avatar}
+      <b className="call__name">
+        {name} <AiTag />
+      </b>
+      <span className="call__role">{role}</span>
+    </div>
+  );
+}
+
+export const CitizenFace = ({ name }: { name: string }) => (
+  <span className="call__face" aria-hidden="true">
+    {name.trim()[0]?.toUpperCase() ?? 'C'}
+  </span>
+);
+
+export interface CallLineData {
+  id: string;
+  who: 'ia' | 'yo';
+  label: string;
+  texto: string;
+  live?: boolean;
+}
+
+export function CallTranscript({ lines, label = 'Transcripción en vivo' }: { lines: CallLineData[]; label?: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [lines.length]);
+  return (
+    <div ref={box} className="call__lines" role="log" aria-live="polite" aria-label={label} tabIndex={0}>
+      {lines.map((l) => (
+        <div key={l.id} className={cx('call__line', l.who === 'yo' ? 'call__line--me' : 'call__line--ai', l.live && 'call__line--live')}>
+          <small>
+            {l.label} {l.who === 'ia' ? <AiTag /> : null}
+          </small>
+          {l.texto}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const PTT_LABEL: Record<PttEstado, string> = { lista: 'Hablar', escuchando: 'Enviar lo que dije', procesando: 'Procesando tu voz' };
+export const PTT_STATUS: Record<PttEstado, string> = { lista: 'Tu turno: responde en voz alta', escuchando: 'Te está escuchando', procesando: 'Procesando…' };
+
+export function PttButton({ estado, onClick, disabled }: { estado: PttEstado; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      className={cx('call__ptt', estado === 'escuchando' && 'call__ptt--rec')}
+      aria-label={PTT_LABEL[estado]}
+      aria-pressed={estado === 'escuchando'}
+      onClick={onClick}
+      disabled={disabled || estado === 'procesando'}
+    >
+      {estado === 'escuchando' ? <SendHorizontal size={34} aria-hidden="true" /> : <Mic size={34} aria-hidden="true" />}
+    </button>
+  );
+}
+
+/** Responder escribiendo dentro de la llamada (alternativa a la voz). */
+export function CallComposer({
+  value,
+  onChange,
+  onSend,
+  placeholder,
+  disabled,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  onSend: () => void;
+  placeholder: string;
+  disabled?: boolean;
+}) {
+  return (
+    <form
+      className="call__composer"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!disabled) onSend();
+      }}
+    >
+      <input
+        className="composer__input"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label="Tu respuesta"
+        placeholder={placeholder}
+        autoComplete="off"
+        // eslint-disable-next-line jsx-a11y/no-autofocus -- la persona acaba de elegir escribir
+        autoFocus
+      />
+      <button type="submit" className="sg-iconbtn sg-iconbtn--cta sg-iconbtn--lg" aria-label="Enviar" disabled={disabled || !value.trim()}>
+        <SendHorizontal size={22} aria-hidden="true" />
+      </button>
+    </form>
+  );
+}

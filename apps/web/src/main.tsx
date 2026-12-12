@@ -7,6 +7,7 @@ import './app.css';
 import './styles/public.css';
 import './styles/portal.css';
 import './styles/admin.css';
+import './styles/voz.css';
 import { routes } from './routes';
 
 const router = createBrowserRouter(routes);
