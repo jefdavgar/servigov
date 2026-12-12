@@ -129,3 +129,4 @@
   .progress-grid { grid-template-columns: 1fr 1fr; }
 }
 .cert-side p { overflow-wrap: anywhere; }
+.cert-dest__name { flex-wrap: wrap; gap: var(--sp-2); }

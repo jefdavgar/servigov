@@ -269,7 +269,7 @@ function CertificateView({ data }: { data: Extract<Loaded, { kind: 'ok' }> }) {
 
 // ---------- D09 · Agregar a mi hoja de vida ----------
 const DESTINOS = [
-  { id: 'sigep', icon: <BriefcaseBusiness size={22} />, nombre: 'Hoja de vida del servidor público', desc: 'Se agrega como formación en tu hoja de vida pública (SIGEP).' },
+  { id: 'sigep', icon: <BriefcaseBusiness size={22} />, nombre: 'Hoja de vida del servidor público', desc: 'Se agrega como formación en tu hoja de vida pública (SIGEP), si tu entidad lo habilita.' },
   { id: 'linkedin', icon: <Share2 size={22} />, nombre: 'LinkedIn', desc: 'Se publica en «Licencias y certificaciones» con el enlace de verificación.' },
   { id: 'correo', icon: <Mail size={22} />, nombre: 'Correo a talento humano', desc: 'Le enviamos el certificado al área de talento humano de tu entidad.' },
   { id: 'pdf', icon: <FileDown size={22} />, nombre: 'Descargar PDF', desc: 'Lo guardas en tu equipo para imprimirlo o adjuntarlo.' },
@@ -311,7 +311,10 @@ export function ResumePage() {
                   {d.icon}
                 </span>
                 <span className="stack-tight grow">
-                  <b id={`dest-${d.id}`}>{d.nombre}</b>
+                  <span className="row-center cert-dest__name">
+                    <b id={`dest-${d.id}`}>{d.nombre}</b>
+                    {d.id === 'sigep' ? <Badge tone="ask">Según la entidad</Badge> : null}
+                  </span>
                   <span className="sg-t-s sg-muted">{d.desc}</span>
                 </span>
                 <Switch label={d.nombre} checked={Boolean(on[d.id])} onChange={(v) => setOn((o) => ({ ...o, [d.id]: v }))} />

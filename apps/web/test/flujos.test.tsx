@@ -207,6 +207,13 @@ describe('M22/D08 · certificado y verificación', () => {
     expect(screen.getByText('¡Felicitaciones, Andrea!')).toBeTruthy();
   });
 
+  it('D09 marca la hoja de vida pública como «Según la entidad» (H-10)', async () => {
+    await loginAs('andrea.rincon@tramites.example');
+    renderAt('/app/certificado/hoja-de-vida');
+    const fila = (await screen.findByRole('switch', { name: 'Hoja de vida del servidor público' })).closest('li')!;
+    expect(within(fila).getByText('Según la entidad')).toBeTruthy();
+  });
+
   it('la verificación pública muestra solo nombre, ruta, entidad y fecha; un código falso no existe', async () => {
     renderAt('/verificar/SG-7Q2K-AR41');
     expect(await screen.findByRole('heading', { name: 'Certificado válido' })).toBeTruthy();
