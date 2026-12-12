@@ -249,6 +249,20 @@ export const ReviewQueueItem = z.object({
   prioridad: z.array(ReviewPriorityReason),
   /** Aditivo (frente web): conversación completa para que la mentora la lea antes de decidir. */
   transcripcion: z.array(ChatMessage).optional(),
+  /**
+   * Aditivo (frente API): sugerencia de Jev (TypeSafe). Solo desempata dentro del orden de
+   * `prioridad` y agrega señales; nunca aprueba, califica ni certifica. Falta si Jev falló.
+   */
+  sugerencia: z
+    .object({
+      prioridad: z.enum(['revision_prioritaria', 'revision_normal', 'persona']),
+      /** Texto corto para la mentora («Revisión prioritaria», «Lo decide una persona»…). */
+      etiqueta: z.string(),
+      /** Códigos estables para chips: `baja_confianza`, `intento_manipulacion`, `info_no_coincide`… */
+      razones: z.array(z.string()),
+      vinculante: z.literal(false),
+    })
+    .optional(),
 });
 export type ReviewQueueItem = z.infer<typeof ReviewQueueItem>;
 export const ReviewsResponse = z.object({ items: z.array(ReviewQueueItem) });
