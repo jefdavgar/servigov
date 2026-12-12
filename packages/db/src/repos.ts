@@ -130,7 +130,9 @@ export interface PendingReviewRow {
   attempt: Attempt;
   servidor: { id: string; nombre: string; entityId: string };
   caso: { id: string; titulo: string } | null;
-  evaluacion: AiEvaluation;
+  /** null = evaluación inválida (sin propuesta). */
+  evaluacion: AiEvaluation | null;
+  banderasSistema: s.AttemptSystemFlag[];
 }
 
 export interface NewUser {
@@ -330,11 +332,12 @@ export function createRepos(db: Db) {
       return r && toAttempt(r);
     },
 
-    async addAttemptFlag(id: string, flag: s.AttemptSystemFlag) {
-      await db
+    async addAttemptFlags(ex: Executor, id: string, flags: s.AttemptSystemFlag[]) {
+      if (flags.length === 0) return;
+      await ex
         .update(s.attempts)
         .set({
-          banderas: sql`(select coalesce(jsonb_agg(distinct x), '[]'::jsonb) from jsonb_array_elements(${s.attempts.banderas} || ${JSON.stringify([flag])}::jsonb) as x)`,
+          banderas: sql`(select coalesce(jsonb_agg(distinct x), '[]'::jsonb) from jsonb_array_elements(${s.attempts.banderas} || ${JSON.stringify(flags)}::jsonb) as x)`,
         })
         .where(eq(s.attempts.id, id));
     },
@@ -398,21 +401,22 @@ export function createRepos(db: Db) {
       return out;
     },
 
-    /** Intentos en revisión de servidores de la entidad, con su propuesta. */
-    async pendingReviews(entityId: string): Promise<PendingReviewRow[]> {
+    /** Intentos de servidores de la entidad en los estados dados, con su propuesta (si la hay). */
+    async reviewRows(entityId: string, estados: AttemptState[]): Promise<PendingReviewRow[]> {
       const rows = await db
         .select()
         .from(s.attempts)
         .innerJoin(s.users, eq(s.users.id, s.attempts.userId))
-        .innerJoin(s.aiEvaluations, eq(s.aiEvaluations.attemptId, s.attempts.id))
+        .leftJoin(s.aiEvaluations, eq(s.aiEvaluations.attemptId, s.attempts.id))
         .leftJoin(s.cases, eq(s.cases.id, s.attempts.caseId))
-        .where(and(eq(s.users.entityId, entityId), eq(s.attempts.estado, 'en_revision')))
+        .where(and(eq(s.users.entityId, entityId), inArray(s.attempts.estado, estados)))
         .orderBy(asc(s.attempts.creadoEn));
       return rows.map((r) => ({
         attempt: toAttempt(r.attempts),
         servidor: { id: r.users.id, nombre: r.users.nombre, entityId: r.users.entityId },
         caso: r.cases ? { id: r.cases.id, titulo: r.cases.titulo } : null,
-        evaluacion: r.ai_evaluations.evaluacion,
+        evaluacion: r.ai_evaluations?.evaluacion ?? null,
+        banderasSistema: r.attempts.banderas,
       }));
     },
 

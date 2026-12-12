@@ -3,4 +3,4 @@ export * as schema from './schema';
 export type { AttemptSystemFlag } from './schema';
 export * from './client';
 export * from './repos';
-export { seed, SEED, lessonId } from './seed';
+export { seed, SEED, lessonId, loadPracticeCases } from './seed';

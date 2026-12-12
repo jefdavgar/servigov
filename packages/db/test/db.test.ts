@@ -36,15 +36,15 @@ describe('db', () => {
   });
 
   it('un intento solo cambia de estado desde el estado esperado y no acepta mensajes fuera de curso', async () => {
-    const a = await repos.createAttempt({ userId: SEED.users.laura, caseId: SEED.cases.predial, modo: 'chat', transcripcion: [] });
+    const a = await repos.createAttempt({ userId: SEED.users.laura, caseId: SEED.cases.empatia, modo: 'chat', transcripcion: [] });
     expect(Attempt.parse(a).estado).toBe('en_curso');
     const msg = { id: 'm1', role: 'servidor' as const, isAi: false, texto: 'Hola', creadoEn: new Date().toISOString() };
     expect((await repos.appendMessages(a.id, [msg]))?.transcripcion).toHaveLength(1);
     expect(await repos.setAttemptState(h.db, a.id, 'en_revision', 'validado')).toBeNull();
     expect((await repos.setAttemptState(h.db, a.id, 'en_curso', 'propuesta_ia'))?.estado).toBe('propuesta_ia');
     expect(await repos.appendMessages(a.id, [msg])).toBeNull();
-    await repos.addAttemptFlag(a.id, 'evaluacion_invalida');
-    await repos.addAttemptFlag(a.id, 'evaluacion_invalida');
+    await repos.addAttemptFlags(h.db, a.id, ['evaluacion_invalida']);
+    await repos.addAttemptFlags(h.db, a.id, ['evaluacion_invalida']);
     expect((await repos.getAttemptRow(a.id))?.banderas).toEqual(['evaluacion_invalida']);
     await repos.clearAttemptFlag(h.db, a.id, 'evaluacion_invalida');
     expect((await repos.getAttemptRow(a.id))?.banderas).toEqual([]);

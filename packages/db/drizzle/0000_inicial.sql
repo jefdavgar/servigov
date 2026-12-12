@@ -13,7 +13,7 @@ CREATE TABLE "attempts" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"user_id" uuid NOT NULL,
 	"lesson_id" uuid,
-	"case_id" uuid,
+	"case_id" text,
 	"modo" text NOT NULL,
 	"transcripcion" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"audio_url" text,
@@ -25,7 +25,7 @@ CREATE TABLE "attempts" (
 );
 --> statement-breakpoint
 CREATE TABLE "cases" (
-	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"id" text PRIMARY KEY NOT NULL,
 	"unit_id" uuid NOT NULL,
 	"titulo" text NOT NULL,
 	"persona_simulada" text NOT NULL,

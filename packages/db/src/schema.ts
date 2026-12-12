@@ -16,6 +16,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import type {
   AiEvaluation,
+  AiFlag,
   Channel,
   ChatMessage,
   CriterionAdjustment,
@@ -134,7 +135,8 @@ export const lessons = pgTable(
 export const cases = pgTable(
   'cases',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    /** Texto: el id del caso en `content/casos` (p. ej. `caso-prac-01`), que también usa `packages/ai`. */
+    id: text('id').primaryKey(),
     unitId: uuid('unit_id')
       .notNull()
       .references(() => units.id),
@@ -163,8 +165,8 @@ export const enrollments = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.routeId] })],
 );
 
-/** Banderas del sistema sobre un intento (no las del evaluador). */
-export type AttemptSystemFlag = 'evaluacion_invalida';
+/** Banderas del intento puestas por el sistema (p. ej. `evaluacion_invalida`, `intento_manipulacion`). */
+export type AttemptSystemFlag = AiFlag;
 
 export const attempts = pgTable(
   'attempts',
@@ -174,7 +176,7 @@ export const attempts = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     lessonId: uuid('lesson_id').references(() => lessons.id),
-    caseId: uuid('case_id').references(() => cases.id),
+    caseId: text('case_id').references(() => cases.id),
     modo: text('modo').$type<Mode>().notNull(),
     transcripcion: jsonb('transcripcion').$type<ChatMessage[]>().notNull().default([]),
     audioUrl: text('audio_url'),

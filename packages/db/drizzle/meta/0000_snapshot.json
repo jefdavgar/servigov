@@ -1,5 +1,5 @@
 {
-  "id": "f8b9888c-e8af-4574-99b7-6e75dc5c3e86",
+  "id": "4d530aac-b65c-4680-b020-694771c4a759",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -106,7 +106,7 @@
         },
         "case_id": {
           "name": "case_id",
-          "type": "uuid",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -254,10 +254,9 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "uuid",
+          "type": "text",
           "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
+          "notNull": true
         },
         "unit_id": {
           "name": "unit_id",

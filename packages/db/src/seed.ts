@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { sql } from 'drizzle-orm';
 import type { Db } from './client';
 import * as s from './schema';
@@ -35,11 +38,12 @@ export const SEED = {
     '00000000-0000-4000-8000-000000000304',
     '00000000-0000-4000-8000-000000000305',
   ],
+  /** Ids de `content/casos`. */
   cases: {
-    predial: '00000000-0000-4000-8000-000000000501',
-    residencia: '00000000-0000-4000-8000-000000000502',
-    subsidio: '00000000-0000-4000-8000-000000000503',
-    peticion: '00000000-0000-4000-8000-000000000504',
+    empatia: 'caso-prac-01',
+    claridad: 'caso-prac-02',
+    informacion: 'caso-prac-03',
+    cierre: 'caso-prac-04',
   },
 } as const;
 
@@ -56,48 +60,47 @@ const unitsData = [
   { id: U[4], titulo: 'Conversaciones difíciles', criterioPrincipal: 'empatia', obligatoria: false },
 ] as const;
 
-const casesData = [
-  {
-    id: SEED.cases.predial,
-    unitId: U[0],
-    titulo: 'El recibo del predial no llega',
-    personaSimulada: 'Rosa, 58 años, ciudadana simulada con IA; molesta porque es la tercera vez que viene.',
-    situacion: 'Necesita el recibo del impuesto predial de su casa en Kennedy y no le ha llegado por correo.',
-    objetivo: 'Reconocer su molestia y explicarle cómo obtener el recibo sin volver a la ventanilla.',
-    vozId: null,
-  },
-  {
-    id: SEED.cases.residencia,
-    unitId: U[1],
-    titulo: 'Certificado de residencia en línea',
-    personaSimulada: 'Don Efraín, 71 años, ciudadano simulado con IA; poco acostumbrado a las plataformas.',
-    situacion: 'Le pidieron un certificado de residencia en Suba y no entiende los pasos de la página.',
-    objetivo: 'Explicar el paso a paso con palabras sencillas y comprobar que entendió.',
-    vozId: null,
-  },
-  {
-    id: SEED.cases.subsidio,
-    unitId: U[2],
-    titulo: 'Requisitos de un apoyo para persona mayor',
-    personaSimulada: 'Gloria, 66 años, ciudadana simulada con IA; trae información de un vecino.',
-    situacion: 'Pregunta por un apoyo económico ficticio para personas mayores en Bosa y trae requisitos equivocados.',
-    objetivo: 'Dar los requisitos correctos según la ficha del trámite y corregir con respeto.',
-    vozId: null,
-  },
-  {
-    id: SEED.cases.peticion,
-    unitId: U[3],
-    titulo: 'Derecho de petición sin respuesta',
-    personaSimulada: 'Jhon, 34 años, ciudadano simulado con IA; impaciente por la demora.',
-    situacion: 'Radicó un derecho de petición en Chapinero hace semanas y no ha recibido respuesta.',
-    objetivo: 'Explicar el estado, acordar el siguiente paso y cerrar con un compromiso claro.',
-    vozId: null,
-  },
-] as const;
+/*
+ * Casos de práctica: se cargan de `content/casos/practica-*.json` (los edita el rol contenido
+ * y los usa `packages/ai` por id). Su `unitId` de contenido se asigna a la unidad de la ruta.
+ */
+const CONTENT_UNIT: Record<string, string> = {
+  'unidad-empatia': U[0],
+  'unidad-claridad': U[1],
+  'unidad-informacion': U[2],
+  'unidad-cierre': U[3],
+};
+const CASES_DIR = fileURLToPath(new URL('../../../content/casos', import.meta.url));
 
-const caseByUnit = new Map<string, string>(casesData.map((c) => [c.unitId, c.id]));
+interface CaseFile {
+  id: string;
+  tipo: string;
+  unitId: string;
+  titulo: string;
+  personaSimulada: string;
+  situacion: string;
+  objetivo: string;
+  vozId?: string | null;
+}
 
-function lessonsFor(unitIndex: number) {
+export function loadPracticeCases() {
+  return readdirSync(CASES_DIR)
+    .filter((f) => f.endsWith('.json'))
+    .sort()
+    .map((f) => JSON.parse(readFileSync(join(CASES_DIR, f), 'utf8')) as CaseFile)
+    .filter((c) => c.tipo === 'practica' && CONTENT_UNIT[c.unitId])
+    .map((c) => ({
+      id: c.id,
+      unitId: CONTENT_UNIT[c.unitId]!,
+      titulo: c.titulo,
+      personaSimulada: c.personaSimulada,
+      situacion: c.situacion,
+      objetivo: c.objetivo,
+      vozId: c.vozId ?? null,
+    }));
+}
+
+function lessonsFor(unitIndex: number, caseByUnit: Map<string, string>) {
   const unit = unitsData[unitIndex]!;
   const n = unitIndex + 1;
   const out: (typeof s.lessons.$inferInsert)[] = [
@@ -208,8 +211,11 @@ export async function seed(db: Db): Promise<void> {
   await db
     .insert(s.routeUnits)
     .values(unitsData.map((x, i) => ({ routeId: SEED.route, unitId: x.id, orden: i + 1, obligatoria: x.obligatoria })));
-  await db.insert(s.cases).values(casesData.map((c) => ({ ...c })));
-  await db.insert(s.lessons).values(unitsData.flatMap((_, i) => lessonsFor(i)));
+  const cases = loadPracticeCases();
+  if (cases.length === 0) throw new Error(`No hay casos de práctica en ${CASES_DIR}`);
+  await db.insert(s.cases).values(cases);
+  const caseByUnit = new Map(cases.map((c) => [c.unitId, c.id]));
+  await db.insert(s.lessons).values(unitsData.flatMap((_, i) => lessonsFor(i, caseByUnit)));
 
   await db.insert(s.enrollments).values([
     { userId: u.laura, routeId: SEED.route },
