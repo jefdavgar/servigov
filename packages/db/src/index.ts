@@ -3,4 +3,5 @@ export * as schema from './schema';
 export type { AttemptSystemFlag, CertificateUnitRecord, StoredRouteSuggestion } from './schema';
 export * from './client';
 export * from './repos';
+export type { ReportRow } from './repos-reportes';
 export { seed, SEED, lessonId, loadPracticeCases } from './seed';
