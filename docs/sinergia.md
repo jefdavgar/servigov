@@ -7,7 +7,7 @@ Croma (SUIT, SIGEP) ──► casos con trámites reales ──► Claude (ciuda
                                                          │                │
                                              ElevenLabs (voz)      «información correcta» se compara con la ficha SUIT
                                                          │
-servidor practica ──► evaluación propuesta ──► mentora valida ──► certificado
+servidor practica ──► evaluación propuesta ──► Jev prioriza ──► mentora valida ──► certificado
         │                         │                   │
         └─────────── events (Postgres, fuente de verdad) ──────────┘
                                    │
@@ -28,7 +28,7 @@ GCP: Cloud Run + Cloud SQL + Secret Manager alojan todo.
 | MotherDuck | Exportar el corte de una entidad y análisis puntual con DuckDB | `packages/analitica` | Archivo Parquet local |
 | Composio | Correo del código, recordatorios a la mentora, aviso de certificado | `apps/api` (mensajería) | Consola en dev |
 | GCP | Hosting, base y secretos | `infra/` | Local |
-| Type safe | Supuesto: contratos tipados extremo a extremo (zod en `packages/contracts`) | todo el repo | — |
+| TypeSafe (Jev) | Preguntas sí/no con probabilidad + tabla de reglas: ordena la bandeja de la mentora y sugiere la ruta desde el diagnóstico; lo dudoso (30–70 %) va a una persona | `packages/decisiones` | Modo mock |
 
 ## La regla que no cambia
-Ninguna herramienta salta la validación humana: los datos de Croma alimentan la rúbrica y los casos, la analítica solo lee, y Composio solo avisa. El certificado sigue saliendo únicamente con la mentora.
+Ninguna herramienta salta la validación humana: los datos de Croma alimentan la rúbrica y los casos, Jev solo ordena y sugiere (nunca aprueba ni califica), la analítica solo lee, y Composio solo avisa. El certificado sigue saliendo únicamente con la mentora.
