@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { FlaskConical, X } from 'lucide-react';
 import { Button } from '@servigov/ui';
-import { DEMO_ATTEMPTS, DEMO_USER, MOCK_LOGIN_CODE } from '../api/mock';
+import { DEMO_ATTEMPTS, DEMO_LOGINS, MOCK_LOGIN_CODE } from '../api/mock';
 
 /**
  * Barra de desarrollo (solo con el cliente simulado): datos de entrada de la demo,
@@ -32,9 +32,14 @@ export function DevBar({ onReset }: { onReset: () => void }) {
               <X size={18} aria-hidden="true" />
             </button>
           </div>
+          <ul className="sg-t-s devbar__logins">
+            {DEMO_LOGINS.map((l) => (
+              <li key={l.email}>
+                {l.rol}: <code>{l.email}</code>
+              </li>
+            ))}
+          </ul>
           <p className="sg-t-s">
-            Correo: <code>{DEMO_USER.email}</code>
-            <br />
             Código: <code>{MOCK_LOGIN_CODE}</code> (sirve para cualquier correo sembrado)
           </p>
           <nav className="devbar__links" aria-label="Atajos de demo">

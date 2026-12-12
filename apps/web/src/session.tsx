@@ -1,10 +1,12 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import type { User } from '@servigov/contracts';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ApiError, type User } from '@servigov/contracts';
+import { api } from './api';
 
 /*
  * Sesión del lado del navegador: la API real usa una cookie httpOnly; aquí solo guardamos
  * a la persona que entró (para saludarla y pintar la barra lateral) y el correo del paso
- * de código. Vive en sessionStorage: se borra al cerrar la pestaña.
+ * de código. Vive en sessionStorage: se borra al cerrar la pestaña. Al abrir, `authMe`
+ * confirma quién tiene la sesión (la cookie manda); al salir, `authLogout` la borra.
  */
 
 const KEY_USER = 'sg.usuario';
@@ -55,6 +57,27 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(() => {
     write(KEY_USER, null);
     setUser(null);
+    api.authLogout().catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    api.authMe().then(
+      ({ usuario }) => {
+        if (!alive) return;
+        write(KEY_USER, usuario);
+        setUser(usuario);
+      },
+      (e: unknown) => {
+        if (alive && e instanceof ApiError && e.status === 401) {
+          write(KEY_USER, null);
+          setUser(null);
+        }
+      },
+    );
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const value = useMemo(

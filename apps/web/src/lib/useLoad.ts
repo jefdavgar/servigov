@@ -39,6 +39,34 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]): Loaded<T> {
   return { ...state, reload: () => setTick((t) => t + 1) };
 }
 
+/** Texto humano para los códigos estables de la API; el resto usa el mensaje que trae. */
+const ERROR_TEXT: Record<string, (e: ApiError) => string> = {
+  codigo_incorrecto: (e) => {
+    const left = (e.details as { intentosRestantes?: number } | undefined)?.intentosRestantes;
+    return typeof left === 'number'
+      ? `El código no coincide. Te ${left === 1 ? 'queda 1 intento' : `quedan ${left} intentos`}.`
+      : 'El código no coincide. Revísalo o pide uno nuevo.';
+  },
+  codigo_vencido: () => 'El código venció. Pide uno nuevo.',
+  codigo_usado: () => 'Ese código ya se usó. Pide uno nuevo.',
+  demasiados_intentos: () => 'Hiciste demasiados intentos. Pide un código nuevo.',
+  sin_sesion: () => 'Tu sesión terminó. Vuelve a entrar con el código de tu correo.',
+  sin_permiso: () => 'Tu rol no tiene acceso a esta parte.',
+  otra_entidad: () => 'Solo una mentora de la entidad de esta persona puede revisarla.',
+  transicion_invalida: () => 'Esta práctica cambió de estado. Recarga para ver cómo quedó.',
+  sin_propuesta: () => 'La IA no propuso nota: puntúa los cuatro criterios para validar.',
+  ajuste_incompleto: () => 'Sin propuesta de la IA hay que puntuar los cuatro criterios.',
+  ajuste_sin_motivo: () => 'Escribe el motivo del ajuste.',
+  ajuste_sin_puntajes: () => 'Cambia al menos un puntaje o confirma la propuesta.',
+  evaluador_no_disponible: () => 'No pudimos evaluar ahora. Tu práctica sigue abierta: inténtalo de nuevo en un momento.',
+  practica_vacia: () => 'Responde al menos una vez antes de terminar.',
+  intento_cerrado: () => 'Esta práctica ya terminó.',
+  correo_existente: () => 'Ya existe una persona con ese correo.',
+  datos_invalidos: () => 'Revisa los datos: hay algo que no está bien escrito.',
+  error_red: () => 'No pudimos conectar. Revisa tu conexión.',
+  error_interno: () => 'Algo falló de nuestro lado. Intenta de nuevo.',
+};
+
 /** Mensaje para mostrar de cualquier error. */
 export const errorText = (e: unknown) =>
-  e instanceof ApiError ? e.message : 'Algo salió mal. Intenta de nuevo.';
+  e instanceof ApiError ? (ERROR_TEXT[e.code]?.(e) ?? e.message) : 'Algo salió mal. Intenta de nuevo.';

@@ -42,6 +42,8 @@ export const FLAG_LABEL: Record<AiFlag, string> = {
   baja_confianza: 'Baja confianza',
   transcripcion_incompleta: 'Conversación incompleta',
   fuera_de_tema: 'Fuera de tema',
+  intento_manipulacion: 'Intentó dictarle la nota a la IA',
+  evaluacion_invalida: 'La IA no pudo proponer una nota',
 };
 
 /** «Hoy», «Ayer», «Hace 3 días» o la fecha corta. */

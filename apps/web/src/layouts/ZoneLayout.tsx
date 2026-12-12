@@ -88,7 +88,7 @@ const ROLE_LABEL = { servidor: 'Servidor', mentora: 'Mentora', admin: 'Líder de
 
 export function AppLayout() {
   const { user } = useSession();
-  const who = user?.nombre ?? 'Andrea Rincón';
+  const who = user?.nombre ?? 'Laura Gómez';
   return (
     <ZoneLayout
       defs={APP_NAV}
@@ -108,7 +108,7 @@ export function AppLayout() {
 export function AdminLayout() {
   const { user } = useSession();
   const who = user && user.rol !== 'servidor' ? user : null;
-  const name = who?.nombre ?? 'Marta Ruiz';
+  const name = who?.nombre ?? 'Marta Peña';
   return (
     <ZoneLayout
       defs={ADMIN_NAV}

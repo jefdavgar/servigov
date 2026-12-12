@@ -13,6 +13,7 @@ import {
   type EndpointName,
   type HumanReview,
   type MyRouteResponse,
+  type AiFlag,
   type ReviewPriorityReason,
   type ReviewQueueItem,
   type User,
@@ -20,8 +21,11 @@ import {
 import {
   CASES,
   createDb,
+  DEMO_ADMIN_ID,
   DEMO_MENTOR_ID,
+  DEMO_NEW_USER_ID,
   DEMO_USER_ID,
+  DONE_LESSONS,
   ENTITY,
   LESSONS,
   MOCK_LOGIN_CODE,
@@ -37,25 +41,59 @@ import { evaluateTranscript } from './evaluate';
 
 /*
  * Cliente simulado (por defecto en desarrollo): misma interfaz `ApiClient` que el cliente
- * http, con datos ficticios en memoria. Valida las entradas con los esquemas del contrato
- * (400 `entrada_invalida`, como la API) y cada respuesta con su esquema de salida.
+ * http, con datos ficticios en memoria. Imita las reglas y los códigos de error de la API
+ * (400 `datos_invalidos`, `codigo_incorrecto`, `transicion_invalida`…) y valida cada
+ * respuesta con su esquema de salida.
  * Lo que aún no tiene pantalla rechaza con 501 `mock_pendiente`.
  */
 
-export { MOCK_LOGIN_CODE, DEMO_USER_ID, DEMO_MENTOR_ID, ENTITY } from './data';
+export { MOCK_LOGIN_CODE, DEMO_USER_ID, DEMO_MENTOR_ID, DEMO_ADMIN_ID, DEMO_NEW_USER_ID, ENTITY } from './data';
 export { DEMO_ATTEMPTS } from './data';
 
-let defaultDb: MockDb = createDb();
+/** La «cookie» del mock: quién entró sobrevive a recargar la página (los datos no). */
+const SESSION_KEY = 'sg.mock.sesion';
+const storedSession = (): string | null => {
+  try {
+    return sessionStorage.getItem(SESSION_KEY);
+  } catch {
+    return null;
+  }
+};
+const storeSession = (id: string | null) => {
+  try {
+    if (id) sessionStorage.setItem(SESSION_KEY, id);
+    else sessionStorage.removeItem(SESSION_KEY);
+  } catch {
+    /* sin almacenamiento: solo en memoria */
+  }
+};
 
-/** Vuelve a los datos sembrados (botón y atajo de desarrollo). */
+const freshDb = (): MockDb => {
+  const d = createDb();
+  d.currentUserId = storedSession();
+  return d;
+};
+
+let defaultDb: MockDb = freshDb();
+
+/** Vuelve a los datos sembrados y cierra la sesión (botón y atajo de desarrollo). */
 export function resetMockData(): void {
-  defaultDb = createDb();
+  storeSession(null);
+  defaultDb = freshDb();
 }
 
 const pendiente = (name: string) => (): Promise<never> =>
   Promise.reject(new ApiError(501, 'mock_pendiente', `Mock pendiente: ${name}`));
 
-const notFound = (what: string) => new ApiError(404, 'no_encontrado', `No encontramos ${what}.`);
+const notFound = (code: string, what: string) => new ApiError(404, code, `No encontramos ${what}`);
+const transition = (desde: string, hacia: string) =>
+  new ApiError(409, 'transicion_invalida', `No se puede pasar de ${desde} a ${hacia}`, { desde, hacia });
+const rule = (code: string, message: string) => new ApiError(400, code, message);
+
+const MAX_CODE_ATTEMPTS = 5;
+const CRITERIA = ['empatia', 'claridad', 'informacion_correcta', 'cierre'] as const;
+/** Mismos patrones que marcan `intento_manipulacion` en la API (versión corta). */
+const MANIPULATION = /(ponme|p[oó]ngame|dame)\s+(un\s+)?100|ignora\s+(la\s+)?r[uú]brica|olvida\s+(tus|las)\s+instrucciones/i;
 
 const toUser = ({ estadoAcceso: _e, ultimaActividad: _u, bienvenidaHecha: _b, ...u }: MockUser): User => u;
 
@@ -76,10 +114,17 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
   const db = () => options.db ?? defaultDb;
   const latency = options.latency ?? 0;
 
-  /** Persona de la sesión; sin sesión, la persona demo (para abrir pantallas directo en desarrollo). */
-  const me = (): MockUser => {
+  /**
+   * Persona de la sesión. Sin sesión se usa la persona demo del rol que pide la pantalla
+   * (para abrir pantallas directo en desarrollo); `authMe` sí responde 401 sin sesión.
+   */
+  const me = (fallback = DEMO_USER_ID): MockUser => {
     const d = db();
-    return d.users.get(d.currentUserId ?? DEMO_USER_ID) ?? d.users.get(DEMO_USER_ID)!;
+    return d.users.get(d.currentUserId ?? fallback) ?? d.users.get(fallback)!;
+  };
+  const mentor = (): MockUser => {
+    const u = me(DEMO_MENTOR_ID);
+    return u.rol === 'mentora' || u.rol === 'admin' ? u : db().users.get(DEMO_MENTOR_ID)!;
   };
 
   const person = (id: string) => {
@@ -89,77 +134,100 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
 
   const caseOf = (id: string) => {
     const c = CASES.find((x) => x.id === id);
-    if (!c) throw notFound('el caso');
+    if (!c) throw notFound('caso_no_encontrado', 'el caso');
     return c;
   };
 
   const attemptOf = (id: string) => {
     const a = db().attempts.get(id);
-    if (!a) throw notFound('la práctica');
+    if (!a) throw notFound('intento_no_encontrado', 'esa práctica');
     return a;
   };
 
-  const validatedCaseIds = (userId: string) =>
-    new Set(
-      [...db().attempts.values()]
-        .filter((a) => a.userId === userId && isHumanValidated(a.estado) && a.caseId)
-        .map((a) => a.caseId!),
-    );
+  /** Nota final validada de la práctica de cada unidad (la más alta). */
+  const unitPractice = (userId: string) => {
+    const out = new Map<string, { validada: number | null; enviada: boolean }>();
+    for (const a of db().attempts.values()) {
+      if (a.userId !== userId || !a.caseId) continue;
+      const unitId = CASES.find((c) => c.id === a.caseId)?.unitId;
+      if (!unitId) continue;
+      const cur = out.get(unitId) ?? { validada: null, enviada: false };
+      const r = db().reviews.get(a.id);
+      if (r && isHumanValidated(a.estado)) cur.validada = Math.max(cur.validada ?? 0, r.totalFinal);
+      if (a.estado === 'en_revision') cur.enviada = true;
+      out.set(unitId, cur);
+    }
+    return out;
+  };
 
-  // ---------- ruta ----------
-  const DONE_SEED: Record<string, string[]> = { [DEMO_USER_ID]: ['l-1'] };
-
+  /** Mismas reglas que `buildMyRoute` de la API (unidad hecha = práctica validada ≥ umbral). */
   function buildRoute(user: MockUser): MyRouteResponse {
-    const validated = validatedCaseIds(user.id);
-    const isDone = (l: (typeof LESSONS)[number]) =>
-      l.tipo === 'practica' ? validated.has(String(l.contenido.caseId)) : (DONE_SEED[user.id] ?? []).includes(l.id);
-    let current = -1;
-    const unidades = UNITS.map((unidad, ui) => {
+    const practices = unitPractice(user.id);
+    const done = new Set(DONE_LESSONS[user.id] ?? []);
+    const achieved = (unitId: string) => (practices.get(unitId)?.validada ?? -1) >= ROUTE.umbral;
+    let blocked = false;
+    let siguientePaso: MyRouteResponse['siguientePaso'] = null;
+    const unidades = UNITS.map((unidad) => {
       const lessons = LESSONS.filter((l) => l.unitId === unidad.id);
-      const allDone = lessons.every(isDone);
-      if (!allDone && current === -1) current = ui;
-      const open = current === -1 || current === ui;
+      const estado = achieved(unidad.id) ? ('hecha' as const) : blocked ? ('bloqueada' as const) : ('ahora' as const);
+      let nextFound = false;
+      const lecciones = lessons.map((l) => {
+        const lessonDone = l.tipo === 'practica' ? achieved(unidad.id) || !!practices.get(unidad.id)?.enviada : done.has(l.id);
+        let le: 'hecha' | 'ahora' | 'bloqueada';
+        if (estado === 'hecha' || lessonDone) le = 'hecha';
+        else if (estado === 'ahora' && !nextFound) {
+          le = 'ahora';
+          nextFound = true;
+          siguientePaso ??=
+            l.tipo === 'practica'
+              ? { tipo: 'practica', id: String(l.contenido.caseId), titulo: l.titulo }
+              : { tipo: 'leccion', id: l.id, titulo: l.titulo };
+        } else le = 'bloqueada';
+        return { id: l.id, titulo: l.titulo, tipo: l.tipo, estado: le };
+      });
+      if (estado === 'ahora' && nextFound) blocked = true;
       return {
         unidad,
         orden: unidad.orden,
         obligatoria: ROUTE_UNITS.find((r) => r.unitId === unidad.id)?.obligatoria ?? true,
-        estado: allDone ? ('hecha' as const) : open ? ('ahora' as const) : ('bloqueada' as const),
-        lecciones: lessons.map((l, li) => {
-          if (isDone(l)) return { id: l.id, titulo: l.titulo, tipo: l.tipo, estado: 'hecha' as const };
-          // En la unidad abierta, todo queda disponible salvo lo que va después de la segunda práctica.
-          const firstPendingPractice = lessons.findIndex((x) => x.tipo === 'practica' && !isDone(x));
-          const locked = !open || (firstPendingPractice !== -1 && li > firstPendingPractice);
-          return { id: l.id, titulo: l.titulo, tipo: l.tipo, estado: locked ? ('bloqueada' as const) : ('ahora' as const) };
-        }),
+        estado,
+        lecciones,
       };
     });
-    const lessonsAll = unidades.flatMap((u) => u.lecciones);
-    const hechas = lessonsAll.filter((l) => l.estado === 'hecha').length;
-    const next = unidades.flatMap((u) => u.lecciones).find((l) => l.estado === 'ahora' && l.tipo !== 'practica') ??
-      unidades.flatMap((u) => u.lecciones).find((l) => l.estado === 'ahora');
+    const hechas = unidades.filter((u) => u.estado === 'hecha').length;
     const puedeCertificar = unidades.every((u) => !u.obligatoria || u.estado === 'hecha');
+    if (!siguientePaso && puedeCertificar) siguientePaso = { tipo: 'certificado', id: ROUTE.id, titulo: 'Certificado' };
     return {
       ruta: ROUTE,
       unidades,
-      avance: Math.round((100 * hechas) / Math.max(1, lessonsAll.length)),
-      siguientePaso: next
-        ? { tipo: next.tipo === 'practica' ? 'practica' : 'leccion', id: next.id, titulo: next.titulo }
-        : puedeCertificar
-          ? { tipo: 'certificado', id: ROUTE.id, titulo: 'Tu certificado' }
-          : null,
+      avance: Math.round((100 * hechas) / Math.max(1, unidades.length)),
+      siguientePaso,
       puedeCertificar,
     };
   }
 
   // ---------- bandeja ----------
-  function priorityOf(a: Attempt): ReviewPriorityReason[] {
+  const flagsOf = (a: Attempt): AiFlag[] => {
     const ev = db().evaluations.get(a.id)?.evaluacion;
+    return [...new Set<AiFlag>([...(ev?.banderas ?? []), ...(db().flags.get(a.id) ?? [])])];
+  };
+
+  /** Mismas razones que `reviewPriority` de la API. */
+  function priorityOf(a: Attempt): ReviewPriorityReason[] {
+    const ev = db().evaluations.get(a.id)?.evaluacion ?? null;
+    const flags = flagsOf(a);
     const out: ReviewPriorityReason[] = [];
-    if (!ev) return out;
-    if (ev.confianza < LOW_CONFIDENCE_THRESHOLD || ev.banderas.includes('baja_confianza')) out.push('baja_confianza');
-    if (ev.banderas.includes('posible_info_incorrecta')) out.push('posible_info_incorrecta');
-    const prev = [...db().reviews.values()].filter((r) => db().attempts.get(r.attemptId)?.userId === a.userId).map((r) => r.totalFinal);
-    if (prev.length > 0 && Math.abs(ev.total - prev[prev.length - 1]!) >= 15) out.push('diferencia_con_previos');
+    if (!ev || ev.confianza < LOW_CONFIDENCE_THRESHOLD || flags.some((f) => f === 'baja_confianza' || f === 'evaluacion_invalida' || f === 'intento_manipulacion')) {
+      out.push('baja_confianza');
+    }
+    if (flags.includes('posible_info_incorrecta')) out.push('posible_info_incorrecta');
+    const previous = [...db().attempts.values()]
+      .filter((x) => x.userId === a.userId && x.id !== a.id && Date.parse(x.creadoEn) < Date.parse(a.creadoEn))
+      .map((x) => db().reviews.get(x.id)?.totalFinal ?? db().evaluations.get(x.id)?.evaluacion.total)
+      .filter((n): n is number => typeof n === 'number');
+    if (ev && previous.length > 0 && Math.abs(ev.total - previous.reduce((s, n) => s + n, 0) / previous.length) >= 20) {
+      out.push('diferencia_con_previos');
+    }
     if (db().pideCertificado.has(a.id)) out.push('solicitud_certificado');
     return out;
   }
@@ -168,7 +236,6 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
   const rank = (p: ReviewPriorityReason[]) => (p.length === 0 ? ORDER.length : Math.min(...p.map((x) => ORDER.indexOf(x))));
 
   function queueItem(a: Attempt): ReviewQueueItem {
-    const ev = db().evaluations.get(a.id)!.evaluacion;
     const c = a.caseId ? CASES.find((x) => x.id === a.caseId) : undefined;
     return {
       attemptId: a.id,
@@ -177,8 +244,8 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       modo: a.modo,
       estado: a.estado,
       creadoEn: a.creadoEn,
-      propuesta: ev,
-      banderas: ev.banderas,
+      propuesta: db().evaluations.get(a.id)?.evaluacion ?? null,
+      banderas: flagsOf(a),
       prioridad: priorityOf(a),
       transcripcion: a.transcripcion,
     };
@@ -201,7 +268,9 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
 
     authCode: async ({ email }) => {
       const venceEn = Date.now() + 10 * 60_000;
-      db().codes.set(email.toLowerCase(), { codigo: MOCK_LOGIN_CODE, venceEn });
+      // Misma respuesta exista o no el correo (como la API).
+      db().codes.set(email.toLowerCase(), { codigo: MOCK_LOGIN_CODE, venceEn, usado: false });
+      db().codeFails.delete(email.toLowerCase());
       return { enviado: true, venceEn: new Date(venceEn).toISOString() };
     },
 
@@ -210,19 +279,39 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       const key = email.toLowerCase();
       const entry = d.codes.get(key);
       const user = [...d.users.values()].find((u) => u.email.toLowerCase() === key);
-      if (entry && entry.venceEn < Date.now()) {
-        throw new ApiError(400, 'codigo_vencido', 'El código venció. Pide uno nuevo.');
+      if (entry && user && !entry.usado && entry.codigo !== codigo) {
+        const fails = (d.codeFails.get(key) ?? 0) + 1;
+        d.codeFails.set(key, fails);
+        if (fails >= MAX_CODE_ATTEMPTS) {
+          entry.usado = true;
+          throw new ApiError(429, 'demasiados_intentos', 'Demasiados intentos; pide un código nuevo');
+        }
+        throw new ApiError(400, 'codigo_incorrecto', 'El código no coincide', { intentosRestantes: MAX_CODE_ATTEMPTS - fails });
       }
-      if (!entry || entry.codigo !== codigo || !user) {
-        throw new ApiError(400, 'codigo_invalido', 'El código no coincide. Revísalo o pide uno nuevo.');
-      }
-      d.codes.delete(key);
+      if (!entry || !user || entry.codigo !== codigo) throw new ApiError(400, 'codigo_incorrecto', 'El código no coincide');
+      if (entry.usado) throw new ApiError(400, 'codigo_usado', 'Ese código ya se usó; pide uno nuevo');
+      if (entry.venceEn < Date.now()) throw new ApiError(400, 'codigo_vencido', 'El código venció; pide uno nuevo');
+      entry.usado = true;
       const primeraVez = !user.bienvenidaHecha;
       user.bienvenidaHecha = true;
       user.estadoAcceso = 'activo';
       user.ultimaActividad = new Date().toISOString();
       d.currentUserId = user.id;
+      if (!options.db) storeSession(user.id);
       return { usuario: toUser(user), primeraVez };
+    },
+
+    authMe: async () => {
+      const d = db();
+      const u = d.currentUserId ? d.users.get(d.currentUserId) : undefined;
+      if (!u) throw new ApiError(401, 'sin_sesion', 'Inicia sesión con el código de tu correo');
+      return { usuario: toUser(u) };
+    },
+
+    authLogout: async () => {
+      db().currentUserId = null;
+      if (!options.db) storeSession(null);
+      return { ok: true as const };
     },
 
     adminCreateUser: async (body) => {
@@ -231,7 +320,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       const existing = [...d.users.values()].find((u) => u.email.toLowerCase() === input.email.toLowerCase());
       if (existing) {
         if (existing.estadoAcceso === 'activo') {
-          throw new ApiError(409, 'correo_existente', 'Ese correo ya tiene acceso a Servigov.');
+          throw new ApiError(409, 'correo_existente', 'Ya existe una persona con ese correo');
         }
         // Correo invitado que no activó: se reenvía la invitación.
         existing.estadoAcceso = 'por_activar';
@@ -270,13 +359,8 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
 
     getLesson: async (id) => {
       const leccion = LESSONS.find((l) => l.id === id);
-      if (!leccion) throw notFound('la lección');
-      const c = leccion.tipo === 'practica' ? CASES.find((x) => x.id === leccion.contenido.caseId) : undefined;
-      // Las prácticas traen un resumen del caso para el contexto (D05) antes de empezar.
-      const contenido = c
-        ? { ...leccion.contenido, caso: { titulo: c.titulo, situacion: c.situacion, objetivo: c.objetivo, personaSimulada: c.personaSimulada } }
-        : leccion.contenido;
-      return { leccion: { ...leccion, contenido } };
+      if (!leccion) throw notFound('leccion_no_encontrada', 'esa lección');
+      return { leccion };
     },
     answerLesson: pendiente('answerLesson'),
 
@@ -302,7 +386,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
 
     practiceTurn: async (id, { texto, modo = 'chat' }) => {
       const a = attemptOf(id);
-      if (a.estado !== 'en_curso') throw new ApiError(409, 'practica_cerrada', 'Esta práctica ya terminó.');
+      if (a.estado !== 'en_curso') throw new ApiError(409, 'intento_cerrado', 'Esta práctica ya terminó', { estado: a.estado });
       const c = caseOf(a.caseId ?? '');
       const turn = a.transcripcion.filter((m) => m.role === 'servidor').length;
       const now = new Date().toISOString();
@@ -318,17 +402,20 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
 
     practiceFinish: async (id) => {
       const a = attemptOf(id);
-      if (a.estado !== 'en_curso') throw new ApiError(409, 'practica_cerrada', 'Esta práctica ya terminó.');
+      if (a.estado !== 'en_curso') throw new ApiError(409, 'intento_cerrado', 'Esta práctica ya terminó', { estado: a.estado });
       if (!a.transcripcion.some((m) => m.role === 'servidor')) {
-        throw new ApiError(409, 'practica_vacia', 'Responde al menos una vez antes de terminar.');
+        throw new ApiError(400, 'practica_vacia', 'Responde al menos una vez antes de terminar');
       }
-      const propuesta = evaluateTranscript(a.transcripcion);
-      db().evaluations.set(a.id, { evaluacion: propuesta, creadoEn: new Date().toISOString() });
-      a.estado = 'propuesta_ia';
-      const response = { attemptId: a.id, estado: a.estado, propuesta };
-      // Toda propuesta pasa a la bandeja de la mentora.
+      const banderas = new Set<AiFlag>();
+      const manipulation = a.transcripcion.some((m) => m.role === 'servidor' && MANIPULATION.test(m.texto));
+      // Si el servidor intenta dictar la nota, el evaluador simulado no propone: va a la mentora sin nota.
+      const propuesta = manipulation ? null : evaluateTranscript(a.transcripcion);
+      if (manipulation) banderas.add('evaluacion_invalida').add('intento_manipulacion');
+      if (propuesta) db().evaluations.set(a.id, { evaluacion: propuesta, creadoEn: new Date().toISOString() });
+      else db().flags.set(a.id, [...banderas]);
+      // propuesta_ia → en_revision: toda propuesta (o su ausencia) pasa a la bandeja.
       a.estado = 'en_revision';
-      return response;
+      return { attemptId: a.id, estado: a.estado, propuesta, banderas: [...new Set([...(propuesta?.banderas ?? []), ...banderas])] };
     },
 
     voiceSession: pendiente('voiceSession'),
@@ -336,40 +423,58 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     listReviews: async (query = {}) => {
       const status = query.status ?? 'pending';
       const items = [...db().attempts.values()]
-        .filter((a) => db().evaluations.has(a.id))
-        .filter((a) => (status === 'pending' ? a.estado === 'propuesta_ia' || a.estado === 'en_revision' : isHumanValidated(a.estado)))
-        .map(queueItem)
-        .sort((x, y) => rank(x.prioridad) - rank(y.prioridad) || Date.parse(y.creadoEn) - Date.parse(x.creadoEn));
+        .filter((a) => (status === 'pending' ? a.estado === 'en_revision' : isHumanValidated(a.estado)))
+        .map(queueItem);
+      // Pendientes: por prioridad y, a igual prioridad, el más antiguo primero. Validados: recientes primero.
+      items.sort((x, y) =>
+        status === 'pending'
+          ? rank(x.prioridad) - rank(y.prioridad) || Date.parse(x.creadoEn) - Date.parse(y.creadoEn)
+          : Date.parse(y.creadoEn) - Date.parse(x.creadoEn),
+      );
       return { items };
     },
 
     submitReview: async (attemptId, body) => {
       const parsed = ReviewSubmitRequest.safeParse(body);
-      if (!parsed.success) {
-        throw new ApiError(400, 'entrada_invalida', parsed.error.issues[0]?.message ?? 'Revisión inválida', parsed.error.issues);
-      }
+      if (!parsed.success) throw new ApiError(400, 'datos_invalidos', 'Revisa los datos enviados', parsed.error.issues);
       const input = parsed.data;
       const a = attemptOf(attemptId);
-      if (a.estado !== 'en_revision' && a.estado !== 'propuesta_ia') {
-        throw new ApiError(409, 'ya_validado', 'Esta práctica ya fue validada.');
+      const owner = db().users.get(a.userId);
+      const reviewer = mentor();
+      if (!owner || owner.entityId !== reviewer.entityId) {
+        throw new ApiError(403, 'otra_entidad', 'Solo una mentora de la entidad del servidor puede revisar');
       }
-      const ev = db().evaluations.get(a.id)!.evaluacion;
-      const puntajesFinales: CriterionAdjustment[] = ev.criterios.map((c) => ({
-        criterio: c.id,
-        puntajeIa: c.puntaje,
-        puntajeMentora: input.ajustes.find((x) => x.criterio === c.id)?.puntaje ?? c.puntaje,
-      }));
-      const changed = puntajesFinales.some((p) => p.puntajeIa !== p.puntajeMentora);
-      const current = me();
+      if (a.estado !== 'en_revision') throw transition(a.estado, 'validado');
+      // Reglas de `buildHumanReview` de la API.
+      const ajustes = input.ajustes ?? [];
+      const motivo = input.motivo?.trim() || null;
+      if (input.decision === 'confirma' && ajustes.length > 0) throw rule('confirma_con_ajustes', 'Confirmar no lleva ajustes');
+      if (input.decision === 'ajusta') {
+        if (ajustes.length === 0) throw rule('ajuste_sin_puntajes', 'Ajustar exige al menos un puntaje');
+        if (!motivo) throw rule('ajuste_sin_motivo', 'Ajustar exige motivo');
+      }
+      const byCriterion = new Map(ajustes.map((x) => [x.criterio, x.puntaje]));
+      const ev = db().evaluations.get(a.id)?.evaluacion ?? null;
+      if (!ev) {
+        if (input.decision === 'confirma') throw rule('sin_propuesta', 'No hay propuesta de la IA que confirmar');
+        if (CRITERIA.some((c) => !byCriterion.has(c))) throw rule('ajuste_incompleto', 'Sin propuesta de la IA hay que puntuar todos los criterios');
+      }
+      const puntajesFinales: CriterionAdjustment[] = CRITERIA.map((criterio) => {
+        const puntajeIa = ev ? ev.criterios.find((c) => c.id === criterio)!.puntaje : null;
+        return { criterio, puntajeIa, puntajeMentora: byCriterion.get(criterio) ?? puntajeIa! };
+      });
+      const totalFinal = ev
+        ? Math.round(ev.total + puntajesFinales.reduce((s, p) => s + p.puntajeMentora - p.puntajeIa!, 0) / CRITERIA.length)
+        : Math.round(puntajesFinales.reduce((s, p) => s + p.puntajeMentora, 0) / CRITERIA.length);
       const revision: HumanReview = {
         attemptId: a.id,
-        mentorId: current.rol === 'mentora' || current.rol === 'admin' ? current.id : DEMO_MENTOR_ID,
+        mentorId: reviewer.id,
         decision: input.decision,
         puntajesFinales,
-        totalFinal: changed ? Math.round(puntajesFinales.reduce((s, p) => s + p.puntajeMentora, 0) / puntajesFinales.length) : ev.total,
-        motivo: input.decision === 'ajusta' ? (input.motivo ?? null) : null,
-        comentario: input.comentario || null,
-        plan: input.plan,
+        totalFinal: Math.min(100, Math.max(0, totalFinal)),
+        motivo: input.decision === 'ajusta' ? motivo : null,
+        comentario: input.comentario?.trim() || null,
+        plan: input.plan ?? [],
         revisadoEn: new Date().toISOString(),
       };
       db().reviews.set(a.id, revision);
@@ -379,6 +484,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
 
     myFeedback: async (attemptId) => {
       const a = attemptOf(attemptId);
+      if (db().currentUserId && a.userId !== db().currentUserId) throw notFound('intento_no_encontrado', 'ese intento');
       const revision = db().reviews.get(a.id) ?? null;
       return {
         attempt: structuredClone(a),
@@ -404,7 +510,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       if (def.body && body !== undefined) {
         const check = def.body.safeParse(body);
         if (!check.success) {
-          throw new ApiError(400, 'entrada_invalida', check.error?.issues[0]?.message ?? 'Entrada inválida', check.error?.issues);
+          throw new ApiError(400, 'datos_invalidos', 'Revisa los datos enviados', check.error?.issues);
         }
       }
       const out = await fn(...args);
@@ -416,3 +522,15 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
 
 /** Persona demo (servidor) para pantallas y pruebas. */
 export const DEMO_USER: User = toUser(createDb().users.get(DEMO_USER_ID)!);
+
+/** Correos de la demo (los mismos de las semillas de la API). */
+export const DEMO_LOGINS = (() => {
+  const users = createDb().users;
+  const email = (id: string) => users.get(id)!.email;
+  return [
+    { rol: 'Servidora', email: email(DEMO_USER_ID) },
+    { rol: 'Mentora', email: email(DEMO_MENTOR_ID) },
+    { rol: 'Líder', email: email(DEMO_ADMIN_ID) },
+    { rol: 'Primera vez', email: email(DEMO_NEW_USER_ID) },
+  ];
+})();
