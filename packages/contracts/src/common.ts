@@ -1,0 +1,43 @@
+import { z } from 'zod';
+
+/** Identificador opaco (uuid en la base de datos). */
+export const Id = z.string().min(1);
+export type Id = z.infer<typeof Id>;
+
+/** Fecha y hora ISO 8601 (UTC o con desfase). */
+export const IsoDateTime = z.iso.datetime({ offset: true });
+export type IsoDateTime = z.infer<typeof IsoDateTime>;
+
+/** Roles de specs §2. `admin` = líder o administrador de la entidad. */
+export const Role = z.enum(['servidor', 'mentora', 'admin', 'contenido']);
+export type Role = z.infer<typeof Role>;
+
+/**
+ * Canal de atención del servidor y de la ruta.
+ * Supuesto (docs/decisiones.md): presencial, telefónico y virtual (chat, correo, redes).
+ */
+export const Channel = z.enum(['presencial', 'telefonico', 'virtual']);
+export type Channel = z.infer<typeof Channel>;
+
+/** Modo de una práctica o diagnóstico: voz siempre con alternativa por chat. */
+export const Mode = z.enum(['voz', 'chat']);
+export type Mode = z.infer<typeof Mode>;
+
+/** Código de 6 dígitos enviado al correo. */
+export const LoginCodeValue = z.string().regex(/^\d{6}$/, 'El código tiene 6 dígitos');
+
+/** Correo de trabajo. */
+export const WorkEmail = z.email().max(254);
+
+/** Marca de tiempo dentro de una conversación, «m:ss». */
+export const Timestamp = z.string().regex(/^\d{1,3}:[0-5]\d$/, 'Formato m:ss');
+
+/** Error estándar de la API. */
+export const ApiErrorBody = z.object({
+  error: z.object({
+    code: z.string(),
+    message: z.string(),
+    details: z.unknown().optional(),
+  }),
+});
+export type ApiErrorBody = z.infer<typeof ApiErrorBody>;

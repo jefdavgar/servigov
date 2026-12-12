@@ -1,0 +1,293 @@
+import { z } from 'zod';
+import { AttemptState, ReviewDecision } from './attempt';
+import { ChatMessage, TurnInput } from './chat';
+import { Channel, Id, IsoDateTime, LoginCodeValue, Mode, Role, WorkEmail } from './common';
+import {
+  Attempt,
+  Case,
+  Certificate,
+  HumanReview,
+  Lesson,
+  PersonRef,
+  PlanItem,
+  Route,
+  RouteUnit,
+  Unit,
+  User,
+} from './entities';
+import { AiEvaluation, AiFlag, CriterionId, Score } from './evaluation';
+
+/*
+ * Request/response de cada endpoint de specs §6, todos bajo `/api`.
+ * Convención: `XRequest` es lo que envía el cliente (tipo de entrada de zod, con
+ * opcionales y valores por defecto); `XResponse` es lo que devuelve la API.
+ * La sesión viaja en una cookie httpOnly que pone `POST /auth/verify`.
+ */
+
+// ---------- salud ----------
+export const HealthResponse = z.object({ ok: z.literal(true), version: z.string() });
+export type HealthResponse = z.infer<typeof HealthResponse>;
+
+// ---------- auth ----------
+export const AuthCodeRequest = z.object({ email: WorkEmail });
+export type AuthCodeRequest = z.input<typeof AuthCodeRequest>;
+/** Responde igual exista o no el correo (no revela quién tiene cuenta). */
+export const AuthCodeResponse = z.object({ enviado: z.literal(true), venceEn: IsoDateTime });
+export type AuthCodeResponse = z.infer<typeof AuthCodeResponse>;
+
+export const AuthVerifyRequest = z.object({ email: WorkEmail, codigo: LoginCodeValue });
+export type AuthVerifyRequest = z.input<typeof AuthVerifyRequest>;
+export const AuthVerifyResponse = z.object({
+  usuario: User,
+  /** Primera entrada: el front lleva a `/bienvenida` (diagnóstico). */
+  primeraVez: z.boolean(),
+});
+export type AuthVerifyResponse = z.infer<typeof AuthVerifyResponse>;
+
+// ---------- admin: servidores ----------
+export const AdminCreateUserRequest = z.object({
+  email: WorkEmail,
+  nombre: z.string().trim().min(1),
+  rol: Role.default('servidor'),
+  canal: Channel,
+  mentorId: Id.nullable().default(null),
+});
+export type AdminCreateUserRequest = z.input<typeof AdminCreateUserRequest>;
+export const AdminCreateUserResponse = z.object({ usuario: User, invitacionEnviada: z.boolean() });
+export type AdminCreateUserResponse = z.infer<typeof AdminCreateUserResponse>;
+
+export const AdminListUsersQuery = z.object({
+  rol: Role.optional(),
+  q: z.string().optional(),
+});
+export type AdminListUsersQuery = z.input<typeof AdminListUsersQuery>;
+export const AdminUserRow = User.extend({
+  /** Avance de la ruta 0-100 (solo prácticas validadas por una persona). */
+  avance: Score,
+  ultimaActividad: IsoDateTime.nullable(),
+  mentora: PersonRef.nullable(),
+});
+export type AdminUserRow = z.infer<typeof AdminUserRow>;
+export const AdminListUsersResponse = z.object({ usuarios: z.array(AdminUserRow) });
+export type AdminListUsersResponse = z.infer<typeof AdminListUsersResponse>;
+
+// ---------- diagnóstico (3 casos, voz con alternativa por chat) ----------
+export const DiagnosticStartRequest = z.object({ modo: Mode.default('voz') });
+export type DiagnosticStartRequest = z.input<typeof DiagnosticStartRequest>;
+export const DiagnosticStartResponse = z.object({
+  diagnosticoId: Id,
+  totalCasos: z.number().int().positive(),
+  casoActual: z.number().int().positive(),
+  mensajes: z.array(ChatMessage),
+});
+export type DiagnosticStartResponse = z.infer<typeof DiagnosticStartResponse>;
+
+export const DiagnosticTurnRequest = TurnInput;
+export type DiagnosticTurnRequest = z.input<typeof DiagnosticTurnRequest>;
+export const DiagnosticTurnResponse = z.object({
+  mensajes: z.array(ChatMessage),
+  casoActual: z.number().int().positive(),
+  /** Ya no quedan casos: el front llama a `finish`. */
+  listo: z.boolean(),
+});
+export type DiagnosticTurnResponse = z.infer<typeof DiagnosticTurnResponse>;
+
+// ---------- ruta ----------
+export const UnitStatus = z.enum(['hecha', 'ahora', 'bloqueada', 'saltada']);
+export type UnitStatus = z.infer<typeof UnitStatus>;
+export const LessonStatus = z.enum(['hecha', 'ahora', 'bloqueada']);
+export type LessonStatus = z.infer<typeof LessonStatus>;
+
+export const RouteStep = z.object({
+  tipo: z.enum(['leccion', 'practica', 'certificado']),
+  id: Id,
+  titulo: z.string(),
+});
+export type RouteStep = z.infer<typeof RouteStep>;
+
+export const MyRouteResponse = z.object({
+  ruta: Route,
+  unidades: z.array(
+    z.object({
+      unidad: Unit,
+      orden: z.number().int().min(0),
+      obligatoria: z.boolean(),
+      estado: UnitStatus,
+      lecciones: z.array(
+        z.object({ id: Id, titulo: z.string(), tipo: Lesson.shape.tipo, estado: LessonStatus }),
+      ),
+    }),
+  ),
+  /** 0-100; solo cuenta lo validado por una persona. */
+  avance: Score,
+  /** El único paso principal de la pantalla de ruta. */
+  siguientePaso: RouteStep.nullable(),
+  puedeCertificar: z.boolean(),
+});
+export type MyRouteResponse = z.infer<typeof MyRouteResponse>;
+
+/** El diagnóstico nunca se muestra como nota: solo fortalezas, focos y la ruta resultante. */
+export const DiagnosticFinishResponse = z.object({
+  ruta: MyRouteResponse,
+  fortalezas: z.array(z.string()),
+  focos: z.array(z.string()),
+  unidadesSaltadas: z.array(Id),
+});
+export type DiagnosticFinishResponse = z.infer<typeof DiagnosticFinishResponse>;
+
+// ---------- lecciones ----------
+export const LessonResponse = z.object({ leccion: Lesson });
+export type LessonResponse = z.infer<typeof LessonResponse>;
+
+export const LessonAnswerRequest = z.object({
+  /** Pregunta del quiz o de la pausa del video; vacío en la clase con Sofía. */
+  preguntaId: Id.optional(),
+  /** Opción elegida o texto libre (turno con Sofía). */
+  respuesta: z.string().trim().min(1).max(4000),
+  modo: Mode.default('chat'),
+});
+export type LessonAnswerRequest = z.input<typeof LessonAnswerRequest>;
+export const LessonAnswerResponse = z.object({
+  /** null cuando no aplica (conversación libre con Sofía). */
+  correcta: z.boolean().nullable(),
+  mensajes: z.array(ChatMessage),
+  completada: z.boolean(),
+});
+export type LessonAnswerResponse = z.infer<typeof LessonAnswerResponse>;
+
+// ---------- práctica con ciudadano simulado ----------
+export const PracticeStartRequest = z.object({ caseId: Id, modo: Mode.default('chat') });
+export type PracticeStartRequest = z.input<typeof PracticeStartRequest>;
+export const PracticeStartResponse = z.object({
+  attempt: Attempt,
+  caso: Case,
+  /** Primer mensaje del ciudadano simulado (isAi: true). */
+  mensajes: z.array(ChatMessage),
+});
+export type PracticeStartResponse = z.infer<typeof PracticeStartResponse>;
+
+export const PracticeTurnRequest = TurnInput;
+export type PracticeTurnRequest = z.input<typeof PracticeTurnRequest>;
+export const PracticeTurnResponse = z.object({
+  mensajes: z.array(ChatMessage),
+  /** Intensidad emocional del ciudadano 1-4 (medidor de la llamada). */
+  emocion: z.number().int().min(1).max(4).optional(),
+  /** El ciudadano cerró la conversación: el front llama a `finish`. */
+  listo: z.boolean(),
+});
+export type PracticeTurnResponse = z.infer<typeof PracticeTurnResponse>;
+
+/** Devuelve la propuesta de la IA: el front la muestra como «propuesta», nunca como nota final. */
+export const PracticeFinishResponse = z.object({
+  attemptId: Id,
+  estado: AttemptState,
+  propuesta: AiEvaluation,
+});
+export type PracticeFinishResponse = z.infer<typeof PracticeFinishResponse>;
+
+// ---------- voz ----------
+export const VoicePurpose = z.enum(['diagnostico', 'clase', 'practica']);
+export type VoicePurpose = z.infer<typeof VoicePurpose>;
+export const VoiceSessionQuery = z.object({ proposito: VoicePurpose, refId: Id.optional() });
+export type VoiceSessionQuery = z.input<typeof VoiceSessionQuery>;
+/** Credencial de corta duración: las llaves nunca llegan al navegador. */
+export const VoiceSessionResponse = z.object({
+  proveedor: z.literal('elevenlabs'),
+  token: z.string().min(1),
+  expiraEn: IsoDateTime,
+  vozId: z.string().nullable(),
+});
+export type VoiceSessionResponse = z.infer<typeof VoiceSessionResponse>;
+
+// ---------- revisión humana ----------
+export const ReviewStatus = z.enum(['pending', 'done']);
+export type ReviewStatus = z.infer<typeof ReviewStatus>;
+export const ReviewsQuery = z.object({ status: ReviewStatus.default('pending') });
+export type ReviewsQuery = z.input<typeof ReviewsQuery>;
+
+/** Por qué un intento sube en la bandeja (specs §3, regla 3), en ese orden. */
+export const ReviewPriorityReason = z.enum([
+  'baja_confianza',
+  'posible_info_incorrecta',
+  'diferencia_con_previos',
+  'solicitud_certificado',
+]);
+export type ReviewPriorityReason = z.infer<typeof ReviewPriorityReason>;
+
+export const ReviewQueueItem = z.object({
+  attemptId: Id,
+  servidor: PersonRef,
+  caso: z.object({ id: Id, titulo: z.string() }).nullable(),
+  modo: Mode,
+  estado: AttemptState,
+  creadoEn: IsoDateTime,
+  propuesta: AiEvaluation,
+  banderas: z.array(AiFlag),
+  prioridad: z.array(ReviewPriorityReason),
+});
+export type ReviewQueueItem = z.infer<typeof ReviewQueueItem>;
+export const ReviewsResponse = z.object({ items: z.array(ReviewQueueItem) });
+export type ReviewsResponse = z.infer<typeof ReviewsResponse>;
+
+export const ReviewSubmitRequest = z
+  .object({
+    decision: ReviewDecision,
+    /** Solo al ajustar: puntaje de la mentora por criterio (los no enviados quedan como la IA). */
+    ajustes: z.array(z.object({ criterio: CriterionId, puntaje: Score })).default([]),
+    motivo: z.string().trim().max(2000).optional(),
+    comentario: z.string().trim().max(2000).optional(),
+    plan: z.array(PlanItem).default([]),
+  })
+  .superRefine((r, ctx) => {
+    if (r.decision === 'ajusta') {
+      if (r.ajustes.length === 0) {
+        ctx.addIssue({ code: 'custom', message: 'Ajustar exige al menos un puntaje', path: ['ajustes'] });
+      }
+      if (!r.motivo) {
+        ctx.addIssue({ code: 'custom', message: 'Ajustar exige motivo', path: ['motivo'] });
+      }
+    }
+    if (r.decision === 'confirma' && r.ajustes.length > 0) {
+      ctx.addIssue({ code: 'custom', message: 'Confirmar no lleva ajustes', path: ['ajustes'] });
+    }
+  });
+export type ReviewSubmitRequest = z.input<typeof ReviewSubmitRequest>;
+export const ReviewSubmitResponse = z.object({ revision: HumanReview, attempt: Attempt });
+export type ReviewSubmitResponse = z.infer<typeof ReviewSubmitResponse>;
+
+// ---------- devolución al servidor ----------
+/** El servidor ve su nota, quién la validó y por qué cambió. */
+export const FeedbackResponse = z.object({
+  attempt: Attempt,
+  propuesta: AiEvaluation.nullable(),
+  revision: HumanReview.nullable(),
+  validadoPor: PersonRef.nullable(),
+});
+export type FeedbackResponse = z.infer<typeof FeedbackResponse>;
+
+// ---------- certificados ----------
+export const CertificateResponse = z.object({ certificado: Certificate });
+export type CertificateResponse = z.infer<typeof CertificateResponse>;
+/** Cuerpo del 409 cuando aún no se puede certificar. */
+export const CertificateNotReady = z.object({
+  error: z.object({
+    code: z.literal('certificado_no_disponible'),
+    message: z.string(),
+    details: z.object({ unidadesPendientes: z.array(Id) }),
+  }),
+});
+export type CertificateNotReady = z.infer<typeof CertificateNotReady>;
+
+// ---------- admin: rutas (P1) ----------
+export const AdminRouteResponse = z.object({ ruta: Route, unidades: z.array(RouteUnit) });
+export type AdminRouteResponse = z.infer<typeof AdminRouteResponse>;
+export const AdminRouteUpdateRequest = z.object({
+  nombre: z.string().trim().min(1).optional(),
+  canal: Channel.optional(),
+  diagnosticoActivo: z.boolean().optional(),
+  umbral: Score.optional(),
+  unidades: z
+    .array(z.object({ unitId: Id, orden: z.number().int().min(0), obligatoria: z.boolean() }))
+    .optional(),
+});
+export type AdminRouteUpdateRequest = z.input<typeof AdminRouteUpdateRequest>;

@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import {
+  AiEvaluation,
+  ChatMessage,
+  EXAMPLE_AI_EVALUATION,
+  EXAMPLE_TRANSCRIPT,
+  ReviewSubmitRequest,
+  buildPath,
+  canTransition,
+  endpoints,
+  findMissingEvidence,
+} from '../src';
+
+describe('AiEvaluation', () => {
+  it('acepta el JSON de ejemplo de specs §7', () => {
+    expect(AiEvaluation.safeParse(EXAMPLE_AI_EVALUATION).success).toBe(true);
+  });
+
+  it('rechaza puntaje fuera de rango, confianza > 1, criterio faltante y claves extra', () => {
+    const [first, ...rest] = EXAMPLE_AI_EVALUATION.criterios;
+    const casos: unknown[] = [
+      { ...EXAMPLE_AI_EVALUATION, total: 140 },
+      { ...EXAMPLE_AI_EVALUATION, confianza: 1.2 },
+      { ...EXAMPLE_AI_EVALUATION, criterios: [...rest, { ...first, id: 'claridad' }] },
+      { ...EXAMPLE_AI_EVALUATION, nota_final: 90 },
+      { ...EXAMPLE_AI_EVALUATION, banderas: ['inventada'] },
+    ];
+    for (const c of casos) expect(AiEvaluation.safeParse(c).success).toBe(false);
+  });
+
+  it('detecta evidencias que no están en la transcripción', () => {
+    expect(findMissingEvidence(EXAMPLE_AI_EVALUATION, EXAMPLE_TRANSCRIPT)).toEqual([]);
+    expect(findMissingEvidence(EXAMPLE_AI_EVALUATION, 'otra conversación')).toHaveLength(4);
+  });
+});
+
+describe('estados e IA', () => {
+  it('no permite saltarse la revisión humana', () => {
+    expect(canTransition('propuesta_ia', 'validado')).toBe(false);
+    expect(canTransition('en_revision', 'validado')).toBe(true);
+  });
+
+  it('exige isAi en Sofía y ciudadano', () => {
+    const base = { id: 'm1', texto: 'Hola', creadoEn: '2026-12-12T10:00:00Z' };
+    expect(ChatMessage.safeParse({ ...base, role: 'sofia', isAi: true }).success).toBe(true);
+    expect(ChatMessage.safeParse({ ...base, role: 'ciudadano', isAi: false }).success).toBe(false);
+    expect(ChatMessage.safeParse({ ...base, role: 'servidor', isAi: true }).success).toBe(false);
+  });
+
+  it('ajustar exige motivo y puntajes', () => {
+    expect(ReviewSubmitRequest.safeParse({ decision: 'confirma' }).success).toBe(true);
+    expect(ReviewSubmitRequest.safeParse({ decision: 'ajusta' }).success).toBe(false);
+    expect(
+      ReviewSubmitRequest.safeParse({
+        decision: 'ajusta',
+        ajustes: [{ criterio: 'cierre', puntaje: 70 }],
+        motivo: 'No confirmó la duda del ciudadano',
+      }).success,
+    ).toBe(true);
+  });
+});
+
+describe('endpoints', () => {
+  it('todas las rutas van bajo /api y arman parámetros', () => {
+    for (const e of Object.values(endpoints)) expect(e.path.startsWith('/api/')).toBe(true);
+    expect(buildPath(endpoints.submitReview.path, { attemptId: 'a 1' })).toBe('/api/reviews/a%201');
+    expect(() => buildPath(endpoints.submitReview.path)).toThrow();
+  });
+});
