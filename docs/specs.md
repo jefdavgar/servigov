@@ -36,6 +36,23 @@ Contexto: ~2.000 servidores, 61 entidades, 20 puntos de la red CADE, horario 7:0
 6. **Tablero del programa** (admin, por entidad y total): % de acceso (activaron / registrados), % de uso (sesión en 30 días / con acceso), recurrencia (activos que volvieron en 2+ semanas del último mes), satisfacción 1-5 por sesión, graduados vigentes frente a la meta anual (10 % de los servidores de cada entidad), uso del apoyo en vivo y reportes. El enlace ve solo su entidad. Certificado e insignia con vigencia anual.
 7. **Trámites**: la fuente es bogota.gov.co (Guía de trámites y servicios); los casos enlazan su ficha allí. Las fichas de Croma quedan como apoyo secundario para el equipo de contenido.
 
+## Specs finales (12-dic, noche)
+Salen de la charla con la Secretaría y de la propuesta «Ruta del Cuidador» del equipo. Mandan sobre lo anterior si chocan. Detalle y motivos en `docs/decisiones.md`.
+
+1. **Respuestas solo sobre lo vigente y de su entidad.** Sofía y el apoyo en vivo solo hablan de normatividad, programas, beneficios, resoluciones y actos administrativos vigentes de la entidad del servidor. Quien sirve al Distrito (Red CADE, Línea 195) ve lo del Distrito. Cada respuesta cita su fuente y la fecha de vigencia; sin fuente vigente, lo dice y no inventa.
+2. **La atención real no se graba ni se transcribe.** El micrófono solo se usa para practicar con ciudadanos simulados.
+3. **La atención real se mide con las encuestas que ya existen** (presencial por QR, telefónica 195 y SMS, virtual). Solo agregados por punto y mes con 10 respuestas o más; las encuestas no identifican al servidor y Servigov nunca las cruza por persona. Métricas: % de trato bajo (1 o 2) por canal y % de solicitud resuelta, contra la línea base sep-dic 2026. El texto libre se depura antes de cualquier IA.
+4. **Quejas sobre un funcionario: fuera de alcance.** Hoy su única fuente es la respuesta abierta de la encuesta y las atienden Talento Humano y Control Interno con sus protocolos. «Me pasó esto» lo dice en pantalla.
+5. **Lo que no medimos:** negligencia, olvido de protocolos ni emoción del ciudadano más allá de las encuestas. Ningún tablero ni texto dice que los mide.
+6. **Piloto sin tecnología (dulce y tarjeta antes de la atención):** no se mide en Servigov. La medición está prevista para 2027; si se hace, entra como una intervención más por punto y fecha en el análisis antes y después.
+7. **Bitácora del Cuidador (sondeo del servidor), semanal y de menos de 1 minuto:** situación más retadora de la semana, qué le ayudó y cómo terminó la semana (1 a 5). Anónima o con nombre en cada respuesta; nunca la ven jefes ni cuenta para evaluar; agregados solo con 10 personas o más. Con señales de riesgo muestra de inmediato el ejercicio de regulación y la ruta de SST o la Línea 106. Al final sugiere qué practicar según su habilidad más débil, con recomendaciones fijas y sin lenguaje clínico. Reemplaza la idea de un sondeo diario de ánimo.
+8. **Indicadores del reto con las fórmulas del equipo:** uso activo (activos del mes / con acceso), Cuidadores recurrentes (certificados del año con una certificación anterior / certificados del año), recuerdan lo aprendido (aciertos a los 3 meses / respuestas válidas, más la retención de los repasos) y satisfacción de los servidores (variación antes y después). La recurrencia por semanas queda como dato de apoyo.
+9. **Canal telefónico primero en la práctica:** tiene 10,4 % de trato bajo frente a 1,2 % presencial; se agregan casos de llamada difícil.
+10. **Roles del equipo:** Cuidador = servidor; Coordinador de punto = habilidad estratégica; Enlace / Talento Humano = enlace; Equipo EHS de la DDCS = contenido y mentora; Dirección y analítica = admin. La vista de alcaldías locales (Secretaría de Gobierno) queda para después.
+11. **Despliegue final en Azure.** Opción de bajo costo con Container Apps y PostgreSQL Burstable (unos 500 a 800 USD al mes). El modelo de IA se puede cambiar; Claude también está en Azure AI Foundry.
+
+Preguntas abiertas para la DDCS: qué autoriza el «¿Autoriza?» de las encuestas; si la encuesta telefónica distingue el agente de IA de la Línea 195 de una persona; metas por entidad y ficha del indicador 3.2 del CONPES 42; si su clasificador de sentimiento se puede usar por API; quién atiende las alertas de riesgo de la bitácora (SST de cada entidad o la DDCS).
+
 ## Datos (PostgreSQL)
 | Tabla | Campos clave |
 |---|---|
@@ -97,7 +114,7 @@ Tres roles con prompts separados: Sofía y ciudadano simulado (modelo rápido), 
 Navegador → ElevenLabs (voz a texto) → Claude → ElevenLabs (texto a voz). Si la voz falla, la práctica sigue por chat.
 
 ## Privacidad
-Lo mínimo: nombre, correo de trabajo, entidad, canal · audio transcrito y borrado a los 30 días salvo marca de la mentora · el servidor ve su nota, quién la validó y por qué cambió · el tablero muestra avance y puntajes validados, nunca el diagnóstico como nota · llaves solo en el servidor.
+Lo mínimo: nombre, correo de trabajo, entidad, canal · audio de la práctica transcrito y borrado a los 30 días salvo marca de la mentora; la atención real nunca se graba · el servidor ve su nota, quién la validó y por qué cambió · el tablero muestra avance y puntajes validados, nunca el diagnóstico como nota · llaves solo en el servidor.
 
 ## Local
 ```
