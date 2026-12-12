@@ -22,3 +22,7 @@ export {
   type FetchLike,
 } from './real/elevenlabs';
 export { VOICE_TOKEN_TTL_MS } from './voice-config';
+export { type Reportes, mockReportes, claudeReportes } from './reportes';
+export { MockReportTriager, MockReportCaseDrafter, triageDeterminista, borradorDeterminista } from './reportes/mock';
+export { ClaudeReportTriager, ClaudeReportCaseDrafter, ReportAiError, REPORT_AI_ATTEMPTS, tramosTapados } from './reportes/real';
+export { NOMBRE_TAPADO, taparNombres, taparNombresConocidos, riesgoPorReglas } from './reportes/nombres';
