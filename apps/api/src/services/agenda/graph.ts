@@ -68,22 +68,31 @@ export function createGraphAgenda(local: AgendaProvider, cfg: GraphConfig, log: 
     aviso();
   };
 
+  /** El espejo nunca tumba el agendamiento: se registra (sin datos de la persona) y la sesión queda en el portal. */
+  const seguro = async (fn: () => Promise<unknown>, accion: string): Promise<void> => {
+    try {
+      await fn();
+    } catch (err) {
+      log({ accion, err: err instanceof Error ? err.message : 'error' }, 'No se pudo reflejar la sesión en el calendario; queda agendada en el portal');
+    }
+  };
+
   return {
     ...local,
     nombre: 'graph',
     async reservar(p, r) {
       const s = await local.reservar(p, r);
-      await espejoCrear(p, s);
+      await seguro(() => espejoCrear(p, s), 'crear');
       return s;
     },
     async reprogramar(p, sesion, nueva) {
       const s = await local.reprogramar(p, sesion, nueva);
-      await espejoMover(p, s);
+      await seguro(() => espejoMover(p, s), 'mover');
       return s;
     },
     async cancelar(p, sesion) {
       const s = await local.cancelar(p, sesion);
-      await espejoCancelar(p, s);
+      await seguro(() => espejoCancelar(p, s), 'cancelar');
       return s;
     },
     // Disponibilidad: TODO(graph) 5, opcional: restar las franjas en que quien dicta tiene otro compromiso
