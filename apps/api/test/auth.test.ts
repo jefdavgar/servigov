@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AdminCreateUserResponse, AdminListUsersResponse, AuthCodeResponse, AuthMeResponse, AuthVerifyResponse } from '@servigov/contracts';
 import { SEED } from '@servigov/db';
 import { CODE_TTL_MS, MAX_CODE_ATTEMPTS } from '../src/domain/login-code';
-import { lastCode, login, makeApp, type TestApp } from './helpers';
+import { lastCode, login, makeApp, sessionCookie, type TestApp } from './helpers';
 
 let t: TestApp;
 beforeEach(async () => {
@@ -126,5 +126,47 @@ describe('guardas por rol y /api/admin/users', () => {
     // La persona invitada entra con código.
     const cookie = await login(t, 'nuevo.servidor@tramites.example');
     expect((await t.app.inject({ method: 'GET', url: '/api/me/route', headers: { cookie } })).statusCode).toBe(200);
+  });
+
+  it('enlace: invita y lista a los de su entidad, solo servidores; no revisa prácticas ni certificados', async () => {
+    const enlace = await t.deps.repos.createUser({ entityId: SEED.entity, email: 'elena@tramites.example', nombre: 'Elena Enlace', rol: 'enlace', canal: 'presencial', mentorId: null });
+    const cookie = sessionCookie(t.app, enlace.id, t.clock.now);
+    const call = (method: 'GET' | 'POST', url: string, payload?: object) => t.app.inject({ method, url, headers: { cookie }, ...(payload ? { payload } : {}) });
+
+    const list = AdminListUsersResponse.parse((await call('GET', '/api/admin/users')).json()).usuarios;
+    expect(list.every((u) => u.entityId === SEED.entity)).toBe(true);
+    expect((await call('GET', `/api/admin/users?entityId=${SEED.otherEntity}`)).statusCode).toBe(403);
+    expect((await call('GET', `/api/admin/users?entityId=${SEED.entity}`)).statusCode).toBe(200);
+
+    const alta = await call('POST', '/api/admin/users', { email: 'nuevo@tramites.example', nombre: 'Nuevo', canal: 'presencial' });
+    expect(alta.statusCode).toBe(201);
+    expect(AdminCreateUserResponse.parse(alta.json()).usuario).toMatchObject({ rol: 'servidor', entityId: SEED.entity });
+    for (const rol of ['admin', 'contenido', 'mentora', 'enlace']) {
+      const r = await call('POST', '/api/admin/users', { email: `${rol}@tramites.example`, nombre: 'X', canal: 'presencial', rol });
+      expect(r.statusCode).toBe(403);
+      expect(r.json().error.code).toBe('rol_no_permitido');
+    }
+    const id = AdminCreateUserResponse.parse(alta.json()).usuario.id;
+    expect((await call('POST', `/api/admin/users/${id}/reenviar`)).statusCode).toBe(200);
+    expect((await call('POST', `/api/admin/users/${SEED.users.julia}/reenviar`)).statusCode).toBe(404);
+
+    expect((await call('GET', '/api/reviews?status=pending')).statusCode).toBe(403);
+    expect((await call('POST', `/api/reviews/${SEED.users.laura}`, { decision: 'confirma' })).statusCode).toBe(403);
+    expect((await call('POST', `/api/certificates/${SEED.route}`)).statusCode).toBe(403);
+    expect((await call('GET', `/api/certificates/${SEED.route}`)).statusCode).toBe(403);
+  });
+
+  it('admin (programa): su entidad por defecto y cualquier otra con ?entityId=', async () => {
+    const admin = await login(t, E.carlos);
+    const get = (url: string, cookie = admin) => t.app.inject({ method: 'GET', url, headers: { cookie } });
+    const otra = AdminListUsersResponse.parse((await get(`/api/admin/users?entityId=${SEED.otherEntity}`)).json()).usuarios;
+    expect(otra.map((u) => u.id)).toEqual([SEED.users.julia]);
+    expect((await get('/api/admin/users?entityId=00000000-0000-4000-8000-0000000000ff')).json().error.code).toBe('entidad_no_encontrada');
+    expect((await get('/api/admin/users?entityId=no-es-un-id')).statusCode).toBe(404);
+
+    expect((await get(`/api/admin/cases?entityId=${SEED.otherEntity}`)).statusCode).toBe(200);
+    const diana = await login(t, E.diana);
+    expect((await get('/api/admin/cases', diana)).statusCode).toBe(200);
+    expect((await get(`/api/admin/cases?entityId=${SEED.otherEntity}`, diana)).statusCode).toBe(403);
   });
 });
