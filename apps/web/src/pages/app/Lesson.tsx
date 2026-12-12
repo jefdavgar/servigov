@@ -476,7 +476,7 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
     <div className="class-live">
       <PageHeader title="Clase en vivo con Sofía" subtitle="3 minutos, uno a uno, con voz." srOnlyOnMobile />
       <div className="class-live__grid">
-        <CallScreen tone="tutor" label="Clase en vivo con Sofía">
+        <CallScreen tone="tutor" label="Clase en vivo con Sofía" landmark={false}>
           <CallTop back="/app" backLabel="Salir de la clase" badge="Voz generada con IA" right={`${mmss(secs)} / ${mmss(dur)}`} />
           <CallWho avatar={<SofiaAvatar size={96} />} name="Sofía" role={`Tutora con IA · clase en vivo · voz generada con IA`} />
           <div className="class-live__caption" aria-live="polite">
@@ -490,7 +490,7 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
           </div>
           {typing ? (
             <p className="call__notice" role="status">
-              {typing === 'elegido' ? 'Escríbele a Sofía; ella te responde igual.' : VOZ_MOTIVO_TEXTO[typing]}
+              {typing === 'elegido' ? 'Escríbele a Sofía; ella te responde igual.' : VOZ_MOTIVO_TEXTO[typing].replace('la evaluación es la misma', 'Sofía te responde igual')}
             </p>
           ) : null}
           {error ? (

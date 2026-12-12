@@ -174,7 +174,7 @@ export function VoiceCall({
   const status = done ? 'Llamada terminada' : sending ? 'Enviando…' : ptt.estado === 'escuchando' ? 'Te está escuchando' : 'Tu turno';
 
   return (
-    <CallScreen label={`Llamada con ${name}`}>
+    <CallScreen label={`Llamada con ${name}`} landmark={false}>
       <CallTop back="/app/practicar" backLabel="Salir de la llamada" right={clock(secs)} />
       <h1 className="sg-sr-only">Práctica en vivo por voz con {name}</h1>
       <CallWho avatar={<CitizenFace name={name} />} name={name} role="Ciudadana simulada · voz generada con IA" />

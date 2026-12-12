@@ -9,11 +9,17 @@ import type { PttEstado } from '../voz';
  * fondo oscuro, transcripción en vivo, botón de pulsar para hablar y siempre la salida a chat.
  */
 
-export function CallScreen({ tone = 'cz', label, children }: { tone?: 'cz' | 'tutor'; label: string; children: ReactNode }) {
-  return (
-    <main id="contenido" className={cx('call', `call--${tone}`)} aria-label={label} tabIndex={-1}>
+/** `landmark={false}` dentro del portal: el shell ya tiene su `<main>`, así que la llamada es una `<section>`. */
+export function CallScreen({ tone = 'cz', label, landmark = true, children }: { tone?: 'cz' | 'tutor'; label: string; landmark?: boolean; children: ReactNode }) {
+  const cls = cx('call', `call--${tone}`);
+  return landmark ? (
+    <main id="contenido" className={cls} aria-label={label} tabIndex={-1}>
       {children}
     </main>
+  ) : (
+    <section className={cls} aria-label={label} tabIndex={-1}>
+      {children}
+    </section>
   );
 }
 
