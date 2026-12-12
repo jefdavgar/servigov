@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ChevronLeft, FileSearch, Lightbulb, MessageCircleQuestion, Mic, SendHorizontal, ShieldCheck, UserRound } from 'lucide-react';
 import type { Attempt, Case, ChatMessage, Lesson } from '@servigov/contracts';
-import { AiTag, Avatar, Badge, Bubble, Button, Card, Chip, IconButton, Stepper } from '@servigov/ui';
+import { AiTag, Avatar, Badge, Bubble, Button, Card, Chip, IconButton, Stepper, SofiaAvatar } from '@servigov/ui';
 import { api } from '../../api';
 import { LoadState } from '../../components/LoadState';
 import { PageHeader, useDocTitle } from '../../components/PageHeader';
 import { errorText, useLoad } from '../../lib/useLoad';
+import { useImmersive } from '../../lib/useImmersive';
 
 const STEPS = ['Clase', 'Contexto', 'Conversación', 'Devolución'] as const;
 
@@ -150,7 +151,7 @@ function CaseContext({ session, onStart }: { session: Session; onStart: (voice: 
           ) : null}
           {content.recuerda ? (
             <Card tone="ai" className="row-card">
-              <Avatar name="Sofía" ai size={40} decorative />
+              <SofiaAvatar size={40} decorative />
               <div className="stack-tight">
                 <b className="row-center">
                   Sofía te recuerda <AiTag />
@@ -196,6 +197,7 @@ function Conversation({
 }) {
   const { content, caso, attempt } = session;
   useDocTitle('Práctica con ciudadana simulada');
+  useImmersive();
   const name = personaName(caso.personaSimulada);
   const [draft, setDraft] = useState('');
   const [typing, setTyping] = useState(false);
@@ -299,7 +301,7 @@ function Conversation({
               ))}
               {pistas.slice(0, hints).map((p, i) => (
                 <div key={p} className="chat__hint">
-                  <Avatar name="Sofía" ai size={32} decorative />
+                  <SofiaAvatar size={32} decorative />
                   <div>
                     <b className="row-center chat__hint-title">
                       Pista de Sofía {i + 1} <AiTag />
@@ -360,7 +362,7 @@ function Conversation({
         <aside className="convo-aside" aria-label="Apoyo de la práctica">
           <Card tone="ai" className="stack-card">
             <div className="row-center">
-              <Avatar name="Sofía" ai size={40} decorative />
+              <SofiaAvatar size={40} decorative />
               <div>
                 <b className="row-center">
                   Pistas de Sofía <AiTag />

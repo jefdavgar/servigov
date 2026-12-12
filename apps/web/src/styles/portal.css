@@ -106,6 +106,16 @@
 .convo-aside { display: none; }
 .convo-aside .sg-badge, .feedback-grid .sg-badge { white-space: normal; max-width: 100%; height: auto; }
 
+/* Teléfono: chat y llamada a pantalla completa, sin las barras del portal (M16, M12, M18, M13). */
+@media (max-width: 767px) {
+  html[data-immersive] .sg-shell .sg-shell__top, html[data-immersive] .sg-shell .sg-shell__tabbar { display: none; }
+  html[data-immersive] .sg-shell .sg-shell__content { padding: 0; }
+  html[data-immersive] .devbar { bottom: 168px; }
+  html[data-immersive] .convo-grid { gap: 0; }
+  html[data-immersive] .chat { height: 100dvh; min-height: 0; border: 0; border-radius: 0; }
+  html[data-immersive] .chat__scroll { max-height: none; min-height: 0; }
+}
+
 /* ---------- M19 · Evaluación propuesta / M20-D07 · Devolución ---------- */
 .feedback-grid { display: grid; gap: var(--sp-5); }
 .prop-head { display: flex; align-items: center; gap: var(--sp-4); flex-wrap: wrap; }
