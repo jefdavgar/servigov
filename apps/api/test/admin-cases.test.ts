@@ -69,7 +69,8 @@ describe('GET /admin/cases: unidades de la entidad (aditivo)', () => {
     t = await makeApp();
     for (const email of [SEED.emails.diana, SEED.emails.carlos]) {
       const body = AdminCasesResponse.parse((await call(await login(t, email), 'GET', '/api/admin/cases')).json());
-      expect(body.unidades!.map((u) => u.id)).toEqual([...SEED.units]);
+      // Las 5 de la demo primero; después las del programa (ruta «Cuidadores de la Confianza»).
+      expect(body.unidades!.map((u) => u.id).slice(0, SEED.units.length)).toEqual([...SEED.units]);
       expect(body.unidades![0]!.titulo).toBe('Escuchar y reconocer la emoción');
     }
   });
@@ -78,6 +79,6 @@ describe('GET /admin/cases: unidades de la entidad (aditivo)', () => {
     t = await makeApp();
     await t.deps.repos.createUser({ entityId: SEED.otherEntity, email: 'contenido@movilidad.example', nombre: 'Equipo de contenido', rol: 'contenido', canal: 'virtual', mentorId: null });
     const body = AdminCasesResponse.parse((await call(await login(t, 'contenido@movilidad.example'), 'GET', '/api/admin/cases')).json());
-    expect(body.unidades!.map((u) => u.id)).toEqual([...SEED.units]);
+    expect(body.unidades!.map((u) => u.id)).toEqual((await t.deps.repos.listUnits()).map((u) => u.id));
   });
 });

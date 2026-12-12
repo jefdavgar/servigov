@@ -17,6 +17,7 @@ import type {
   User,
 } from '@servigov/contracts';
 import type { Db, Executor } from './client';
+import { createProgramaRepos } from './repos-programa';
 import * as s from './schema';
 
 /*
@@ -56,6 +57,8 @@ export const toUnit = (r: typeof s.units.$inferSelect): Unit => ({
   titulo: r.titulo,
   criterioPrincipal: r.criterioPrincipal,
   orden: r.orden,
+  habilidad: r.habilidad,
+  nivel: r.nivel,
 });
 
 export const toLesson = (r: typeof s.lessons.$inferSelect): Lesson => ({
@@ -154,6 +157,7 @@ export function createRepos(db: Db) {
   return {
     db,
     transaction: <T>(fn: (tx: Executor) => Promise<T>) => db.transaction((tx) => fn(tx)),
+    ...createProgramaRepos(db),
 
     // ---------- entidades y personas ----------
     async getEntity(id: string): Promise<Entity | null> {
@@ -567,7 +571,7 @@ export function createRepos(db: Db) {
 
     async createCertificate(
       ex: Executor,
-      c: { userId: string; routeId: string; validadoPor: string; codigo: string; unidades: s.CertificateUnitRecord[]; emitidoEn: Date },
+      c: { userId: string; routeId: string; validadoPor: string; codigo: string; unidades: s.CertificateUnitRecord[]; emitidoEn: Date; venceEn?: Date },
     ) {
       const [r] = await ex.insert(s.certificates).values(c).returning();
       return r!;

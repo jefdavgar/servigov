@@ -1,0 +1,5 @@
+[
+  { "nombre": "SuperCADE de ejemplo Norte (ficticio)", "tipo": "supercade", "localidad": "Suba" },
+  { "nombre": "SuperCADE de ejemplo Sur (ficticio)", "tipo": "supercade", "localidad": "Bosa" },
+  { "nombre": "CADE de ejemplo Centro (ficticio)", "tipo": "cade", "localidad": "Santa Fe" }
+]
