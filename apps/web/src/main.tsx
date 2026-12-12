@@ -4,6 +4,9 @@ import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import '@servigov/ui/styles.css';
 import './app.css';
+import './styles/public.css';
+import './styles/portal.css';
+import './styles/admin.css';
 import { routes } from './routes';
 
 const router = createBrowserRouter(routes);

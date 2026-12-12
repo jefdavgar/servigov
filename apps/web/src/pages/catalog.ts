@@ -23,7 +23,8 @@ export const PAGES: PageDef[] = [
   { path: '/app/leccion/:id', title: 'Lección', boards: ['M11', 'M12', 'M13', 'M14', 'D04'], zone: 'app' },
   { path: '/app/practicar', title: 'Practicar', boards: ['M15'], zone: 'app' },
   { path: '/app/practica/:id', title: 'Práctica con ciudadano simulado', boards: ['M16', 'M17', 'M18', 'D05', 'D06'], zone: 'app' },
-  { path: '/app/devolucion/:attemptId', title: 'Devolución', boards: ['M19', 'M20', 'M21', 'D07'], zone: 'app' },
+  { path: '/app/devolucion/:attemptId', title: 'Devolución', boards: ['M19', 'M20', 'D07'], zone: 'app' },
+  { path: '/app/devolucion/:attemptId/mentora', title: 'Validación y plan de tu mentora', boards: ['M21'], zone: 'app' },
   { path: '/app/certificado', title: 'Certificado', boards: ['M22', 'D08', 'D09'], zone: 'app' },
   { path: '/app/avance', title: 'Mi avance', boards: ['M23', 'D10'], zone: 'app' },
 

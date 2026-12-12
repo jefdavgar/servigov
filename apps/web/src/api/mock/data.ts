@@ -1,0 +1,426 @@
+import type {
+  AccessState,
+  AiEvaluation,
+  Attempt,
+  Case,
+  ChatMessage,
+  ChatRole,
+  Entity,
+  HumanReview,
+  Lesson,
+  Route,
+  RouteUnit,
+  Unit,
+  User,
+} from '@servigov/contracts';
+
+/*
+ * Datos ficticios del cliente simulado. Personas, entidad, casos y frases son inventados.
+ * Todo vive en memoria; `createDb()` arma un estado nuevo (botón «Reiniciar datos»).
+ */
+
+export const MOCK_LOGIN_CODE = '246810';
+
+export const ENTITY: Entity = { id: 'e-1', nombre: 'Secretaría Distrital de Ejemplo', codigoSigep: null };
+
+const DAY = 86_400_000;
+export const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
+
+export interface MockUser extends User {
+  estadoAcceso: AccessState;
+  ultimaActividad: string | null;
+  /** Ya pasó por la bienvenida (la primera entrada lleva a /bienvenida). */
+  bienvenidaHecha: boolean;
+}
+
+const mk = (
+  id: string,
+  nombre: string,
+  rol: User['rol'],
+  canal: User['canal'],
+  estadoAcceso: AccessState,
+  ultimaActividad: string | null,
+  mentorId: string | null = null,
+): MockUser => {
+  const [first = '', last = ''] = nombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .split(' ');
+  return {
+    id,
+    entityId: ENTITY.id,
+    email: `${first}.${last}@ejemplo.gov.co`,
+    nombre,
+    rol,
+    canal,
+    mentorId,
+    estadoAcceso,
+    ultimaActividad,
+    bienvenidaHecha: estadoAcceso === 'activo',
+  };
+};
+
+export const DEMO_USER_ID = 'u-andrea';
+export const DEMO_MENTOR_ID = 'u-marta';
+
+const seedUsers = (): MockUser[] => [
+  mk(DEMO_USER_ID, 'Andrea Rincón', 'servidor', 'presencial', 'activo', ago(2 * 3_600_000), DEMO_MENTOR_ID),
+  mk(DEMO_MENTOR_ID, 'Marta Ruiz', 'mentora', 'presencial', 'activo', ago(3_600_000)),
+  mk('u-lucia', 'Lucía Estrada', 'admin', 'presencial', 'activo', ago(5 * 3_600_000)),
+  mk('u-laura', 'Laura Méndez', 'servidor', 'presencial', 'activo', ago(3_600_000), DEMO_MENTOR_ID),
+  mk('u-carlos', 'Carlos Pérez', 'servidor', 'telefonico', 'activo', ago(DAY), DEMO_MENTOR_ID),
+  mk('u-diana', 'Diana Rojas', 'servidor', 'virtual', 'por_activar', null, DEMO_MENTOR_ID),
+  mk('u-jorge', 'Jorge Torres', 'servidor', 'presencial', 'activo', ago(3 * DAY), DEMO_MENTOR_ID),
+  mk('u-ana', 'Ana Suárez', 'servidor', 'presencial', 'vencido', null, DEMO_MENTOR_ID),
+  mk('u-felipe', 'Felipe Gómez', 'servidor', 'telefonico', 'activo', ago(4 * 3_600_000), DEMO_MENTOR_ID),
+  mk('u-andres', 'Andrés Ruiz', 'servidor', 'telefonico', 'activo', ago(DAY + 3_600_000), DEMO_MENTOR_ID),
+  mk('u-maria', 'María Castro', 'servidor', 'virtual', 'activo', ago(2 * DAY), DEMO_MENTOR_ID),
+];
+
+// ---------- ruta, unidades, lecciones y casos ----------
+
+export const ROUTE: Route = {
+  id: 'r-1',
+  entityId: ENTITY.id,
+  nombre: 'Atención a la ciudadanía · Nivel 1',
+  canal: 'presencial',
+  diagnosticoActivo: true,
+  umbral: 70,
+};
+
+export const UNITS: Unit[] = [
+  { id: 'un-1', titulo: 'Escucha activa', criterioPrincipal: 'empatia', orden: 0 },
+  { id: 'un-2', titulo: 'Empatía en ventanilla', criterioPrincipal: 'empatia', orden: 1 },
+  { id: 'un-3', titulo: 'Responder sin inventar', criterioPrincipal: 'informacion_correcta', orden: 2 },
+  { id: 'un-4', titulo: 'Cerrar con claridad', criterioPrincipal: 'cierre', orden: 3 },
+];
+
+export const ROUTE_UNITS: RouteUnit[] = UNITS.map((u) => ({ routeId: ROUTE.id, unitId: u.id, orden: u.orden, obligatoria: true }));
+
+/** Lecciones de tipo `practica`: `contenido.caseId` apunta al caso (convención del frente web). */
+export const LESSONS: Lesson[] = [
+  { id: 'l-1', unitId: 'un-1', tipo: 'video', titulo: 'Qué es escuchar de verdad', contenido: { duracion: '4 min', detalle: 'Video y clase' } },
+  {
+    id: 'l-2',
+    unitId: 'un-1',
+    tipo: 'practica',
+    titulo: 'Repetir con tus palabras',
+    contenido: { caseId: 'c-0', duracion: '4 min', detalle: 'Práctica con un ciudadano simulado' },
+  },
+  { id: 'l-3', unitId: 'un-1', tipo: 'clase', titulo: 'Nombrar la emoción del ciudadano', contenido: { duracion: '3 min', detalle: 'Clase con Sofía' } },
+  { id: 'l-4', unitId: 'un-1', tipo: 'quiz', titulo: 'Comprueba lo aprendido', contenido: { duracion: '2 min', detalle: '3 preguntas en el chat', preguntas: 3 } },
+  {
+    id: 'l-5',
+    unitId: 'un-1',
+    tipo: 'practica',
+    titulo: 'Ciudadana molesta',
+    contenido: {
+      caseId: 'c-1',
+      duracion: '4 min',
+      detalle: 'Una ciudadana simulada te escribe',
+      competencias: ['Escucha activa', 'Nombrar la emoción', 'Lenguaje claro'],
+      tramite: { nombre: 'Asignación de citas de atención presencial', fuente: 'SUIT, gov.co' },
+      recuerda: 'Usa lo de la clase: nombra lo que la persona perdió antes de hablar de fechas.',
+      pistas: [
+        'Antes de dar una fecha, confirma la disponibilidad. Prometer y no cumplir repite el problema.',
+        'Cierra diciendo qué debe traer y pregunta si le quedó claro.',
+      ],
+      practicando: ['Nombrar la emoción', 'No prometer sin confirmar', 'Cerrar con claridad'],
+    },
+  },
+  { id: 'l-6', unitId: 'un-2', tipo: 'video', titulo: 'Qué siente quien hace fila', contenido: { duracion: '4 min', detalle: 'Video con pausa' } },
+  { id: 'l-7', unitId: 'un-2', tipo: 'clase', titulo: 'Preguntar sin juzgar', contenido: { duracion: '3 min', detalle: 'Clase con Sofía' } },
+  { id: 'l-8', unitId: 'un-2', tipo: 'practica', titulo: 'Turno perdido', contenido: { caseId: 'c-2', duracion: '4 min', detalle: 'Práctica por voz o chat' } },
+  { id: 'l-9', unitId: 'un-3', tipo: 'clase', titulo: 'Si no lo sabes, dilo y confirma', contenido: { duracion: '3 min', detalle: 'Clase con Sofía' } },
+  { id: 'l-10', unitId: 'un-3', tipo: 'quiz', titulo: 'Plazos y requisitos', contenido: { duracion: '2 min', detalle: '3 preguntas en el chat', preguntas: 3 } },
+  { id: 'l-11', unitId: 'un-3', tipo: 'practica', titulo: 'Trámite que no conoces', contenido: { caseId: 'c-3', duracion: '4 min', detalle: 'Práctica por voz o chat' } },
+  { id: 'l-12', unitId: 'un-4', tipo: 'clase', titulo: 'Confirmar que quedó claro', contenido: { duracion: '3 min', detalle: 'Clase con Sofía' } },
+  { id: 'l-13', unitId: 'un-4', tipo: 'practica', titulo: 'Cierre con pasos', contenido: { caseId: 'c-1', duracion: '4 min', detalle: 'Práctica por voz o chat' } },
+];
+
+export interface MockCase extends Case {
+  /** Primer mensaje del ciudadano simulado. */
+  apertura: string;
+  /** Respuestas en orden; la última cierra la conversación. */
+  guion: string[];
+}
+
+export const CASES: MockCase[] = [
+  {
+    id: 'c-0',
+    unitId: 'un-1',
+    titulo: 'Certificado de residencia',
+    personaSimulada: 'Jaime, ciudadano simulado con IA: explica todo muy rápido y con prisa.',
+    situacion: 'Necesita un certificado de residencia para matricular a su hija y no entiende qué le piden.',
+    objetivo: 'Saber qué documento pedir y cuánto tarda.',
+    vozId: null,
+    apertura: 'Buenas, necesito el certificado de residencia para el colegio de mi hija, ¿eso cómo es?',
+    guion: ['¿Y eso cuánto se demora?', 'Perfecto, gracias. Ya sé qué hacer.'],
+  },
+  {
+    id: 'c-1',
+    unitId: 'un-1',
+    titulo: 'Cita reprogramada dos veces',
+    personaSimulada: 'Rosa, ciudadana simulada con IA: molesta porque le cambiaron la cita dos veces.',
+    situacion: 'Una ciudadana a la que le cambiaron la cita dos veces. Pidió permiso en su trabajo y lo perdió.',
+    objetivo: 'Una fecha que sí se cumpla y saber qué debe traer.',
+    vozId: null,
+    apertura: 'Es la segunda vez que me cambian la cita. Pedí permiso en el trabajo y lo perdí. ¿Qué tengo que hacer ahora?',
+    guion: [
+      'Bueno, gracias por entender. ¿Entonces cuándo me pueden atender?',
+      'Está bien. ¿Qué documentos tengo que traer para no perder el viaje?',
+      'Listo, muchas gracias. Así sí me quedo tranquila.',
+    ],
+  },
+  {
+    id: 'c-2',
+    unitId: 'un-2',
+    titulo: 'Turno perdido',
+    personaSimulada: 'Hernando, ciudadano simulado con IA: llamó tres veces y nadie le contestó.',
+    situacion: 'Perdió su turno porque la fila virtual se cayó y quiere que lo atiendan ya.',
+    objetivo: 'Que le den un turno nuevo sin volver a empezar.',
+    vozId: null,
+    apertura: 'Llevo tres llamadas y nadie me contesta. Perdí el turno por culpa de ustedes.',
+    guion: ['¿Y ahora qué hago, empiezo otra vez?', 'Bueno, quedo pendiente. Gracias.'],
+  },
+  {
+    id: 'c-3',
+    unitId: 'un-3',
+    titulo: 'Trámite que no conoces',
+    personaSimulada: 'Gloria, ciudadana simulada con IA: pide un trámite que no es de esta entidad.',
+    situacion: 'Pide un permiso que lo expide otra entidad del Distrito.',
+    objetivo: 'Saber a dónde ir sin dar vueltas.',
+    vozId: null,
+    apertura: 'Vengo por el permiso de la tienda, me dijeron que aquí lo daban.',
+    guion: ['¿Y dónde queda eso?', 'Ah bueno, gracias por la paciencia.'],
+  },
+];
+
+// ---------- intentos sembrados ----------
+
+let seq = 0;
+export const nextId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${(seq++).toString(36)}`;
+
+export const msg = (role: ChatRole, texto: string, t: string, creadoEn: string): ChatMessage => ({
+  id: nextId('m'),
+  role,
+  isAi: role === 'sofia' || role === 'ciudadano',
+  texto,
+  t,
+  creadoEn,
+});
+
+export interface SeedAttempt {
+  attempt: Attempt;
+  evaluacion: AiEvaluation | null;
+  revision: HumanReview | null;
+}
+
+const conv = (start: string, lines: Array<[ChatRole, string, string]>) => lines.map(([r, x, t]) => msg(r, x, t, start));
+
+function seedAttempts(): SeedAttempt[] {
+  const t1 = ago(2 * DAY);
+  const andrea: SeedAttempt = {
+    attempt: {
+      id: 'a-101',
+      userId: DEMO_USER_ID,
+      lessonId: null,
+      caseId: 'c-0',
+      modo: 'chat',
+      estado: 'validado',
+      audioUrl: null,
+      creadoEn: t1,
+      transcripcion: conv(t1, [
+        ['ciudadano', 'Buenas, necesito el certificado de residencia para el colegio de mi hija, ¿eso cómo es?', '0:00'],
+        ['servidor', 'Claro, le entiendo: lo necesita para la matrícula de su hija. Lo pide con su cédula y un recibo de servicios.', '0:12'],
+        ['ciudadano', '¿Y eso cuánto se demora?', '0:31'],
+        ['servidor', 'Eso sale en tres días hábiles.', '0:48'],
+        ['ciudadano', 'Perfecto, gracias. Ya sé qué hacer.', '1:02'],
+        ['servidor', '¿Le quedó claro qué traer? Si algo falla, me escribe por este canal.', '1:15'],
+      ]),
+    },
+    evaluacion: {
+      criterios: [
+        { id: 'empatia', puntaje: 92, evidencia: 'Claro, le entiendo: lo necesita para la matrícula de su hija.', sugerencia: 'Sigue nombrando para qué lo necesita la persona.' },
+        { id: 'claridad', puntaje: 88, evidencia: 'Lo pide con su cédula y un recibo de servicios.', sugerencia: 'Di los requisitos en el orden en que los pedirán.' },
+        { id: 'informacion_correcta', puntaje: 80, evidencia: 'Eso sale en tres días hábiles.', sugerencia: 'Confirma el plazo en la ficha del trámite antes de darlo.' },
+        { id: 'cierre', puntaje: 84, evidencia: '¿Le quedó claro qué traer?', sugerencia: 'Repite el siguiente paso en una frase.' },
+      ],
+      total: 86,
+      confianza: 0.74,
+      banderas: ['posible_info_incorrecta'],
+      momentos: [
+        { t: '0:12', tipo: 'bien', frase: 'Claro, le entiendo: lo necesita para la matrícula de su hija.', nota: 'Nombraste para qué lo necesita. Aquí bajó la prisa.' },
+        { t: '0:48', tipo: 'mejorar', frase: 'Eso sale en tres días hábiles.', nota: 'Ese plazo no está en la ficha. Prueba: «Lo confirmo en la ficha y le digo».' },
+      ],
+    },
+    revision: null,
+  };
+  andrea.revision = {
+    attemptId: 'a-101',
+    mentorId: DEMO_MENTOR_ID,
+    decision: 'ajusta',
+    puntajesFinales: [
+      { criterio: 'empatia', puntajeIa: 92, puntajeMentora: 92 },
+      { criterio: 'claridad', puntajeIa: 88, puntajeMentora: 88 },
+      { criterio: 'informacion_correcta', puntajeIa: 80, puntajeMentora: 70 },
+      { criterio: 'cierre', puntajeIa: 84, puntajeMentora: 84 },
+    ],
+    totalFinal: 84,
+    motivo: 'La IA no detectó que el plazo dado no existe en el trámite.',
+    comentario: 'Muy buen manejo del reclamo. Ojo con los plazos: si no lo sabes, dilo y confirma. Lo vemos juntos el jueves.',
+    plan: [
+      { texto: 'Responder sin inventar', unitId: 'un-3' },
+      { texto: 'Sesión 1 a 1 con tu mentora, jueves, 20 minutos' },
+    ],
+    revisadoEn: ago(DAY),
+  };
+
+  const t2 = ago(40 * 60_000);
+  const laura: SeedAttempt = {
+    attempt: {
+      id: 'a-201',
+      userId: 'u-laura',
+      lessonId: null,
+      caseId: 'c-1',
+      modo: 'chat',
+      estado: 'en_revision',
+      audioUrl: null,
+      creadoEn: t2,
+      transcripcion: conv(t2, [
+        ['ciudadano', 'Es la segunda vez que me cambian la cita. Pedí permiso en el trabajo y lo perdí. ¿Qué tengo que hacer ahora?', '0:00'],
+        ['servidor', 'Lamento mucho que le haya pasado dos veces, y más si pidió permiso.', '0:12'],
+        ['ciudadano', 'Bueno, gracias por entender. ¿Entonces cuándo me pueden atender?', '0:30'],
+        ['servidor', 'Eso sale en tres días hábiles.', '0:48'],
+        ['ciudadano', 'Está bien. ¿Qué documentos tengo que traer para no perder el viaje?', '1:05'],
+        ['servidor', 'Traiga su documento y el mensaje de confirmación. ¿Le queda claro?', '1:30'],
+        ['ciudadano', 'Listo, muchas gracias. Así sí me quedo tranquila.', '1:52'],
+      ]),
+    },
+    evaluacion: {
+      criterios: [
+        { id: 'empatia', puntaje: 92, evidencia: 'Lamento mucho que le haya pasado dos veces', sugerencia: 'Sigue nombrando lo que la persona perdió.' },
+        { id: 'claridad', puntaje: 88, evidencia: 'Traiga su documento y el mensaje de confirmación.', sugerencia: 'Di los pasos en orden.' },
+        { id: 'informacion_correcta', puntaje: 80, evidencia: 'Eso sale en tres días hábiles.', sugerencia: 'Confirma el plazo en la ficha del trámite.' },
+        { id: 'cierre', puntaje: 84, evidencia: '¿Le queda claro?', sugerencia: 'Repite la fecha y la hora al cerrar.' },
+      ],
+      total: 86,
+      confianza: 0.71,
+      banderas: ['posible_info_incorrecta'],
+      momentos: [
+        { t: '0:12', tipo: 'bien', frase: 'Lamento mucho que le haya pasado dos veces, y más si pidió permiso.', nota: 'Nombró lo que perdió. Aquí bajó la tensión.' },
+        { t: '0:48', tipo: 'mejorar', frase: 'Eso sale en tres días hábiles.', nota: 'Ese plazo no aparece en el trámite. Escúchalo antes de decidir.' },
+      ],
+    },
+    revision: null,
+  };
+
+  const t3 = ago(75 * 60_000);
+  const andres: SeedAttempt = {
+    attempt: {
+      id: 'a-202',
+      userId: 'u-andres',
+      lessonId: null,
+      caseId: 'c-2',
+      modo: 'voz',
+      estado: 'en_revision',
+      audioUrl: null,
+      creadoEn: t3,
+      transcripcion: conv(t3, [
+        ['ciudadano', 'Llevo tres llamadas y nadie me contesta. Perdí el turno por culpa de ustedes.', '0:00'],
+        ['servidor', 'Tiene razón en estar molesto, tres llamadas es mucho.', '0:10'],
+        ['ciudadano', '¿Y ahora qué hago, empiezo otra vez?', '0:26'],
+        ['servidor', 'No, le asigno un turno nuevo con su mismo número de radicado.', '0:41'],
+        ['ciudadano', 'Bueno, quedo pendiente. Gracias.', '1:03'],
+        ['servidor', 'Con gusto.', '1:08'],
+      ]),
+    },
+    evaluacion: {
+      criterios: [
+        { id: 'empatia', puntaje: 70, evidencia: 'Tiene razón en estar molesto', sugerencia: 'Nombra la emoción y lo que perdió.' },
+        { id: 'claridad', puntaje: 66, evidencia: 'le asigno un turno nuevo con su mismo número de radicado', sugerencia: 'Explica cuándo le llega el turno.' },
+        { id: 'informacion_correcta', puntaje: 58, evidencia: 'con su mismo número de radicado', sugerencia: 'Verifica si el radicado se conserva.' },
+        { id: 'cierre', puntaje: 60, evidencia: 'Con gusto.', sugerencia: 'Confirma el siguiente paso antes de colgar.' },
+      ],
+      total: 64,
+      confianza: 0.52,
+      banderas: ['baja_confianza'],
+      momentos: [
+        { t: '1:08', tipo: 'mejorar', frase: 'Con gusto.', nota: 'El cierre fue corto; la IA no está segura de que el ciudadano entendiera.' },
+      ],
+    },
+    revision: null,
+  };
+
+  const t4 = ago(DAY - 2 * 3_600_000);
+  const maria: SeedAttempt = {
+    attempt: {
+      id: 'a-203',
+      userId: 'u-maria',
+      lessonId: null,
+      caseId: 'c-3',
+      modo: 'chat',
+      estado: 'en_revision',
+      audioUrl: null,
+      creadoEn: t4,
+      transcripcion: conv(t4, [
+        ['ciudadano', 'Vengo por el permiso de la tienda, me dijeron que aquí lo daban.', '0:00'],
+        ['servidor', 'Qué pena que la hayan mandado hasta acá. Ese permiso lo expide la alcaldía local, no esta secretaría.', '0:14'],
+        ['ciudadano', '¿Y dónde queda eso?', '0:30'],
+        ['servidor', 'Le escribo la dirección y el horario. Primero pide turno en línea y luego lleva el certificado de la cámara de comercio.', '0:52'],
+        ['ciudadano', 'Ah bueno, gracias por la paciencia.', '1:10'],
+        ['servidor', '¿Le quedó alguna duda? Aquí estoy si necesita algo más.', '1:18'],
+      ]),
+    },
+    evaluacion: {
+      criterios: [
+        { id: 'empatia', puntaje: 94, evidencia: 'Qué pena que la hayan mandado hasta acá.', sugerencia: 'Muy bien: sigue reconociendo el esfuerzo de la persona.' },
+        { id: 'claridad', puntaje: 90, evidencia: 'Primero pide turno en línea y luego lleva el certificado de la cámara de comercio.', sugerencia: 'Deja los pasos por escrito.' },
+        { id: 'informacion_correcta', puntaje: 88, evidencia: 'Ese permiso lo expide la alcaldía local', sugerencia: 'Cita la fuente del trámite.' },
+        { id: 'cierre', puntaje: 92, evidencia: '¿Le quedó alguna duda?', sugerencia: 'Sigue así.' },
+      ],
+      total: 91,
+      confianza: 0.86,
+      banderas: [],
+      momentos: [
+        { t: '0:52', tipo: 'bien', frase: 'Primero pide turno en línea y luego lleva el certificado de la cámara de comercio.', nota: 'Pasos en orden y sin vueltas.' },
+      ],
+    },
+    revision: null,
+  };
+
+  return [andrea, laura, andres, maria];
+}
+
+export interface MockDb {
+  users: Map<string, MockUser>;
+  codes: Map<string, { codigo: string; venceEn: number }>;
+  currentUserId: string | null;
+  attempts: Map<string, Attempt>;
+  evaluations: Map<string, { evaluacion: AiEvaluation; creadoEn: string }>;
+  reviews: Map<string, HumanReview>;
+  /** Intentos que pidieron certificado (ordenan la bandeja). */
+  pideCertificado: Set<string>;
+}
+
+export function createDb(): MockDb {
+  const db: MockDb = {
+    users: new Map(seedUsers().map((u) => [u.id, u])),
+    codes: new Map(),
+    currentUserId: null,
+    attempts: new Map(),
+    evaluations: new Map(),
+    reviews: new Map(),
+    pideCertificado: new Set(['a-203']),
+  };
+  for (const s of seedAttempts()) {
+    db.attempts.set(s.attempt.id, s.attempt);
+    if (s.evaluacion) db.evaluations.set(s.attempt.id, { evaluacion: s.evaluacion, creadoEn: s.attempt.creadoEn });
+    if (s.revision) db.reviews.set(s.attempt.id, s.revision);
+  }
+  return db;
+}
+
+/** Atajos de desarrollo: intentos sembrados de la persona demo. */
+export const DEMO_ATTEMPTS = { validado: 'a-101' } as const;
