@@ -97,3 +97,4 @@ Registro corto de lo que se decidió fuera de las specs o para concretarlas. Si 
 | 2026-12-12 | Recordatorios solo entre 7:00 y 16:30, lunes a sábado | Horario de atención; sesiones de ≤ 5 min que no saquen a la gente del servicio |
 | 2026-12-12 | Trámites: bogota.gov.co es la fuente; Croma pasa a apoyo secundario | Pedido del reto: los trámites ya existen allí |
 | 2026-12-12 | Contenido del programa (25 protocolos, ejercicios, red CADE) en borrador con fuente citada; lo valida el equipo | No inventar texto oficial |
+| 2026-12-12 | Pantallas del servidor del programa: mock en `api/mock/programa-servidor.ts` (exporta `programaEstado(db)` para compartir estado con el mock de gestión); el cliente http aún no trae los métodos del programa y las pantallas los tratan como opcionales | Frentes en paralelo sin tocar `packages/contracts` ni `client.ts`; sin endpoint real las pantallas caen a lo que ya había |
