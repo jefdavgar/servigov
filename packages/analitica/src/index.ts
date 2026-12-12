@@ -1,4 +1,5 @@
 export * from './tipos';
+export * from './programa';
 export { AnaliticaMemoria, medianaBaja } from './memoria';
 export { AnaliticaClickHouse, crearClienteClickHouse, CONSULTAS, DDL, TABLA, parametros, aFechaClickHouse, type ClickHouseLike } from './clickhouse';
 export {
