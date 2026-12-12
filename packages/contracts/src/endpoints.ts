@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import * as A from './api';
 import * as P from './programa';
+import * as M from './metricas';
 
 /**
  * Registro de endpoints (specs §6). La API registra sus rutas con estos esquemas y el
@@ -100,6 +101,9 @@ export const endpoints = {
 
   puntos: { method: 'GET', path: '/api/puntos', response: P.PuntosResponse },
   programDashboard: { method: 'GET', path: '/api/programa/tablero', query: P.ProgramDashboardQuery, response: P.ProgramDashboardResponse },
+
+  // ---- métricas del reto (acceso, uso, recurrencia, satisfacción, recertificación) ----
+  programMetrics: { method: 'GET', path: '/api/programa/metricas', query: M.MetricasQuery, response: M.MetricasRetoResponse },
 } as const satisfies Record<string, EndpointDef>;
 
 export type EndpointName = keyof typeof endpoints;

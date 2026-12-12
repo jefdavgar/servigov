@@ -1,4 +1,4 @@
-import { AnalyticsEvent, CRITERIA, type CriterionId, type ProgramDashboardResponse } from '@servigov/contracts';
+import { AnalyticsEvent, CRITERIA, type CriterionId, type MetricasRetoResponse, type ProgramDashboardResponse } from '@servigov/contracts';
 import { z } from 'zod';
 import type { OpcionesTableroPrograma } from './programa';
 
@@ -251,6 +251,8 @@ export interface Analitica {
   filasDeEntidad(entityId: string): Promise<FilaEvento[]>;
   /** Tablero del programa «Cuidadores de la Confianza» sobre las entidades dadas (filas y totales). */
   tableroPrograma(opciones: OpcionesTableroPrograma): Promise<ProgramDashboardResponse>;
+  /** Métricas del reto (acceso, uso, recurrencia, satisfacción, recertificación) sobre las entidades dadas. */
+  metricasReto(opciones: OpcionesTableroPrograma): Promise<MetricasRetoResponse>;
   cerrar(): Promise<void>;
 }
 

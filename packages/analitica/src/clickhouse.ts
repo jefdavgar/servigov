@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { ProgramDashboardResponse } from '@servigov/contracts';
+import type { MetricasRetoResponse, ProgramDashboardResponse } from '@servigov/contracts';
+import { parametrosMetricas, terminarMetricas, type AgregadoMetricas } from './metricas-reto';
 import { parametrosPrograma, terminarPrograma, type AgregadoPrograma, type OpcionesTableroPrograma } from './programa';
 import {
   COLUMNAS_NUMERICAS,
@@ -47,6 +48,7 @@ export const CONSULTAS = {
   certificados: sql('consultas/certificados_emitidos.sql'),
   filas: sql('consultas/filas_de_entidad.sql'),
   programa: sql('consultas/tablero_programa.sql'),
+  metricas: sql('consultas/metricas_reto.sql'),
 } as const;
 
 /** ISO → «YYYY-MM-DD HH:MM:SS.sss» (UTC), el formato de DateTime64 sin ajustes del servidor. */
@@ -143,6 +145,25 @@ export class AnaliticaClickHouse implements Analitica {
             inicio: fecha(p.inicio),
           });
     return terminarPrograma(rows, { opciones, ventanas, fuente: this.modo });
+  }
+  async metricasReto(opciones: OpcionesTableroPrograma): Promise<MetricasRetoResponse> {
+    const { ventanas, parametros: p } = parametrosMetricas(opciones);
+    const fecha = (ms: number) => aFechaClickHouse(new Date(ms).toISOString());
+    const rows =
+      p.entidades.length === 0
+        ? []
+        : await this.consultar<AgregadoMetricas>(CONSULTAS.metricas, {
+            entidades: [...p.entidades],
+            corte: fecha(p.corte),
+            desde7: fecha(p.desde7),
+            desde14: fecha(p.desde14),
+            desde21: fecha(p.desde21),
+            desde30: fecha(p.desde30),
+            desde12m: fecha(p.desde12m),
+            vence_hasta: fecha(p.venceHasta),
+            inicio: fecha(p.inicio),
+          });
+    return terminarMetricas(rows, { opciones, ventanas, fuente: this.modo });
   }
   async cerrar(): Promise<void> {
     await this.client.close();

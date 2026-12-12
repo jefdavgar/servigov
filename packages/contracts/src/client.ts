@@ -1,6 +1,7 @@
 import type * as A from './api';
 import type { Id } from './common';
 import type * as P from './programa';
+import type * as M from './metricas';
 
 /**
  * Cliente de la API que usa el front. Un método por endpoint de `endpoints`.
@@ -87,6 +88,7 @@ export interface ApiClient {
   attendActivity?(activityId: Id): Promise<{ actividad: P.Activity }>;
   puntos?(): Promise<P.PuntosResponse>;
   programDashboard?(query?: P.ProgramDashboardQuery): Promise<P.ProgramDashboardResponse>;
+  programMetrics?(query?: M.MetricasQuery): Promise<M.MetricasRetoResponse>;
 }
 
 /** Error que lanzan ambas implementaciones del cliente. */
