@@ -408,6 +408,9 @@ button.sg-chip:hover { border-color: var(--t300); }
 .sg-seg--tabs .sg-seg__opt--on { background: var(--white); color: var(--t700); box-shadow: var(--sh1); }
 .sg-seg--choice { gap: var(--sp-2); }
 .sg-seg--choice .sg-seg__opt { flex: 1; border: 1.5px solid var(--line-strong); background: var(--white); color: var(--text); border-radius: var(--rad-m); }
+.sg-seg--chips { gap: var(--sp-2); }
+.sg-seg--chips .sg-seg__opt { border: 1px solid var(--line); background: var(--white); color: var(--text); border-radius: var(--rad-pill); }
+.sg-seg--chips .sg-seg__opt--on { background: var(--cta); color: var(--white); border-color: transparent; }
 .sg-seg--choice .sg-seg__opt--on { border-color: var(--t600); background: var(--t50); color: var(--t700); }
 
 /* ---------- Checkbox ---------- */

@@ -12,8 +12,8 @@ export interface SegmentedProps<V extends string> {
   options: ReadonlyArray<SegmentedOption<V>>;
   value: V;
   onChange: (value: V) => void;
-  /** `tabs`: gris con la opción blanca (prototipo `seg`). `choice`: opciones grandes (decisión). */
-  variant?: 'tabs' | 'choice';
+  /** `tabs`: gris con la opción blanca (prototipo `seg`). `choice`: opciones grandes (decisión). `chips`: píldoras (prototipo `chip on`). */
+  variant?: 'tabs' | 'choice' | 'chips';
   className?: string;
 }
 
