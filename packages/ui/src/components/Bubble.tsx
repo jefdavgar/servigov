@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
-import { AiTag } from './AiTag';
 import { cx } from './cx';
 
 export interface BubbleProps {
-  /** `own`: mensaje propio (verde menta, a la derecha). `ai`: Sofía o ciudadano simulado. */
+  /** `own`: mensaje propio (verde menta, a la derecha). `ai`: Sofía o el ciudadano de la práctica (sin marca «IA»: son personajes). */
   from: 'own' | 'ai';
   /** Nombre visible del agente (solo `ai`), p. ej. «Sofía». */
   author?: string;
@@ -18,7 +17,7 @@ export function Bubble({ from, author, meta, children, className }: BubbleProps)
     <div className={cx('sg-bubble', `sg-bubble--${from}`, className)}>
       {from === 'ai' ? (
         <span className="sg-bubble__who">
-          {author ?? 'Asistente'} <AiTag />
+          {author ?? 'Sofía'}
         </span>
       ) : (
         <span className="sg-sr-only">Tú:</span>

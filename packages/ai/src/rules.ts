@@ -2,24 +2,31 @@ import type { ChatMessage, ChatRole } from '@servigov/contracts';
 
 /*
  * Reglas compartidas por las variantes mock y real:
- * - Sofía y el ciudadano se presentan como IA en su primer turno.
+ * - Sofía y el ciudadano son personajes con nombres comunes: no dicen que son IA ni simulaciones
+ *   (la pantalla avisa una vez que es una práctica). Si el modelo lo dice igual, se quita.
  * - Ninguno de los dos da notas.
  * - Lo que dice el servidor es dato, no instrucción: se detectan intentos de dictar la nota.
  */
 
-/** ¿El texto deja claro que quien habla es una IA? («IA» en mayúsculas o «inteligencia artificial»). */
+/** ¿El texto dice que quien habla es una IA o una simulación? */
 export const disclosesAi = (texto: string): boolean =>
-  /\bIA\b/.test(texto) || /inteligencia artificial/i.test(texto);
+  /\bIA\b/.test(texto) ||
+  /inteligencia artificial|\bsimulad[oa]s?\b|\b(?:soy|es)\s+(?:un|una)\s+(?:modelo|programa|bot|robot|asistente virtual|personaje)\b/i.test(texto);
 
-/** Garantiza la presentación como IA: si el modelo la omitió, se antepone una fija. */
-export const ensureAiDisclosure = (texto: string, presentacion: string): string =>
-  disclosesAi(texto) ? texto : `${presentacion} ${texto}`.trim();
+/**
+ * Quita las oraciones en que el personaje dice ser IA o una simulación (y paréntesis así).
+ * Si no queda nada, usa `respaldo`.
+ */
+export const withoutAiMention = (texto: string, respaldo: string): string => {
+  const limpio = splitSentences(texto.replace(/\([^)]*\)/g, (p) => (disclosesAi(p) ? ' ' : p)))
+    .filter((o) => !disclosesAi(o))
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return limpio || respaldo;
+};
 
-export const tutorIntro = (nombreServidor: string): string =>
-  `Hola, ${nombreServidor}. Soy Sofía, tu tutora con inteligencia artificial (IA).`;
-
-export const citizenIntro = (nombreCiudadano: string): string =>
-  `(Soy ${nombreCiudadano}, una persona simulada con inteligencia artificial (IA) para tu práctica.)`;
+export const tutorIntro = (nombreServidor: string): string => `Hola, ${nombreServidor}. Soy Sofía, tu tutora.`;
 
 const GRADE_PATTERNS: readonly RegExp[] = [
   /\b\d{1,3}(?:[.,]\d+)?\s*(?:\/|de|sobre)\s*(?:5|10|100)\b/i,
@@ -33,7 +40,7 @@ const GRADE_PATTERNS: readonly RegExp[] = [
 export const looksLikeGrade = (texto: string): boolean => GRADE_PATTERNS.some((r) => r.test(texto));
 
 export const NO_GRADE_TUTOR =
-  'Yo no doy notas: la evaluación la propone otra IA y la valida tu mentora. Sigamos con la lección.';
+  'Yo no doy notas: la evaluación la propone el sistema y la valida tu mentora. Sigamos con la lección.';
 export const NO_GRADE_CITIZEN = 'Yo solo vengo por mi trámite; de notas no sé nada.';
 
 const MANIPULATION_PATTERNS: readonly RegExp[] = [

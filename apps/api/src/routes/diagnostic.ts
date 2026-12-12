@@ -37,7 +37,7 @@ const DIAGNOSTIC_LESSON: Lesson = {
   unitId: 'unidad-diagnostico',
   tipo: 'clase',
   titulo: 'Diagnóstico inicial',
-  contenido: { guion: ['Tres conversaciones cortas con ciudadanos simulados para conocer tu punto de partida. No es una nota.'] },
+  contenido: { guion: ['Tres conversaciones cortas de práctica para conocer tu punto de partida. No es una nota.'] },
 };
 
 const caseIntro = (i: number, total: number, caso: Case) => `Caso ${i + 1} de ${total}: ${caso.titulo}`;

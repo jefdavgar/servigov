@@ -1,6 +1,5 @@
 import type { Case, CitizenReply, CitizenSimulator, CitizenTurnInput } from '@servigov/contracts';
-import { citizenName, getCaseContent, type ScriptLine } from '../content';
-import { citizenIntro } from '../rules';
+import { getCaseContent, type ScriptLine } from '../content';
 
 /*
  * Ciudadano simulado determinista: sigue el `guion` del caso en `content/casos` línea por
@@ -27,7 +26,7 @@ const ciudadano = (texto: string, emocion: CitizenReply['emocion'], terminado: b
 export class MockCitizen implements CitizenSimulator {
   async open(caso: Case): Promise<CitizenReply> {
     const primera = scriptFor(caso).guion[0]!;
-    return ciudadano(`${citizenIntro(citizenName(caso))} ${primera.texto}`, primera.emocion, false);
+    return ciudadano(primera.texto, primera.emocion, false);
   }
 
   async reply({ caso, historial }: CitizenTurnInput): Promise<CitizenReply> {
@@ -36,7 +35,7 @@ export class MockCitizen implements CitizenSimulator {
     const siguiente = guion[dichas];
     if (siguiente) {
       // Primer turno sin `open`: igual se presenta como IA.
-      const texto = dichas === 0 ? `${citizenIntro(citizenName(caso))} ${siguiente.texto}` : siguiente.texto;
+      const texto = siguiente.texto;
       return ciudadano(texto, siguiente.emocion, false);
     }
     return ciudadano(cierre, 1, true);

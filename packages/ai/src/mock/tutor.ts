@@ -2,7 +2,7 @@ import type { Lesson, TutorAgent, TutorReply, TutorTurnInput } from '@servigov/c
 import { NO_GRADE_TUTOR, tutorIntro } from '../rules';
 
 /*
- * Sofía simulada: determinista y sin red. Saluda presentándose como IA, guía con
+ * Sofía simulada: determinista y sin red. Saluda presentándose como Sofía, su tutora, guía con
  * preguntas fijas, revisa preguntas de quiz si la lección trae la respuesta y nunca da notas.
  */
 

@@ -50,16 +50,17 @@ describe('componentes', () => {
     expect(b.getAttribute('type')).toBe('button');
   });
 
-  it('AiTag dice IA de forma visible y accesible', () => {
+  it('Bubble muestra el nombre del personaje sin marca IA; AiTag sigue para la evaluación', () => {
     render(
       <Bubble from="ai" author="Sofía">
         Hola, soy Sofía.
       </Bubble>,
     );
-    expect(screen.getByText('IA')).toBeTruthy();
-    expect(screen.getByText('inteligencia artificial')).toBeTruthy();
+    expect(screen.getByText('Sofía')).toBeTruthy();
+    expect(screen.queryByText('IA')).toBeNull();
     render(<AiTag />);
-    expect(screen.getAllByText('IA')).toHaveLength(2);
+    expect(screen.getAllByText('IA')).toHaveLength(1);
+    expect(screen.getByText('inteligencia artificial')).toBeTruthy();
   });
 
   it('ProgressBar expone el valor', () => {
