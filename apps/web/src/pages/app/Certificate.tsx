@@ -6,7 +6,7 @@ import { Badge, Button, buttonClass, Card, Switch } from '@servigov/ui';
 import { api } from '../../api';
 import { LoadState } from '../../components/LoadState';
 import { PageHeader } from '../../components/PageHeader';
-import { errorText, useLoad } from '../../lib/useLoad';
+import { errorText, isMissingEndpoint, useLoad } from '../../lib/useLoad';
 
 /*
  * M22/D08 certificado y D09 hoja de vida. Abrir la pantalla solo CONSULTA el estado
@@ -32,8 +32,8 @@ async function certificateStatus(route: MyRouteResponse): Promise<CertificateSta
     try {
       return await api.certificateStatus(route.ruta.id);
     } catch (e) {
-      // Sin el GET en la API (404/405/501) se usa la ruta; cualquier otro error se muestra.
-      if (!(e instanceof ApiError && [404, 405, 501].includes(e.status))) throw e;
+      // Sin el GET en la API se usa la ruta; cualquier otro error se muestra.
+      if (!isMissingEndpoint(e)) throw e;
     }
   }
   return statusFromRoute(route);

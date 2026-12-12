@@ -65,7 +65,16 @@ const ERROR_TEXT: Record<string, (e: ApiError) => string> = {
   datos_invalidos: () => 'Revisa los datos: hay algo que no está bien escrito.',
   error_red: () => 'No pudimos conectar. Revisa tu conexión.',
   error_interno: () => 'Algo falló de nuestro lado. Intenta de nuevo.',
+  analitica_no_disponible: () => 'El tablero no está disponible ahora. Inténtalo en un momento; el resto de la app sigue funcionando.',
+  caso_existente: () => 'Ya hay un caso de ese trámite. Búscalo en la lista.',
+  caso_ya_aprobado: () => 'Ese caso ya estaba aprobado.',
+  fuente_no_disponible: () => 'No pudimos consultar los trámites ahora. Intenta de nuevo en un momento.',
+  sin_obligatorias: () => 'Marca al menos una unidad como obligatoria.',
 };
+
+/** La API aún no tiene ese endpoint (404 `no_encontrado`, 405) o el mock no lo simula (501). */
+export const isMissingEndpoint = (e: unknown): boolean =>
+  e instanceof ApiError && (e.code === 'no_encontrado' || e.status === 405 || e.code === 'mock_pendiente');
 
 /** Mensaje para mostrar de cualquier error. */
 export const errorText = (e: unknown) =>

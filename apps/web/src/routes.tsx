@@ -22,6 +22,9 @@ import { VerifyPage } from './pages/public/Verify';
 import { MentorPage } from './pages/app/Mentor';
 import { UsersPage } from './pages/admin/Users';
 import { ReviewPage } from './pages/admin/Review';
+import { DashboardPage } from './pages/admin/Dashboard';
+import { CasesPage } from './pages/admin/Cases';
+import { RoutesPage } from './pages/admin/Routes';
 
 const ROOTS: Record<Zone, string> = { publica: '/', app: '/app', admin: '/admin' };
 
@@ -45,7 +48,10 @@ export const SCREENS: Record<string, () => ReactNode> = {
   '/app/practica/:id': () => <PracticeSessionPage />,
   '/app/devolucion/:attemptId': () => <FeedbackPage />,
   '/app/devolucion/:attemptId/mentora': () => <MentorPage />,
+  '/admin': () => <DashboardPage />,
   '/admin/servidores': () => <UsersPage />,
+  '/admin/casos': () => <CasesPage />,
+  '/admin/rutas': () => <RoutesPage />,
   '/admin/revision': () => <ReviewPage />,
 };
 
