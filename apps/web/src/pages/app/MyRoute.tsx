@@ -56,7 +56,15 @@ function RouteBody({ data, name }: { data: MyRouteResponse; name: string }) {
   const next = data.siguientePaso;
   // La API marca una sola lección «ahora»; en prácticas `siguientePaso.id` es el caso, no la lección.
   const nextLesson = data.unidades.flatMap((u) => u.lecciones).find((l) => l.estado === 'ahora');
-  const nextHref = !next ? '/app' : next.tipo === 'certificado' ? '/app/certificado' : nextLesson ? lessonHref(nextLesson) : '/app/practicar';
+  const nextHref = !next
+    ? '/app'
+    : next.tipo === 'certificado'
+      ? '/app/certificado'
+      : next.tipo === 'practica' && nextLesson
+        ? `${lessonHref(nextLesson)}?caso=${encodeURIComponent(next.id)}`
+        : nextLesson
+          ? lessonHref(nextLesson)
+          : '/app/practicar';
   const cta =
     !next ? 'Ver mi avance' : next.tipo === 'certificado' ? 'Ver mi certificado' : nextLesson?.tipo === 'clase' ? 'Entrar a la clase' : nextLesson?.tipo === 'practica' ? 'Empezar la práctica' : 'Empezar la lección';
   const practice = current.lecciones.find((l) => l.tipo === 'practica' && l.estado !== 'hecha' && l.id !== nextLesson?.id);

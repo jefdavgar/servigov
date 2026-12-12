@@ -23,12 +23,14 @@ const firstOf = (route: MyRouteResponse, tipo: Lesson['tipo']) =>
 export function PracticePage() {
   const { data, error, loading, reload } = useLoad(() => api.myRoute(), []);
   const practice = data ? pickPractice(data) : undefined;
+  // Si la práctica es el siguiente paso, la API ya dice qué caso abrir.
+  const caso = data?.siguientePaso?.tipo === 'practica' ? `&caso=${encodeURIComponent(data.siguientePaso.id)}` : '';
   const quiz = data ? firstOf(data, 'quiz') : undefined;
   const video = data ? firstOf(data, 'video') : undefined;
 
   const modes = [
     {
-      to: practice ? `/app/practica/${practice.id}?modo=voz` : null,
+      to: practice ? `/app/practica/${practice.id}?modo=voz${caso}` : null,
       icon: <Mic size={24} />,
       kind: 'feat',
       title: 'Conversación en vivo',
@@ -36,7 +38,7 @@ export function PracticePage() {
       text: 'Un ciudadano simulado te habla y tú le respondes en voz alta. Al final ves tu evaluación.',
     },
     {
-      to: practice ? `/app/practica/${practice.id}?modo=chat` : null,
+      to: practice ? `/app/practica/${practice.id}?modo=chat${caso}` : null,
       icon: <MessagesSquare size={24} />,
       kind: 'clase',
       title: 'Práctica por chat',

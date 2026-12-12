@@ -38,15 +38,18 @@ interface Session {
 
 /** Un inicio por montaje (el modo estricto de React ejecuta los efectos dos veces). */
 const starts = new Map<string, Promise<Session>>();
-const startOnce = (key: string, lessonId: string) => {
+const startOnce = (key: string, lessonId: string, caseHint: string | null) => {
   let p = starts.get(key);
   if (!p) {
     p = (async () => {
-      const { leccion } = await api.getLesson(lessonId);
+      // Con `?caso=` (siguientePaso de la API trae el caso) no hace falta leer la lección.
+      const leccion: Lesson = caseHint
+        ? { id: lessonId, unitId: '', tipo: 'practica', titulo: 'Práctica', contenido: { caseId: caseHint } }
+        : (await api.getLesson(lessonId)).leccion;
       const content = contentOf(leccion);
       // La voz llega en el paso 7: por ahora la práctica sigue por chat (alternativa obligatoria).
       const res = await api.practiceStart({ caseId: content.caseId, modo: 'chat' });
-      return { lesson: leccion, content, caso: res.caso, attempt: res.attempt, mensajes: res.mensajes };
+      return { lesson: { ...leccion, titulo: caseHint ? res.caso.titulo : leccion.titulo }, content, caso: res.caso, attempt: res.attempt, mensajes: res.mensajes };
     })();
     starts.set(key, p);
     p.catch(() => starts.delete(key));
@@ -62,7 +65,8 @@ export function PracticeSessionPage() {
   const { id = '' } = useParams();
   const [params] = useSearchParams();
   const [nonce] = useState(() => Math.random().toString(36).slice(2));
-  const { data, error, loading, reload } = useLoad(() => startOnce(`${id}:${nonce}`, id), [id, nonce]);
+  const caseHint = params.get('caso');
+  const { data, error, loading, reload } = useLoad(() => startOnce(`${id}:${nonce}`, id, caseHint), [id, nonce, caseHint]);
   const direct = params.get('modo');
   const [phase, setPhase] = useState<{ chat: boolean; voice: boolean }>({ chat: direct === 'chat', voice: false });
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);

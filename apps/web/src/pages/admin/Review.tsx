@@ -217,7 +217,13 @@ function ReviewDetail({
   };
 
   const moments = p?.momentos ?? [];
-  const reasons = [...new Set([...item.prioridad.map((r) => PRIORITY_LABEL[r]), ...item.banderas.map((f) => FLAG_LABEL[f])])];
+  // Las banderas que ya explican una prioridad no se repiten.
+  const reasons = [
+    ...new Set([
+      ...item.prioridad.map((r) => PRIORITY_LABEL[r]),
+      ...item.banderas.filter((f) => !(item.prioridad as string[]).includes(f)).map((f) => FLAG_LABEL[f]),
+    ]),
+  ];
 
   return (
     <section className="review-detail" aria-labelledby="detail-title">
