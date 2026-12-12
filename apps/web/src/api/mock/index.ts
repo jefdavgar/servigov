@@ -43,6 +43,7 @@ import {
 } from './data';
 import { CLASS_EXAMPLE, CLASS_REPLIES, type MockQuestion } from './lessons';
 import { evaluateTranscript } from './evaluate';
+import { programaServidorMock } from './programa-servidor';
 
 /*
  * Cliente simulado (por defecto en desarrollo): misma interfaz `ApiClient` que el cliente
@@ -949,6 +950,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     myActivities: pendiente('myActivities'),
     attendActivity: pendiente('attendActivity'),
     puntos: pendiente('puntos'),
+    ...programaServidorMock({ db, me }),
     programDashboard: pendiente('programDashboard'),
   };
 
