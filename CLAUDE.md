@@ -14,9 +14,21 @@ Servidores públicos de Bogotá aprenden y practican atención a la ciudadanía.
 ## Stack
 React + TypeScript (Vite) · Node + TypeScript (`/api`) · PostgreSQL · Claude (Sofía y ciudadano: modelo rápido; evaluador: modelo capaz; JSON validado antes de guardar) · ElevenLabs (voz ↔ texto) · Croma (trámites SUIT, entidades SIGEP) · Composio, ClickHouse/MotherDuck (P1) · Cloud Run + Cloud SQL + Secret Manager.
 
+Monorepo pnpm (vía `corepack pnpm`, no está en el PATH) · Node 24 · TypeScript 7 estricto · React 19 + Vite 8 + react-router 7 · Fastify 5 · zod 4 · Vitest 5. Los paquetes internos se consumen como fuente TS (sin build). Decisiones en `docs/decisiones.md`.
+
 ```
-apps/web  apps/api  packages/ui  packages/ai  packages/db  content/  qa/  infra/  docs/
+apps/web            Vite + React: rutas, layouts, cliente API (src/api: mock | http), galería /_ui (solo dev)
+apps/api            Fastify :8787 bajo /api: src/routes, src/domain (reglas puras), src/services (E/S), src/env.ts
+packages/contracts  FRONTERA entre frentes: entidades, AttemptState, AiEvaluation, endpoints, ApiClient, interfaces IA/voz
+packages/ui         tokens.css/tokens.ts (paleta v3) + componentes accesibles + shells responsive
+packages/ai         implementa TutorAgent, CitizenSimulator, Evaluator, STT/TTS, VoiceSessionIssuer
+packages/db         esquema, migraciones y semillas (PGlite local, Postgres vía DATABASE_URL)
+content/  qa/  infra/  docs/
 ```
+
+Comandos: `corepack pnpm install` · `corepack pnpm dev` (web :5173 + api :8787) · `corepack pnpm -r typecheck` · `corepack pnpm -r test` · `corepack pnpm --filter web build`. `VITE_API_MODE=http` usa la API real (proxy `/api`); por defecto `mock`.
+
+Contratos: todo cambio de forma de datos entre frentes se hace primero en `packages/contracts` (esquema zod + tipo) y se anuncia; la API valida entradas con esos esquemas y el cliente http valida respuestas.
 
 ## Orden de construcción
 1. Tokens y componentes del prototipo (azul base, acentos verde y turquesa).
