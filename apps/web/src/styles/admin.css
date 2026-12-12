@@ -1,0 +1,77 @@
+/* Panel de la entidad: D12 Servidores y accesos y D15 Revisión humana. Solo tokens de @servigov/ui. */
+
+/* ---------- D12 · Servidores y accesos ---------- */
+.users-body { display: flex; flex-direction: column; gap: var(--sp-5); }
+.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.kpi { display: flex; flex-direction: column; gap: var(--sp-1); }
+.kpi p { margin: 0; }
+.kpi__n { font-family: var(--font-display); font-size: var(--fs-l); line-height: 1.1; color: var(--ink); }
+.kpi__n--t { color: var(--t700); }
+.kpi__n--a { color: var(--a800); }
+.kpi__n--r { color: var(--r700); }
+.table-card { padding: 0; overflow: hidden; }
+.table-card__bar { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-4); border-bottom: 1px solid var(--line); }
+.table-search { flex: 1; min-width: 0; }
+.table-empty { padding: var(--sp-4); margin: 0; }
+
+/* Tabla que en teléfono se vuelve tarjetas (cada celda muestra su encabezado). */
+.rtable { width: 100%; border-collapse: collapse; font-size: var(--fs-s); }
+.rtable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.rtable tr { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-1) var(--sp-3); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); }
+.rtable th, .rtable td { text-align: left; padding: 0; font-weight: 400; }
+.rtable th[scope='row'] { grid-column: 1 / -1; }
+.rtable td[data-label]::before { content: attr(data-label) ': '; color: var(--muted); }
+.rtable__mail { overflow-wrap: anywhere; }
+.rtable__action { grid-column: 1 / -1; }
+.rtable tbody tr:last-child { border-bottom: 0; }
+
+.invite-form { display: flex; flex-direction: column; gap: var(--sp-4); margin-top: var(--sp-4); }
+.invite-grid { display: grid; gap: var(--sp-3); }
+.dropzone { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); text-align: center; border: 2px dashed var(--line-strong); border-radius: var(--rad-l); padding: var(--sp-6) var(--sp-4); color: var(--muted); margin-top: var(--sp-4); }
+.dropzone b { color: var(--ink); }
+.notice { margin: 0; background: var(--a50); color: var(--a800); border-radius: var(--rad-s); padding: var(--sp-2) var(--sp-3); }
+.copy-btn { align-self: flex-end; gap: var(--sp-1); }
+
+/* ---------- D15 · Revisión humana ---------- */
+.review-grid { display: grid; gap: var(--sp-5); }
+.review-queue { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.queue-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.qrow { width: 100%; display: flex; gap: var(--sp-3); align-items: flex-start; text-align: left; font: inherit; color: var(--text); background: var(--white); border: 1px solid var(--line); border-radius: var(--rad-m); padding: var(--sp-3); cursor: pointer; min-height: var(--touch); }
+.qrow:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.qrow--on { border-color: var(--t500); background: var(--t50); }
+.qrow__body { flex: 1; display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.qrow__top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); color: var(--ink); }
+.qrow__flag { color: var(--a800); font-weight: 600; }
+.review-detail { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+.review-detail h2:focus { outline: none; }
+.review-detail h2:focus-visible { box-shadow: var(--focus-ring); border-radius: var(--rad-s); }
+.detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.detail-head .grow { min-width: 0; flex: 1 1 160px; }
+.why { display: flex; flex-direction: column; gap: var(--sp-1); }
+.score-table__cap { text-align: left; font-weight: 700; color: var(--ink); padding: var(--sp-3) var(--sp-4) 0; }
+.score-table tfoot th, .score-table tfoot td { border-top: 1px solid var(--line-strong); border-bottom: 0; }
+.score-final { font-family: var(--font-display); font-size: var(--fs-m); color: var(--ink); }
+.score-input { width: calc(var(--control) * 1.5); min-height: var(--touch); text-align: right; font: inherit; font-variant-numeric: tabular-nums; border: 1px solid var(--line-strong); border-radius: var(--rad-s); padding: 0 var(--sp-2); background: var(--white); color: var(--text); }
+.score-input:focus-visible { outline: none; box-shadow: var(--focus-ring); border-color: var(--t500); }
+.score-input--diff { border-color: var(--t500); color: var(--t700); font-weight: 700; }
+.score-input[aria-invalid='true'] { border-color: var(--r600); }
+.transcript { background: var(--white); border: 1px solid var(--line); border-radius: var(--rad-m); }
+.transcript__sum { min-height: var(--touch); display: flex; align-items: center; padding: 0 var(--sp-4); font-weight: 600; color: var(--t700); cursor: pointer; }
+.transcript__sum:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--rad-m); }
+.transcript__list { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-4); background: var(--chat-bg); border-top: 1px solid var(--line); }
+.plan-set { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
+.rubric-card { margin-top: var(--sp-6); }
+
+@media (min-width: 768px) {
+  .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .table-card__bar { flex-direction: row; align-items: flex-end; justify-content: space-between; }
+  .rtable thead { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
+  .rtable tr { display: table-row; padding: 0; }
+  .rtable th, .rtable td { padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .rtable thead th { color: var(--muted); font-weight: 600; background: var(--bg); }
+  .rtable td[data-label]::before { content: none; }
+  .rtable__action { text-align: right; }
+  .invite-grid { grid-template-columns: 1fr 1fr; }
+  .review-grid { grid-template-columns: 340px minmax(0, 1fr); align-items: start; }
+  .review-queue { position: sticky; top: var(--sp-6); }
+}
