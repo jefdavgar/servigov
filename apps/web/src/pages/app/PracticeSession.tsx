@@ -8,6 +8,8 @@ import { LoadState } from '../../components/LoadState';
 import { PageHeader, useDocTitle } from '../../components/PageHeader';
 import { errorText, useLoad } from '../../lib/useLoad';
 import { useImmersive } from '../../lib/useImmersive';
+import { VOZ_MOTIVO_TEXTO } from '../../voz';
+import { personaName, VoiceCall, VoiceCaseContext } from './VoicePractice';
 
 const STEPS = ['Clase', 'Contexto', 'Conversación', 'Devolución'] as const;
 
@@ -26,9 +28,6 @@ interface PracticeContent {
 
 const contentOf = (l: Lesson): PracticeContent => l.contenido as unknown as PracticeContent;
 
-/** «Rosa, ciudadana simulada…» → «Rosa». */
-const personaName = (p: string | undefined) => (p ?? 'Ciudadana').split(/[,:]/)[0]!.trim();
-
 interface Session {
   lesson: Lesson;
   content: PracticeContent;
@@ -39,7 +38,7 @@ interface Session {
 
 /** Un inicio por montaje (el modo estricto de React ejecuta los efectos dos veces). */
 const starts = new Map<string, Promise<Session>>();
-const startOnce = (key: string, lessonId: string, caseHint: string | null) => {
+const startOnce = (key: string, lessonId: string, caseHint: string | null, modo: 'voz' | 'chat') => {
   let p = starts.get(key);
   if (!p) {
     p = (async () => {
@@ -48,8 +47,7 @@ const startOnce = (key: string, lessonId: string, caseHint: string | null) => {
         ? { id: lessonId, unitId: '', tipo: 'practica', titulo: 'Práctica', contenido: { caseId: caseHint } }
         : (await api.getLesson(lessonId)).leccion;
       const content = contentOf(leccion);
-      // La voz llega en el paso 7: por ahora la práctica sigue por chat (alternativa obligatoria).
-      const res = await api.practiceStart({ caseId: content.caseId, modo: 'chat' });
+      const res = await api.practiceStart({ caseId: content.caseId, modo });
       return { lesson: { ...leccion, titulo: caseHint ? res.caso.titulo : leccion.titulo }, content, caso: res.caso, attempt: res.attempt, mensajes: res.mensajes };
     })();
     starts.set(key, p);
@@ -58,30 +56,61 @@ const startOnce = (key: string, lessonId: string, caseHint: string | null) => {
   return p;
 };
 
+type Phase = 'contexto' | 'voz' | 'chat';
+
 /**
- * D05 contexto → M16/D06 conversación por chat con el ciudadano simulado → evaluación propuesta.
- * El intento se abre al cargar: así el contexto muestra el caso real que devuelve la API.
+ * D05 contexto (o M17 con `?modo=voz`) → M18 llamada por voz o M16/D06 chat con el ciudadano
+ * simulado → evaluación propuesta. El intento se abre al cargar: así el contexto muestra el
+ * caso real que devuelve la API. Si la voz falla, la conversación sigue por chat.
  */
 export function PracticeSessionPage() {
   const { id = '' } = useParams();
   const [params] = useSearchParams();
   const [nonce] = useState(() => Math.random().toString(36).slice(2));
   const caseHint = params.get('caso');
-  const { data, error, loading, reload } = useLoad(() => startOnce(`${id}:${nonce}`, id, caseHint), [id, nonce, caseHint]);
   const direct = params.get('modo');
-  const [phase, setPhase] = useState<{ chat: boolean; voice: boolean }>({ chat: direct === 'chat', voice: false });
+  const voz = direct === 'voz';
+  const { data, error, loading, reload } = useLoad(
+    () => startOnce(`${id}:${nonce}`, id, caseHint, voz ? 'voz' : 'chat'),
+    [id, nonce, caseHint, voz],
+  );
+  const [phase, setPhase] = useState<Phase>(direct === 'chat' ? 'chat' : 'contexto');
+  const [notice, setNotice] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
 
   if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
-  if (!phase.chat) {
-    return <CaseContext session={data} onStart={(voice) => setPhase({ chat: true, voice })} />;
+  const msgs = messages ?? data.mensajes;
+  const setMsgs = (fn: (m: ChatMessage[]) => ChatMessage[]) => setMessages((m) => fn(m ?? data.mensajes));
+  if (phase === 'contexto') {
+    return voz ? (
+      <VoiceCaseContext caso={data.caso} onCall={() => setPhase('voz')} onChat={() => setPhase('chat')} />
+    ) : (
+      <CaseContext session={data} onStart={(voice) => setPhase(voice ? 'voz' : 'chat')} />
+    );
+  }
+  if (phase === 'voz') {
+    return (
+      <VoiceCall
+        caso={data.caso}
+        attemptId={data.attempt.id}
+        messages={msgs}
+        setMessages={setMsgs}
+        pistas={data.content.pistas ?? []}
+        onFallback={(motivo) => {
+          setNotice(motivo ? VOZ_MOTIVO_TEXTO[motivo] : null);
+          setPhase('chat');
+        }}
+      />
+    );
   }
   return (
     <Conversation
       session={data}
-      voiceAsked={phase.voice}
-      messages={messages ?? data.mensajes}
-      setMessages={(fn) => setMessages((m) => fn(m ?? data.mensajes))}
+      notice={notice}
+      onNoticeClose={() => setNotice(null)}
+      onVoice={() => setPhase('voz')}
+      messages={msgs}
+      setMessages={setMsgs}
     />
   );
 }
@@ -186,12 +215,16 @@ function CaseContext({ session, onStart }: { session: Session; onStart: (voice: 
 // ---------- M16 / D06 · Conversación ----------
 function Conversation({
   session,
-  voiceAsked,
+  notice,
+  onNoticeClose,
+  onVoice,
   messages,
   setMessages,
 }: {
   session: Session;
-  voiceAsked: boolean;
+  notice: string | null;
+  onNoticeClose: () => void;
+  onVoice: () => void;
   messages: ChatMessage[];
   setMessages: (fn: (m: ChatMessage[]) => ChatMessage[]) => void;
 }) {
@@ -203,7 +236,6 @@ function Conversation({
   const [typing, setTyping] = useState(false);
   const [done, setDone] = useState(false);
   const [hints, setHints] = useState(0);
-  const [voiceNote, setVoiceNote] = useState(voiceAsked);
   const [error, setError] = useState<string | null>(null);
   const [finishing, setFinishing] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -323,10 +355,10 @@ function Conversation({
             </div>
           </div>
           <div className="chat__foot">
-            {voiceNote ? (
+            {notice ? (
               <p className="chat__notice sg-t-s" role="status">
-                La voz llega pronto. Por ahora responde por chat: la evaluación es la misma.
-                <button type="button" className="link-strong link-btn" onClick={() => setVoiceNote(false)}>
+                {notice}
+                <button type="button" className="link-strong link-btn" onClick={onNoticeClose}>
                   Entendido
                 </button>
               </p>
@@ -344,7 +376,7 @@ function Conversation({
               </div>
             ) : null}
             <form className="composer" onSubmit={send}>
-              <IconButton label="Responder con voz" icon={<Mic size={22} />} variant="ai" size="lg" onClick={() => setVoiceNote(true)} />
+              <IconButton label="Responder con voz" icon={<Mic size={22} />} variant="ai" size="lg" onClick={onVoice} disabled={done} />
               <input
                 ref={inputRef}
                 className="composer__input"
