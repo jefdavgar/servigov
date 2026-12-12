@@ -319,7 +319,8 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession' | 'voiceTranscr
     }
     if (tipo === 'partial_transcript') {
       t.parcial = msg.text ?? '';
-      if (t.parcial.trim()) t.ultimoTexto = ahora();
+      // Texto nuevo después de una confirmación = volvió a hablar (respaldo del nivel de audio).
+      if (t.parcial.trim() && t.segmentos.length) t.ultimoTexto = ahora();
       opciones.onParcial?.([...t.segmentos, t.parcial].join(' ').replace(/\s+/g, ' ').trim());
       return;
     }
@@ -331,7 +332,8 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession' | 'voiceTranscr
       // Puede haber confirmaciones automáticas antes de soltar; la de nuestro `commit` cierra el turno.
       if (t.terminando) t.alFinal?.();
       else if (opciones.manosLibres && t.segmentos.length) {
-        t.ultimoTexto = ahora();
+        t.ultimoTexto = 0;
+        t.ultimoCommit = ahora();
         vigilarFin(t);
       }
       return;
@@ -409,7 +411,7 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession' | 'voiceTranscr
       t.gracia = null;
       if (t.terminando || t.soltado) return;
       const quieto = ahora() - Math.max(t.ultimaVoz, t.ultimoTexto);
-      if (quieto >= silencioFin || ahora() - t.ultimoTexto >= TEXTO_QUIETO_MS) cerrarSolo(t);
+      if (quieto >= silencioFin || ahora() - Math.max(t.ultimoCommit, t.ultimoTexto) >= TEXTO_QUIETO_MS) cerrarSolo(t);
       else t.gracia = setTimeout(revisar, Math.min(150, silencioFin - quieto));
     };
     t.gracia = setTimeout(revisar, Math.min(150, silencioFin));
@@ -484,6 +486,7 @@ interface Turno {
   piso: number | null;
   ultimaVoz: number;
   ultimoTexto: number;
+  ultimoCommit: number;
   parcial: string;
   segmentos: string[];
   listo: boolean;
@@ -512,6 +515,7 @@ function nuevoTurno(stream: MediaStream): Turno {
     piso: null,
     ultimaVoz: 0,
     ultimoTexto: 0,
+    ultimoCommit: 0,
     parcial: '',
     segmentos: [],
     listo: false,
