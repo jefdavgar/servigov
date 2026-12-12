@@ -5,7 +5,6 @@ import { AiTag, buttonClass, Card, ProgressBar, SofiaAvatar } from '@servigov/ui
 import { api } from '../../api';
 import { LoadState } from '../../components/LoadState';
 import { PageHeader } from '../../components/PageHeader';
-import { CRITERION_LABEL } from '../../lib/format';
 import { useLoad } from '../../lib/useLoad';
 
 /*
@@ -16,10 +15,11 @@ import { useLoad } from '../../lib/useLoad';
 type Intento = MyAttemptsResponse['intentos'][number];
 const DAYS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 
+/** Semana en curso de lunes a domingo, como el tablero (L-M-M-J-V-S-D). */
 function week(intentos: Intento[], now = new Date()) {
   const start = new Date(now);
   start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - 6);
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
   return Array.from({ length: 7 }, (_, k) => {
     const d = new Date(start);
     d.setDate(start.getDate() + k);
@@ -74,7 +74,7 @@ function ProgressView({ route, intentos }: { route: MyRouteResponse; intentos: I
               return (
                 <ProgressBar
                   key={u.unidad.id}
-                  label={`${u.unidad.titulo} · ${CRITERION_LABEL[u.unidad.criterioPrincipal]}`}
+                  label={u.unidad.titulo}
                   value={u.estado === 'hecha' ? 100 : Math.round((100 * hechas) / Math.max(1, u.lecciones.length))}
                   tone={u.estado === 'hecha' ? 'ok' : 'blue'}
                 />
@@ -84,7 +84,7 @@ function ProgressView({ route, intentos }: { route: MyRouteResponse; intentos: I
         </Card>
         <Card className="stack-card">
           <h2 className="sg-t-m">Esta semana</h2>
-          <ol className="week" aria-label="Prácticas por día, últimos 7 días">
+          <ol className="week" aria-label="Prácticas por día, de lunes a domingo">
             {bars.map((b) => (
               <li key={b.iso} aria-label={`${b.n} prácticas`}>
                 <span className="week__bar" style={{ height: `${(100 * b.n) / max}%` }} data-n={b.n} />
@@ -119,7 +119,7 @@ function ProgressView({ route, intentos }: { route: MyRouteResponse; intentos: I
           </div>
         </Card>
       </div>
-      <Link to="/app" className={buttonClass()}>
+      <Link to="/app" className={`${buttonClass()} progress-back`}>
         Volver a mi ruta
       </Link>
     </div>

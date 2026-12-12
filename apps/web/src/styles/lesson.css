@@ -59,6 +59,7 @@
 /* M22/D08 certificado, D09 hoja de vida, M23/D10 avance, verificación pública */
 .cert-page, .progress-page { display: flex; flex-direction: column; gap: var(--sp-4); align-items: stretch; }
 .cert-page > .sg-btn, .progress-page > .sg-btn { align-self: flex-start; }
+@media (max-width: 767px) { .progress-page > .progress-back { align-self: stretch; } }
 .cert-grid, .progress-grid { display: grid; gap: var(--sp-4); }
 .cert-side { display: flex; flex-direction: column; gap: var(--sp-3); align-items: stretch; }
 .cert-side > .link-strong { align-self: center; }
