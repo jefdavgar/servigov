@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../src/api';
 import { MOCK_LOGIN_CODE, resetMockData, sharedMockDb } from '../src/api/mock';
+import { leadText } from '../src/pages/public/Diagnostic';
 import { routes } from '../src/routes';
 import { crearVozSimulada, VozProvider, type CrearVoz } from '../src/voz';
 
@@ -63,14 +64,23 @@ describe('M07–M09 · diagnóstico hasta la ruta sugerida', () => {
     await user.click(await screen.findByRole('button', { name: 'Ver mi ruta personalizada' }));
 
     // M09: ruta sugerida que confirma la mentora; fortalezas y focos, nunca un número.
-    expect(await screen.findByRole('heading', { level: 1, name: /De 5 unidades pasas a 4/ })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /Te sugerimos 4 de 5 unidades/ })).toBeTruthy();
     expect(screen.getByText('Sugerida · tu mentora la confirmará')).toBeTruthy();
     expect(screen.getByText('Sugerida para saltar')).toBeTruthy();
-    expect(screen.getAllByText('Lo dominas').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Lo mostraste').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Lo dominas')).toBeNull();
+    // Con todo mostrado la frase no promete «lo que te falta».
+    expect(screen.queryByText(/lo que te falta/)).toBeNull();
     expect(screen.queryByText(/\d+\s*\/\s*100|puntaje|nota final/i)).toBeNull();
     await user.click(screen.getByRole('link', { name: 'Empezar mi ruta' }));
     expect(router.state.location.pathname).toBe('/app');
   }, 20_000);
+
+  it('la frase del resultado sale de fortalezas y focos sin contradecirse', () => {
+    expect(leadText(['empatía', 'claridad', 'información correcta', 'cierre'], [])).toBe('Ya muestras lo básico; tu mentora revisa el resto.');
+    expect(leadText(['empatía'], ['cierre', 'claridad'])).toBe('Ya muestras empatía. Vamos a reforzar cierre y claridad.');
+    expect(leadText([], ['cierre'])).toBe('Vamos a reforzar cierre.');
+  });
 
   it('si se niega el micrófono, el diagnóstico sigue por chat', async () => {
     const user = userEvent.setup();

@@ -290,6 +290,14 @@ function DiagnosticLive({
 const CRITERIA_ORDER = ['empatía', 'claridad', 'información correcta', 'cierre'];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** Frase del resultado armada desde fortalezas y focos: nunca dice que falta algo si no hay focos. */
+export function leadText(fortalezas: string[], focos: string[]): string {
+  const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : (xs[0] ?? ''));
+  if (focos.length === 0) return fortalezas.length > 0 ? 'Ya muestras lo básico; tu mentora revisa el resto.' : 'Empezamos por lo básico y avanzas a tu ritmo.';
+  if (fortalezas.length === 0) return `Vamos a reforzar ${list(focos)}.`;
+  return `Ya muestras ${list(fortalezas)}. Vamos a reforzar ${list(focos)}.`;
+}
+
 function DiagnosticResult({ result }: { result: DiagnosticFinishResponse }) {
   useDocTitle('Tu ruta personalizada');
   const heading = useRef<HTMLHeadingElement>(null);
@@ -311,13 +319,9 @@ function DiagnosticResult({ result }: { result: DiagnosticFinishResponse }) {
         <section className="sg-card sg-card--hero diag__hero" aria-labelledby="res-title">
           <span className="sg-t-xs diag__eyebrow">Tu ruta personalizada</span>
           <h1 id="res-title" ref={heading} tabIndex={-1} className="sg-t-l">
-            {tuyas < total ? `De ${total} unidades pasas a ${tuyas}` : `Tu ruta tiene ${total} unidades`}
+            {tuyas < total ? `Te sugerimos ${tuyas} de ${total} unidades` : `Tu ruta sugerida tiene ${total} unidades`}
           </h1>
-          <p className="diag__lead">
-            {fortalezas.length > 0
-              ? `Ya muestras ${fortalezas.join(', ')}. Vamos directo a lo que te falta.`
-              : 'Empezamos por lo básico y avanzas a tu ritmo.'}
-          </p>
+          <p className="diag__lead">{leadText(fortalezas, focos)}</p>
           <span className="badge-glass">
             {sugerencia && sugerencia.estado !== 'pendiente' ? 'Confirmada por tu mentora' : 'Sugerida · tu mentora la confirmará'}
           </span>
@@ -332,7 +336,7 @@ function DiagnosticResult({ result }: { result: DiagnosticFinishResponse }) {
               {shown.map((c) => (
                 <li key={c} className="diag__row">
                   <b>{cap(c)}</b>
-                  {fortalezas.includes(c) ? <Badge tone="ok">Lo dominas</Badge> : <Badge tone="ask">Por reforzar</Badge>}
+                  {fortalezas.includes(c) ? <Badge tone="ok">Lo mostraste</Badge> : <Badge tone="ask">Por reforzar</Badge>}
                 </li>
               ))}
             </ul>
@@ -351,13 +355,13 @@ function DiagnosticResult({ result }: { result: DiagnosticFinishResponse }) {
                   <b>{u.unidad.titulo}</b>
                   <span className="sg-t-s sg-muted">
                     {u.estado === 'saltada'
-                      ? 'Sugerida para saltar'
+                      ? 'Opcional · la confirma tu mentora'
                       : paraPersona.has(u.unidad.id)
                         ? 'Opcional · la decide tu mentora'
                         : `${u.lecciones.length} lecciones${u.obligatoria ? '' : ' · opcional'}`}
                   </span>
                 </span>
-                {u.estado === 'saltada' ? <Badge tone="lock">Saltar</Badge> : <Badge tone="now">Para ti</Badge>}
+                {u.estado === 'saltada' ? <Badge tone="lock">Sugerida para saltar</Badge> : <Badge tone="now">Para ti</Badge>}
               </li>
             ))}
           </ul>
