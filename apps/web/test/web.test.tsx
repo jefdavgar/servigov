@@ -87,6 +87,14 @@ describe('M24 · estados', () => {
     expect(screen.queryByRole('button', { name: 'Intentar de nuevo' })).toBeNull();
   });
 
+  it('M23/D10 muestra las cuatro tarjetas del resumen y vuelve a la ruta (H-11)', async () => {
+    renderAt('/app/avance');
+    const resumen = await screen.findByRole('list', { name: 'Resumen' });
+    expect(within(resumen).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(resumen).getByText('Unidades logradas')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Volver a mi ruta' }).getAttribute('href')).toBe('/app');
+  });
+
   it('un error de red sí ofrece reintentar', async () => {
     vi.spyOn(api, 'myRoute').mockRejectedValueOnce(new TypeError('Failed to fetch'));
     renderAt('/app/avance');

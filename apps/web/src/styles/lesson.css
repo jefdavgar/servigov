@@ -84,8 +84,8 @@
 
 /* M22/D08 certificado, D09 hoja de vida, M23/D10 avance, verificación pública */
 .cert-page, .progress-page { display: flex; flex-direction: column; gap: var(--sp-4); align-items: stretch; }
-.cert-page > .sg-btn, .progress-page > .sg-btn { align-self: flex-start; }
-@media (max-width: 767px) { .progress-page > .progress-back { align-self: stretch; } }
+.cert-page > .sg-btn { align-self: flex-start; }
+.progress-side { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
 .cert-grid, .progress-grid { display: grid; gap: var(--sp-4); }
 .cert-side { display: flex; flex-direction: column; gap: var(--sp-3); align-items: stretch; }
 .cert-side > .link-strong { align-self: center; }
@@ -108,7 +108,7 @@
 .cert-list, .cert-dest { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
 .cert-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--rad-m); background: var(--white); }
 .cert-dest li { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--rad-m); background: var(--white); }
-.stat-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
+.stat-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
 .stat { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: var(--sp-3); border-radius: var(--rad-m); background: var(--white); border: 1px solid var(--line); color: var(--t700); }
 .stat b { font-size: var(--fs-l); color: var(--ink); }
 .week { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--sp-2); height: 120px; align-items: end; }
@@ -126,7 +126,9 @@
 @media (min-width: 768px) {
   .cert-grid { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
   .cert-stage { padding: var(--sp-8); }
-  .progress-grid { grid-template-columns: 1fr 1fr; }
+  .progress-grid { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
+  .stat-row { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-4); }
+  .stat { padding: var(--sp-4) var(--sp-5); }
 }
 .cert-side p { overflow-wrap: anywhere; }
 .cert-dest__name { flex-wrap: wrap; gap: var(--sp-2); }
