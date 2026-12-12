@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ChevronLeft, Mic, SendHorizontal, UserRound } from 'lucide-react';
+import { ChevronLeft, Mic, MicOff, SendHorizontal, UserRound } from 'lucide-react';
 import { cx } from '@servigov/ui';
 import type { PttEstado } from '../voz';
 
@@ -83,18 +83,38 @@ export function CallTranscript({ lines, label = 'Transcripción en vivo' }: { li
   );
 }
 
-const PTT_LABEL: Record<PttEstado, string> = { lista: 'Hablar', escuchando: 'Enviar lo que dije', procesando: 'Procesando tu voz' };
-export const PTT_STATUS: Record<PttEstado, string> = { lista: 'Tu turno: responde en voz alta', escuchando: 'Te está escuchando', procesando: 'Procesando…' };
+const PTT_LABEL: Record<PttEstado, string> = { lista: 'Hablar', conectando: 'Abriendo el micrófono', escuchando: 'Enviar lo que dije', procesando: 'Procesando tu voz' };
+export const PTT_STATUS: Record<PttEstado, string> = { lista: 'Tu turno: responde en voz alta', conectando: 'Abriendo el micrófono…', escuchando: 'Te está escuchando', procesando: 'Procesando…' };
 
-export function PttButton({ estado, onClick, disabled }: { estado: PttEstado; onClick: () => void; disabled?: boolean }) {
+/** Estado de una llamada sin botones, en pocas palabras. */
+export function estadoLlamada(o: { quien: string; enviando: boolean; hablando: boolean; micApagado: boolean; estado: PttEstado; manosLibres: boolean }) {
+  if (o.enviando || o.estado === 'procesando') return 'Pensando…';
+  if (o.hablando) return `${o.quien} está hablando`;
+  if (o.micApagado) return 'Micrófono en silencio';
+  if (!o.manosLibres) return PTT_STATUS[o.estado];
+  if (o.estado === 'escuchando') return 'Te escucho';
+  return 'Abriendo el micrófono…';
+}
+
+/** Silenciar el micrófono propio en la llamada sin botones. */
+export function MicBoton({ apagado, onClick }: { apagado: boolean; onClick: () => void }) {
+  return (
+    <button type="button" className={cx('call__ctl', apagado && 'call__ctl--off')} aria-label="Silenciar mi micrófono" aria-pressed={apagado} onClick={onClick}>
+      {apagado ? <MicOff size={22} aria-hidden="true" /> : <Mic size={22} aria-hidden="true" />}
+    </button>
+  );
+}
+
+export function PttButton({ estado, onClick, disabled, nivel }: { estado: PttEstado; onClick: () => void; disabled?: boolean; nivel?: number }) {
   return (
     <button
       type="button"
-      className={cx('call__ptt', estado === 'escuchando' && 'call__ptt--rec')}
+      className={cx('call__ptt', estado === 'escuchando' && 'call__ptt--rec', nivel !== undefined && 'call__ptt--nivel')}
+      style={nivel !== undefined ? ({ ['--nivel' as string]: String(estado === 'escuchando' ? nivel : 0) } as React.CSSProperties) : undefined}
       aria-label={PTT_LABEL[estado]}
       aria-pressed={estado === 'escuchando'}
       onClick={onClick}
-      disabled={disabled || estado === 'procesando'}
+      disabled={disabled || estado === 'procesando' || estado === 'conectando'}
     >
       {estado === 'escuchando' ? <SendHorizontal size={34} aria-hidden="true" /> : <Mic size={34} aria-hidden="true" />}
     </button>

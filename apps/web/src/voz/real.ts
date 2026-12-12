@@ -1,6 +1,6 @@
 import type { ApiClient, VoiceSessionResponse } from '@servigov/contracts';
 import { crearVozSimulada } from './simulada';
-import { VozNoDisponible, type VozCliente, type VozMotivo, type VozOpciones } from './types';
+import { cancelado, VozNoDisponible, type VozCliente, type VozMotivo, type VozOpciones } from './types';
 
 /*
  * Voz real: voz a texto en vivo con ElevenLabs Scribe Realtime (WebSocket), sin llaves en el
@@ -34,6 +34,12 @@ export const SCRIBE_MODELO = 'scribe_v2_realtime';
 export const SCRIBE_HZ = 16000;
 /** ~250 ms de audio por mensaje. */
 const MUESTRAS_POR_TROZO = SCRIBE_HZ / 4;
+/** Audio que se guarda mientras abre la conexión (para no perder las primeras palabras). */
+const MAX_ANTES = SCRIBE_HZ * 5;
+/** Silencio que cierra el turno en la llamada sin botones. */
+export const VAD_SILENCIO_S = '1.0';
+/** El medidor se actualiza cada ~100 ms de audio. */
+const MUESTRAS_NIVEL = SCRIBE_HZ / 10;
 
 /** Mensajes de error del servidor (`message_type`); todos traen `error`. */
 const ERRORES = new Set([
@@ -84,14 +90,15 @@ export interface VozRealDeps {
 const OPEN = 1;
 
 /** URL del WebSocket con la credencial de un solo uso (el navegador no puede mandar encabezados). */
-export function scribeUrl(token: string, { url = SCRIBE_URL, modelo = SCRIBE_MODELO }: { url?: string; modelo?: string } = {}) {
+export function scribeUrl(token: string, { url = SCRIBE_URL, modelo = SCRIBE_MODELO, vad = false }: { url?: string; modelo?: string; vad?: boolean } = {}) {
   const q = new URLSearchParams({
     token,
     model_id: modelo,
     audio_format: `pcm_${SCRIBE_HZ}`,
     language_code: 'es',
-    commit_strategy: 'manual',
+    commit_strategy: vad ? 'vad' : 'manual',
   });
+  if (vad) q.set('vad_silence_threshold_secs', VAD_SILENCIO_S);
   return `${url}?${q.toString()}`;
 }
 
@@ -119,6 +126,8 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession'>, opciones: Voz
 
   let turno: Turno | null = null;
   let usandoSimulada = false;
+  // Cada `cancelar` cambia la época: una escucha que aún esperaba micrófono o credencial se descarta.
+  let epoca = 0;
 
   const fallar = (t: Turno, motivo: VozMotivo, msg: string) => {
     if (t.fallo) return;
@@ -135,6 +144,8 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession'>, opciones: Voz
       soltar(turno);
       turno = null;
       usandoSimulada = false;
+      const mia = ++epoca;
+      const vigente = () => mia === epoca;
 
       let stream: MediaStream;
       try {
@@ -143,6 +154,10 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession'>, opciones: Voz
         const name = (e as { name?: string }).name;
         throw new VozNoDisponible(name === 'NotAllowedError' || name === 'SecurityError' ? 'permiso_negado' : 'sin_soporte', 'No se pudo abrir el micrófono');
       }
+      if (!vigente()) {
+        stopStream(stream);
+        throw cancelado();
+      }
 
       let credencial: VoiceSessionResponse;
       try {
@@ -150,6 +165,10 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession'>, opciones: Voz
       } catch {
         stopStream(stream);
         throw new VozNoDisponible('sin_credencial', 'La API no entregó la credencial de voz');
+      }
+      if (!vigente()) {
+        stopStream(stream);
+        throw cancelado();
       }
       if (credencial.simulada) {
         // Modo simulado de la API: el micrófono se pidió de verdad, el texto es de guion.
@@ -162,7 +181,9 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession'>, opciones: Voz
       const t = nuevoTurno(stream);
       turno = t;
       try {
-        t.ws = new Ws(scribeUrl(credencial.token, { ...(deps.url ? { url: deps.url } : {}), ...(deps.modelo ? { modelo: deps.modelo } : {}) }));
+        t.ws = new Ws(
+          scribeUrl(credencial.token, { ...(deps.url ? { url: deps.url } : {}), ...(deps.modelo ? { modelo: deps.modelo } : {}), vad: !!opciones.manosLibres }),
+        );
       } catch {
         soltar(t);
         throw new VozNoDisponible('error', 'No se pudo abrir la conexión de voz');
@@ -172,6 +193,7 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession'>, opciones: Voz
         t.alIniciar = resolve;
         t.alFallar = reject;
       });
+      inicio.catch(() => undefined); // se atiende abajo; evita el aviso de rechazo sin manejar
       ws.onmessage = (ev) => recibir(t, ev.data);
       ws.onerror = () => fallar(t, 'error', 'Falló la conexión de voz');
       ws.onclose = () => {
@@ -179,22 +201,22 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession'>, opciones: Voz
       };
       const reloj = setTimeout(() => fallar(t, 'error', 'La voz no respondió a tiempo'), espera);
       try {
+        // El micrófono graba desde ya: lo que se diga mientras abre la conexión se guarda y se envía al abrir.
+        try {
+          t.captura = await abrirCaptura(stream, (pcm) => empujar(t, pcm));
+        } catch {
+          throw new VozNoDisponible('sin_soporte', 'No se pudo leer el audio del micrófono');
+        }
         await inicio;
       } catch (e) {
         soltar(t);
-        turno = null;
+        if (turno === t) turno = null;
         throw e;
       } finally {
         clearTimeout(reloj);
       }
       t.listo = true;
-      try {
-        t.captura = await abrirCaptura(stream, (pcm) => empujar(t, pcm));
-      } catch {
-        soltar(t);
-        turno = null;
-        throw new VozNoDisponible('sin_soporte', 'No se pudo leer el audio del micrófono');
-      }
+      vaciar(t);
     },
 
     async terminar() {
@@ -214,13 +236,14 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession'>, opciones: Voz
           t.alFallar = reject;
         });
         enviar(t, true);
+        // En la llamada sin botones el servidor confirma por silencio: no se espera tanto la respuesta al «enviar ya».
         const reloj = setTimeout(() => {
           // Sin respuesta final: sirve lo último que se oyó, si hubo algo.
           if (t.parcial.trim()) {
             t.segmentos.push(t.parcial);
             t.alFinal?.();
           } else fallar(t, 'sin_transcripcion', 'No llegó la transcripción');
-        }, espera);
+        }, opciones.manosLibres ? Math.min(espera, 1500) : espera);
         try {
           await final;
         } finally {
@@ -236,6 +259,8 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession'>, opciones: Voz
     },
 
     cancelar() {
+      epoca += 1;
+      if (turno && !turno.listo) turno.alFallar(cancelado());
       soltar(turno);
       turno = null;
       usandoSimulada = false;
@@ -271,24 +296,45 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession'>, opciones: Voz
       opciones.onParcial?.(t.segmentos.join(' '));
       // Puede haber confirmaciones automáticas antes de soltar; la de nuestro `commit` cierra el turno.
       if (t.terminando) t.alFinal?.();
+      else if (opciones.manosLibres && texto) cerrarSolo(t);
       return;
     }
     if (ERRORES.has(tipo)) fallar(t, motivoDe(tipo), msg.error ?? tipo);
   }
 
+  /** El servidor confirmó el turno por silencio (llamada sin botones): se entrega el texto y se suelta todo. */
+  function cerrarSolo(t: Turno) {
+    t.terminando = true;
+    const texto = t.segmentos.join(' ').replace(/\s+/g, ' ').trim();
+    soltar(t);
+    if (turno === t) turno = null;
+    opciones.onTurnoSolo?.(texto);
+  }
+
+  function medir(t: Turno, pcm: Int16Array) {
+    if (!opciones.onNivel) return;
+    for (let i = 0; i < pcm.length; i++) t.nivelSuma += (pcm[i]! / 32768) ** 2;
+    t.nivelN += pcm.length;
+    if (t.nivelN >= MUESTRAS_NIVEL) {
+      opciones.onNivel(Math.min(1, Math.sqrt(t.nivelSuma / t.nivelN) * 6));
+      t.nivelSuma = 0;
+      t.nivelN = 0;
+    }
+  }
+
   function empujar(t: Turno, pcm: Int16Array) {
     if (t.fallo || t.terminando) return;
+    medir(t, pcm);
     t.cola.push(pcm);
     t.enCola += pcm.length;
+    if (!t.listo) {
+      while (t.enCola > MAX_ANTES && t.cola.length > 1) t.enCola -= t.cola.shift()!.length;
+      return;
+    }
     if (t.enCola >= MUESTRAS_POR_TROZO) enviar(t, false);
   }
 
-  function enviar(t: Turno, commit: boolean) {
-    const ws = t.ws;
-    if (!ws || ws.readyState !== OPEN) {
-      fallar(t, 'error', 'La conexión de voz no está abierta');
-      return;
-    }
+  function juntar(t: Turno) {
     const pcm = new Int16Array(t.enCola);
     let o = 0;
     for (const p of t.cola) {
@@ -297,6 +343,26 @@ export function crearVozReal(api: Pick<ApiClient, 'voiceSession'>, opciones: Voz
     }
     t.cola = [];
     t.enCola = 0;
+    return pcm;
+  }
+
+  /** Al abrir la conexión: manda lo grabado mientras tanto, en trozos de ~250 ms. */
+  function vaciar(t: Turno) {
+    if (t.enCola === 0 || !t.ws || t.ws.readyState !== OPEN) return;
+    const pcm = juntar(t);
+    for (let o = 0; o < pcm.length; o += MUESTRAS_POR_TROZO) {
+      const trozo = pcm.subarray(o, o + MUESTRAS_POR_TROZO);
+      t.ws.send(JSON.stringify({ message_type: 'input_audio_chunk', audio_base_64: pcmBase64(trozo), commit: false, sample_rate: SCRIBE_HZ }));
+    }
+  }
+
+  function enviar(t: Turno, commit: boolean) {
+    const ws = t.ws;
+    if (!ws || ws.readyState !== OPEN) {
+      fallar(t, 'error', 'La conexión de voz no está abierta');
+      return;
+    }
+    const pcm = juntar(t);
     if (!commit && pcm.length === 0) return;
     ws.send(JSON.stringify({ message_type: 'input_audio_chunk', audio_base_64: pcm.length ? pcmBase64(pcm) : '', commit, sample_rate: SCRIBE_HZ }));
   }
@@ -308,6 +374,8 @@ interface Turno {
   captura: Captura | null;
   cola: Int16Array[];
   enCola: number;
+  nivelSuma: number;
+  nivelN: number;
   parcial: string;
   segmentos: string[];
   listo: boolean;
@@ -326,6 +394,8 @@ function nuevoTurno(stream: MediaStream): Turno {
     captura: null,
     cola: [],
     enCola: 0,
+    nivelSuma: 0,
+    nivelN: 0,
     parcial: '',
     segmentos: [],
     listo: false,

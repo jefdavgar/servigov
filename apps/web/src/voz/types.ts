@@ -27,7 +27,19 @@ export interface VozOpciones {
   onParcial?: (texto: string) => void;
   /** La voz falló mientras escuchaba (no al soltar): la pantalla pasa a chat. */
   onFallo?: (motivo: VozMotivo) => void;
+  /**
+   * Llamada sin botones (solo voz real): ElevenLabs detecta el silencio y confirma el turno
+   * solo; el texto llega por `onTurnoSolo`.
+   */
+  manosLibres?: boolean;
+  onTurnoSolo?: (texto: string) => void;
+  /** Nivel del micrófono (0 a 1), unas 10 veces por segundo, para el medidor. */
+  onNivel?: (nivel: number) => void;
 }
+
+/** Se canceló la escucha a propósito (pausa o silencio): no es una falla. */
+export const esCancelacion = (e: unknown) => e instanceof VozNoDisponible && e.message === 'cancelado';
+export const cancelado = () => new VozNoDisponible('error', 'cancelado');
 
 export interface VozCliente {
   readonly tipo: 'simulada' | 'real';

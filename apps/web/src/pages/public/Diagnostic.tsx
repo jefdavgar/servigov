@@ -4,7 +4,7 @@ import { Keyboard, Mic, Route as RouteIcon, Sparkles, Video } from 'lucide-react
 import type { ChatMessage, DiagnosticFinishResponse, Mode } from '@servigov/contracts';
 import { Badge, Button, buttonClass, Card, SofiaAvatar } from '@servigov/ui';
 import { api } from '../../api';
-import { CallComposer, CallScreen, CallTop, CallTranscript, CallWho, CitizenFace, PTT_STATUS, PttButton, type CallLineData } from '../../components/Call';
+import { CallComposer, CallScreen, CallTop, CallTranscript, CallWho, CitizenFace, estadoLlamada, MicBoton, PTT_STATUS, PttButton, type CallLineData } from '../../components/Call';
 import { useDocTitle } from '../../components/PageHeader';
 import { errorText } from '../../lib/useLoad';
 import { SilenciarBoton, usePulsarParaHablar, useRespuestaHablada, VOZ_MOTIVO_TEXTO, type VozMotivo } from '../../voz';
@@ -187,8 +187,8 @@ function DiagnosticLive({
     [setMode, voz],
   );
   const ptt = usePulsarParaHablar(
-    { proposito: 'diagnostico', refId: live.id, guion: GUION_VOZ },
-    { onTexto: (t) => send(t, 'voz'), onFallo: toChat },
+    { proposito: 'diagnostico', refId: live.id, guion: GUION_VOZ, manosLibres: true },
+    { onTexto: (t) => send(t, 'voz'), onFallo: toChat, pausado: sending || voz.hablando || mode !== 'voz' || live.listo },
   );
 
   const finish = async () => {
@@ -256,11 +256,23 @@ function DiagnosticLive({
           <>
             <div className="call__status-row">
               <p className="call__status" role="status">
-                {sending ? 'Enviando…' : voz.hablando ? 'Hablando…' : PTT_STATUS[ptt.estado]}
+                {ptt.manosLibres
+                  ? estadoLlamada({ quien: 'El ciudadano', enviando: sending, hablando: voz.hablando, micApagado: ptt.micApagado, estado: ptt.estado, manosLibres: true })
+                  : sending
+                    ? 'Enviando…'
+                    : voz.hablando
+                      ? 'Hablando…'
+                      : PTT_STATUS[ptt.estado]}
               </p>
+              {ptt.manosLibres ? <MicBoton apagado={ptt.micApagado} onClick={ptt.alternarMic} /> : null}
               <SilenciarBoton silencio={voz.silencio} onClick={voz.alternarSilencio} />
             </div>
-            <PttButton estado={ptt.estado} onClick={() => void ptt.alternar()} disabled={sending || voz.hablando} />
+            <PttButton
+              estado={ptt.estado}
+              onClick={() => void ptt.alternar()}
+              disabled={sending || voz.hablando || ptt.micApagado}
+              {...(ptt.manosLibres ? { nivel: ptt.nivel } : {})}
+            />
             <button
               type="button"
               className="call__switch"

@@ -4,7 +4,7 @@ import { ChevronLeft, Keyboard, Lightbulb, MessageSquareText, PhoneOff, ShieldCh
 import type { Case, ChatMessage } from '@servigov/contracts';
 import { Button, Card, SofiaAvatar } from '@servigov/ui';
 import { api } from '../../api';
-import { CallScreen, CallTop, CallTranscript, CallWho, CitizenFace, PttButton, type CallLineData } from '../../components/Call';
+import { CallScreen, CallTop, CallTranscript, CallWho, CitizenFace, estadoLlamada, MicBoton, PttButton, type CallLineData } from '../../components/Call';
 import { PageHeader, useDocTitle } from '../../components/PageHeader';
 import { useImmersive } from '../../lib/useImmersive';
 import { errorText } from '../../lib/useLoad';
@@ -160,7 +160,11 @@ export function VoiceCall({
     [attemptId, setMessages, voz],
   );
 
-  const ptt = usePulsarParaHablar({ proposito: 'practica', refId: caso.id }, { onTexto: send, onFallo: onFallback });
+  // Llamada sin botones: el micrófono se abre solo y se pausa mientras Rosa habla o se envía el turno.
+  const ptt = usePulsarParaHablar(
+    { proposito: 'practica', refId: caso.id, manosLibres: true },
+    { onTexto: send, onFallo: onFallback, pausado: sending || voz.hablando || done },
+  );
 
   const finish = async () => {
     if (finishing.current) return;
@@ -181,16 +185,11 @@ export function VoiceCall({
   const lines: CallLineData[] = messages
     .filter((m) => m.role !== 'sistema')
     .map((m) => ({ id: m.id, who: m.isAi ? 'ia' : 'yo', label: m.isAi ? name : 'Tú', texto: m.texto }));
-  if (ptt.estado !== 'lista') lines.push({ id: 'live', who: 'yo', label: 'Tú · escuchando', texto: ptt.parcial || '…', live: true });
+  if (ptt.estado === 'escuchando' || ptt.estado === 'procesando' || ptt.parcial)
+    lines.push({ id: 'live', who: 'yo', label: 'Tú · escuchando', texto: ptt.parcial || '…', live: true });
   const status = done
     ? 'Llamada terminada'
-    : sending
-      ? 'Enviando…'
-      : voz.hablando
-        ? 'Hablando…'
-        : ptt.estado === 'escuchando'
-          ? 'Te está escuchando'
-          : 'Tu turno';
+    : estadoLlamada({ quien: name, enviando: sending, hablando: voz.hablando, micApagado: ptt.micApagado, estado: ptt.estado, manosLibres: ptt.manosLibres });
 
   return (
     <CallScreen label={`Llamada con ${name}`} landmark={false}>
@@ -230,6 +229,7 @@ export function VoiceCall({
           <p className="call__status" role="status">
             {status}
           </p>
+          {ptt.manosLibres ? <MicBoton apagado={ptt.micApagado} onClick={ptt.alternarMic} /> : null}
           <SilenciarBoton silencio={voz.silencio} onClick={voz.alternarSilencio} />
         </div>
         {done ? (
@@ -247,7 +247,12 @@ export function VoiceCall({
             >
               <Lightbulb size={24} aria-hidden="true" />
             </button>
-            <PttButton estado={ptt.estado} onClick={() => void ptt.alternar()} disabled={sending || voz.hablando} />
+            <PttButton
+              estado={ptt.estado}
+              onClick={() => void ptt.alternar()}
+              disabled={sending || voz.hablando || ptt.micApagado}
+              {...(ptt.manosLibres ? { nivel: ptt.nivel } : {})}
+            />
             <button
               type="button"
               className="call__ctl call__ctl--end"

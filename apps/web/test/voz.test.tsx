@@ -102,6 +102,47 @@ describe('voz real · protocolo de Scribe Realtime', () => {
     });
   });
 
+  it('sin botones: confirmación por silencio (VAD) de 1 s', () => {
+    const q = new URL(scribeUrl('abc', { vad: true })).searchParams;
+    expect(q.get('commit_strategy')).toBe('vad');
+    expect(q.get('vad_silence_threshold_secs')).toBe('1.0');
+  });
+
+  it('guarda lo que se dice mientras abre la conexión y lo manda al abrir', async () => {
+    const voz = crearVozReal(fakeApi(), { proposito: 'practica' }, deps());
+    const listo = voz.escuchar();
+    await waitFor(() => expect(pcmSink).not.toBeNull());
+    pcmSink!(new Int16Array(6000).fill(3));
+    const ws = await iniciar();
+    await listo;
+    expect(ws.sent.length).toBe(2);
+    expect(ws.sent.every((m) => m.commit === false)).toBe(true);
+  });
+
+  it('sin botones: el texto confirmado por silencio llega por onTurnoSolo y mide el nivel', async () => {
+    const turnos: string[] = [];
+    const niveles: number[] = [];
+    const voz = crearVozReal(fakeApi(), { proposito: 'practica', manosLibres: true, onTurnoSolo: (t) => turnos.push(t), onNivel: (n) => niveles.push(n) }, deps());
+    const listo = voz.escuchar();
+    const ws = await iniciar();
+    await listo;
+    pcmSink!(new Int16Array(1600).fill(8000));
+    expect(niveles.at(-1)).toBeGreaterThan(0.5);
+    ws.emit({ message_type: 'committed_transcript', text: 'Lamento la espera.' });
+    expect(turnos).toEqual(['Lamento la espera.']);
+    expect(ws.closed).toBe(true);
+  });
+
+  it('cancelar mientras abre la conexión descarta la escucha sin fallar', async () => {
+    const fallos: string[] = [];
+    const voz = crearVozReal(fakeApi(), { proposito: 'practica', onFallo: (m) => fallos.push(m) }, deps());
+    const listo = voz.escuchar();
+    await waitFor(() => expect(FakeSocket.all.length).toBe(1));
+    voz.cancelar();
+    await expect(listo).rejects.toMatchObject({ message: 'cancelado' });
+    expect(fallos).toEqual([]);
+  });
+
   it('PCM 16 bits little-endian en base64 y remuestreo a 16 kHz', () => {
     expect(pcmBase64(Int16Array.from([1, -2]))).toBe(btoa(String.fromCharCode(1, 0, 0xfe, 0xff)));
     const r = crearRemuestreo(48000);
@@ -222,7 +263,7 @@ describe('voz real en la pantalla M18', () => {
     const user = userEvent.setup({ delay: null });
     renderVoz();
     await user.click(await screen.findByRole('button', { name: 'Contestar la llamada' }));
-    await user.click(await screen.findByRole('button', { name: 'Hablar' }));
+    // Llamada sin botones: el micrófono se abre solo al contestar.
     const ws = await iniciar();
     await screen.findByRole('button', { name: 'Enviar lo que dije' });
     ws.emit({ message_type: 'partial_transcript', text: 'Lamento mucho' });
@@ -236,11 +277,44 @@ describe('voz real en la pantalla M18', () => {
     expect(await within(log).findByText('Lamento mucho que le haya pasado dos veces.')).toBeTruthy();
   });
 
+  it('sin botones: cuando ElevenLabs confirma por silencio, el turno se envía solo y el micrófono vuelve a abrirse', async () => {
+    const turn = vi.spyOn(api, 'practiceTurn');
+    const user = userEvent.setup({ delay: null });
+    renderVoz();
+    await user.click(await screen.findByRole('button', { name: 'Contestar la llamada' }));
+    const ws = await iniciar();
+    expect(new URL(ws.url).searchParams.get('commit_strategy')).toBe('vad');
+    expect(await screen.findByText('Te escucho')).toBeTruthy();
+    ws.emit({ message_type: 'partial_transcript', text: 'Buenos días' });
+    ws.emit({ message_type: 'committed_transcript', text: 'Buenos días, señora.' });
+    await waitFor(() => expect(turn).toHaveBeenCalledWith(expect.any(String), { texto: 'Buenos días, señora.', modo: 'voz' }));
+    expect(ws.closed).toBe(true);
+    // Tras la respuesta, se abre una conexión nueva sin tocar nada.
+    await waitFor(() => expect(FakeSocket.all.length).toBe(2));
+  });
+
+  it('silenciar mi micrófono suelta la conexión y no vuelve a escuchar hasta activarlo', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderVoz();
+    await user.click(await screen.findByRole('button', { name: 'Contestar la llamada' }));
+    const ws = await iniciar();
+    await screen.findByText('Te escucho');
+    const mic = screen.getByRole('button', { name: 'Silenciar mi micrófono' });
+    await user.click(mic);
+    expect(mic.getAttribute('aria-pressed')).toBe('true');
+    expect(ws.closed).toBe(true);
+    expect(await screen.findByText('Micrófono en silencio')).toBeTruthy();
+    await new Promise((res) => setTimeout(res, 500));
+    expect(FakeSocket.all).toHaveLength(1);
+    await user.click(mic);
+    await waitFor(() => expect(FakeSocket.all).toHaveLength(2));
+  });
+
   it('si el WebSocket falla mientras habla, pasa a chat con aviso', async () => {
     const user = userEvent.setup({ delay: null });
     renderVoz();
     await user.click(await screen.findByRole('button', { name: 'Contestar la llamada' }));
-    await user.click(await screen.findByRole('button', { name: 'Hablar' }));
+    // Llamada sin botones: el micrófono se abre solo al contestar.
     const ws = await iniciar();
     await screen.findByRole('button', { name: 'Enviar lo que dije' });
     ws.onclose?.({});
@@ -256,7 +330,6 @@ describe('voz real en la pantalla M18', () => {
       }),
     });
     await user.click(await screen.findByRole('button', { name: 'Contestar la llamada' }));
-    await user.click(await screen.findByRole('button', { name: 'Hablar' }));
     expect(await screen.findByText(/La voz no está disponible ahora/)).toBeTruthy();
     expect(screen.getByRole('textbox', { name: 'Tu respuesta' })).toBeTruthy();
   });
@@ -326,7 +399,7 @@ describe('respuesta hablada en M18', () => {
     const audio = FakeAudio.all[0]!;
     expect(audio.url).toMatch(/^\/api\/voice\/audio\//);
     expect(audio.paused).toBe(false);
-    expect(await screen.findByText('Hablando…')).toBeTruthy();
+    expect(await screen.findByText(/está hablando/)).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Hablar' }) as HTMLButtonElement).disabled).toBe(true);
     // El texto se ve como subtítulo mientras suena.
     const log = screen.getByRole('log', { name: 'Transcripción en vivo' });
@@ -334,7 +407,7 @@ describe('respuesta hablada en M18', () => {
 
     audio.terminar();
     await waitFor(() => expect((screen.getByRole('button', { name: 'Hablar' }) as HTMLButtonElement).disabled).toBe(false));
-    expect(screen.queryByText('Hablando…')).toBeNull();
+    expect(screen.queryByText(/está hablando/)).toBeNull();
   });
 
   it('silenciar corta el audio, suelta el micrófono y los turnos siguientes no suenan', async () => {
@@ -343,7 +416,7 @@ describe('respuesta hablada en M18', () => {
     renderLlamada((url) => new FakeAudio(url));
     await user.click(await screen.findByRole('button', { name: 'Contestar la llamada' }));
     await hablar(user);
-    await screen.findByText('Hablando…');
+    await screen.findByText(/está hablando/);
 
     const mute = screen.getByRole('button', { name: 'Silenciar las respuestas' });
     await user.click(mute);
@@ -368,7 +441,7 @@ describe('respuesta hablada en M18', () => {
     const log = screen.getByRole('log', { name: 'Transcripción en vivo' });
     expect(await within(log).findByText(res.mensajes[1]!.texto)).toBeTruthy();
     await waitFor(() => expect((screen.getByRole('button', { name: 'Hablar' }) as HTMLButtonElement).disabled).toBe(false));
-    expect(screen.queryByText('Hablando…')).toBeNull();
+    expect(screen.queryByText(/está hablando/)).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });

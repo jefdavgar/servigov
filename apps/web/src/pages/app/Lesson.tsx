@@ -4,7 +4,7 @@ import { Captions, Check, ChevronLeft, Hand, Keyboard, Lightbulb, Mic, Pause, Ph
 import type { ChatMessage, Lesson, MyRouteResponse } from '@servigov/contracts';
 import { Badge, Bubble, Button, buttonClass, Card, Chip, cx, IconButton, SofiaAvatar } from '@servigov/ui';
 import { api } from '../../api';
-import { CallScreen, CallTop, CallWho, PttButton } from '../../components/Call';
+import { CallScreen, CallTop, CallWho, estadoLlamada, MicBoton, PttButton } from '../../components/Call';
 import { CalificaSesion } from '../../components/CalificaSesion';
 import { useSesion } from '../../lib/sesion';
 import { LoadState } from '../../components/LoadState';
@@ -486,8 +486,8 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
   }, [done, dur]);
 
   const ptt = usePulsarParaHablar(
-    { proposito: 'clase', refId: ctx.lesson.id },
-    { onTexto: (t) => say(t, 'voz'), onFallo: (m) => setTyping(m) },
+    { proposito: 'clase', refId: ctx.lesson.id, manosLibres: true },
+    { onTexto: (t) => say(t, 'voz'), onFallo: (m) => setTyping(m), pausado: busy || voz.hablando || done || !!typing },
   );
   const practiceHref = ctx.practice ? `${lessonHref(ctx.practice)}?modo=voz` : '/app/practicar';
 
@@ -569,15 +569,29 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
               <>
                 <div className="call__status-row">
                   <p className="call__status" role="status">
-                    {busy ? 'Sofía está pensando…' : voz.hablando ? 'Hablando…' : ptt.estado === 'escuchando' ? 'Te está escuchando' : 'Tu turno: responde en voz alta'}
+                    {ptt.manosLibres
+                      ? estadoLlamada({ quien: 'Sofía', enviando: busy, hablando: voz.hablando, micApagado: ptt.micApagado, estado: ptt.estado, manosLibres: true })
+                      : busy
+                        ? 'Sofía está pensando…'
+                        : voz.hablando
+                          ? 'Hablando…'
+                          : ptt.estado === 'escuchando'
+                            ? 'Te está escuchando'
+                            : 'Tu turno: responde en voz alta'}
                   </p>
+                  {ptt.manosLibres ? <MicBoton apagado={ptt.micApagado} onClick={ptt.alternarMic} /> : null}
                   <SilenciarBoton silencio={voz.silencio} onClick={voz.alternarSilencio} />
                 </div>
                 <div className="call__ctls">
                   <button type="button" className="call__ctl" aria-label="Subtítulos" aria-pressed={cc} onClick={() => setCc((v) => !v)}>
                     <Captions size={24} aria-hidden="true" />
                   </button>
-                  <PttButton estado={ptt.estado} onClick={() => void ptt.alternar()} disabled={busy || voz.hablando} />
+                  <PttButton
+                    estado={ptt.estado}
+                    onClick={() => void ptt.alternar()}
+                    disabled={busy || voz.hablando || ptt.micApagado}
+                    {...(ptt.manosLibres ? { nivel: ptt.nivel } : {})}
+                  />
                   <button
                     type="button"
                     className="call__ctl"

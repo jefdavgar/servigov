@@ -72,3 +72,9 @@ body:has(.call) .devbar { bottom: 220px; }
 .voice-case__crit li { display: flex; flex-direction: column; gap: 2px; padding: var(--sp-3) var(--sp-4); background: var(--white); border: 1px solid var(--line); border-radius: var(--rad-m); }
 @media (min-width: 768px) { .voice-case__crit { grid-template-columns: 1fr 1fr; } }
 .call__emo-wrap { padding: 0 var(--sp-6) var(--sp-2); }
+
+/* Llamada sin botones: el anillo del botón crece con la voz (medidor) y el micrófono se puede silenciar. */
+.call__ptt--nivel { transition: box-shadow 90ms linear; box-shadow: 0 0 0 calc(10px + var(--nivel, 0) * 22px) var(--ring-ptt), var(--sh2); }
+.call__ptt--nivel.call__ptt--rec { box-shadow: 0 0 0 calc(10px + var(--nivel, 0) * 22px) var(--ring-rec), var(--sh2); }
+.call__ctl--off { background: var(--r600); color: var(--white); }
+@media (prefers-reduced-motion: reduce) { .call__ptt--nivel { transition: none; } }
