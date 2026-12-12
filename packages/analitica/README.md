@@ -1,0 +1,82 @@
+# @servigov/analitica
+
+Analítica del tablero `/admin` (D11/D13) sobre una **copia de solo lectura** de la tabla `events` de Postgres. Postgres sigue siendo la fuente de verdad: si la analítica se cae o se borra, se vuelve a copiar. Solo ids y puntajes; nunca correos ni nombres.
+
+| Variante | Cuándo | Para qué |
+|---|---|---|
+| `memoria` | sin `CLICKHOUSE_URL` | pruebas y desarrollo |
+| `clickhouse` | con `CLICKHOUSE_URL` | tablero en vivo |
+| MotherDuck | con `MOTHERDUCK_TOKEN` | **solo exportar**: corte de una entidad para análisis puntual |
+
+## Uso desde la API
+
+```ts
+import { createAnalitica, createExportador } from '@servigov/analitica';
+
+const analitica = await createAnalitica({ env: process.env });
+
+// Después de guardar en Postgres (best effort: un fallo aquí no rompe la petición)
+await analitica.registrar({ id: ev.id, userId, entityId: user.entityId, tipo: 'practica_validada', creadoEn, payload });
+await analitica.registrarLote(eventosDesdePostgres); // re-copia idempotente por `id`
+
+// Tablero /admin
+await analitica.avancePorRuta({ entityId });          // inscritos, lecciones, prácticas enviadas/validadas, certificados
+await analitica.criteriosDebiles({ entityId });       // promedio de la nota de la MENTORA por criterio, más débil primero
+await analitica.tiempoHastaValidacion({ entityId });  // minutos de la propuesta IA a la validación humana
+await analitica.tasaDeAjuste({ entityId });           // % de propuestas que la mentora ajustó y delta promedio
+await analitica.certificadosEmitidos({ entityId });   // por ruta y mes
+
+// Corte para la entidad (Parquet local; si hay MOTHERDUCK_TOKEN, también a MotherDuck)
+const { archivo, tabla } = await createExportador({ env: process.env, analitica }).exportar(entityId, { dir: 'cortes' });
+```
+
+Filtros (`FiltroTablero`): `entityId`, `routeId`, `desde`, `hasta` (ISO, inclusivos). En el tiempo de validación el periodo filtra por la fecha de la validación.
+
+## Eventos
+
+`registrar`/`registrarLote` reciben `AnalyticsEvent` de `@servigov/contracts`: una fila de `events` (specs §5) con su `id`, la `entityId` del usuario y un `payload` tipado por `tipo`:
+
+| tipo | payload |
+|---|---|
+| `ruta_asignada` | `routeId` |
+| `leccion_completada` | `routeId`, `unitId`, `lessonId` |
+| `practica_enviada` | `attemptId`, `routeId`, `unitId`, `caseId`, `puntajesIa[]`, `totalIa`, `confianza` |
+| `evaluacion_invalida` | `attemptId`, `routeId`, `unitId`, `caseId` |
+| `practica_validada` | `attemptId`, `routeId`, `unitId`, `mentorId`, `decision`, `puntajes[] {criterio, ia, mentora}`, `totalIa`, `totalFinal` |
+| `certificado_solicitado` | `routeId` |
+| `certificado_emitido` | `certificateId`, `routeId`, `validadoPor` |
+
+Los payloads son estrictos: un campo de más (por ejemplo `email`) descarta el evento. Un evento inválido no lanza: vuelve en `descartados` con su motivo.
+
+**Pendiente API**: hoy `practica_validada` y `practica_enviada` se guardan con menos campos (`attemptId`, `mentorId`, `decision`). Para el tablero hay que agregar `routeId`, `unitId` y los puntajes al payload (o armar el `AnalyticsEvent` al copiar, con un join).
+
+## ClickHouse
+
+- DDL: `sql/001_eventos.sql` — base `servigov`, tabla `servigov.eventos` `ReplacingMergeTree(copiado_en)` ordenada por `(entity_id, tipo, evento_id)`: re-copiar un evento no lo duplica (las consultas usan `FINAL`). Se crea sola la primera vez (`CREATE … IF NOT EXISTS`).
+- Inserción: una por lote, `JSONEachRow`.
+- Consultas: `sql/consultas/*.sql`, con parámetros tipados (`{entidad:String}`, `{desde:DateTime64(3, 'UTC')}`…). El SQL devuelve agregados crudos (sumas y conteos) y el redondeo se hace en TS, igual para memoria y ClickHouse. La mediana es la baja (`quantileExactLow(0.5)`).
+- Cliente: `@clickhouse/client` (`createClient({ url, username, password })`), importado solo si hay `CLICKHOUSE_URL`.
+
+Las pruebas verifican el SQL enviado con un cliente simulado y que ClickHouse y memoria den lo mismo. **El SQL aún no se ha ejecutado contra un ClickHouse real** (no hay instancia en esta máquina).
+
+## MotherDuck (documentación oficial consultada el 2026-12-12)
+
+1. `exportarCorte(analitica, entidadId, { dir })` escribe `corte_<entidad>_<AAAAMMDD>.parquet` con DuckDB (`@duckdb/node-api` instala y corre en Windows); si DuckDB no carga o se pide `formato: 'csv'`, deja CSV.
+2. `subirCorteAMotherDuck({ token, corte, entidadId })` abre `md:` con `DuckDBInstance.create('md:', { motherduck_token, custom_user_agent })` y hace `CREATE OR REPLACE TABLE servigov.main.corte_<entidad> AS SELECT * FROM read_parquet(…)`.
+   - Token en la configuración de la conexión o en `motherduck_token`: [Authenticating to MotherDuck](https://motherduck.com/docs/key-tasks/authenticating-and-connecting-to-motherduck/authenticating-to-motherduck/).
+   - Conexión desde Node.js con `@duckdb/node-api`: [Creating a new integration](https://motherduck.com/docs/integrations/how-to-integrate).
+   - Cargar un archivo local en una tabla (`ATTACH 'md:'`, `CREATE DATABASE`, `CREATE OR REPLACE TABLE … AS SELECT * FROM '<archivo>'`): [From your local machine](https://motherduck.com/docs/key-tasks/loading-data-into-motherduck/loading-data-from-local-machine).
+
+**Pendiente**: probar la subida con un token real.
+
+## Variables
+
+| Variable | Para qué |
+|---|---|
+| `CLICKHOUSE_URL` | URL HTTP(S) de ClickHouse (`https://<host>:8443`). Sin ella, memoria. |
+| `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD` | Credenciales de ClickHouse |
+| `MOTHERDUCK_TOKEN` | Subir cortes a MotherDuck (sin él, solo el archivo local) |
+
+## Pruebas
+
+`corepack pnpm --filter @servigov/analitica test` — sin red: ClickHouse y MotherDuck simulados; DuckDB local de verdad para el Parquet.

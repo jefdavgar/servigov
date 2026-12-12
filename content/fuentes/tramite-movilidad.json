@@ -1,0 +1,35 @@
+{
+  "clase": "tramite",
+  "ficha": {
+    "id": "ejemplo-acuerdo-pago-multas",
+    "fuente": "suit",
+    "nombre": "Acuerdo de pago de multas de tránsito",
+    "entidad": { "nombre": "Secretaría Distrital de Movilidad", "codigo": null },
+    "municipio": { "codigoDane": "11001", "nombre": "BOGOTÁ, D.C." },
+    "proposito": "Pagar por cuotas las multas de tránsito pendientes cuando la persona no puede pagarlas de contado.",
+    "resultado": "Acuerdo de pago firmado con el plan de cuotas.",
+    "tiempoDeObtencion": "El mismo día si se cumplen los requisitos.",
+    "enLinea": "parcialmente",
+    "enlaces": { "govco": "https://www.gov.co/", "enLinea": null, "entidad": null },
+    "actualizadoEn": null,
+    "as_of": null,
+    "ejemplo": true,
+    "requisitos": [
+      "Ser el titular de las multas o tener su autorización.",
+      "Documento de identidad.",
+      "Pagar la cuota inicial que indique la entidad al liquidar el acuerdo."
+    ],
+    "costos": {
+      "gratuito": false,
+      "detalle": [
+        "Se paga una cuota inicial y luego cuotas periódicas; pueden aplicar intereses que liquida la entidad."
+      ]
+    },
+    "canales": [
+      { "tipo": "presencial", "detalle": "Sedes de atención de la Secretaría Distrital de Movilidad." },
+      { "tipo": "en_linea", "detalle": "Consulta de multas y simulación del acuerdo en el portal de la entidad." },
+      { "tipo": "telefonico", "detalle": "Orientación por la Línea 195." }
+    ],
+    "contenido": null
+  }
+}

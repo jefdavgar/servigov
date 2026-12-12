@@ -1,0 +1,36 @@
+{
+  "clase": "tramite",
+  "ficha": {
+    "id": "ejemplo-predial",
+    "fuente": "suit",
+    "nombre": "Declaración y pago del impuesto predial unificado",
+    "entidad": { "nombre": "Secretaría Distrital de Hacienda", "codigo": null },
+    "municipio": { "codigoDane": "11001", "nombre": "BOGOTÁ, D.C." },
+    "proposito": "Declarar y pagar cada año el impuesto que grava los predios ubicados en Bogotá.",
+    "resultado": "Recibo o factura pagada y registro del pago en la cuenta del predio.",
+    "tiempoDeObtencion": "Inmediato al confirmar el pago.",
+    "enLinea": "totalmente",
+    "enlaces": { "govco": "https://www.gov.co/", "enLinea": null, "entidad": null },
+    "actualizadoEn": null,
+    "as_of": null,
+    "ejemplo": true,
+    "requisitos": [
+      "Conocer el CHIP o la matrícula inmobiliaria del predio.",
+      "Documento de identidad de quien declara o paga.",
+      "Si un tercero hace el trámite, autorización del propietario."
+    ],
+    "costos": {
+      "gratuito": false,
+      "detalle": [
+        "El valor del impuesto depende del avalúo catastral y del uso del predio; se consulta en la factura del año.",
+        "Hay descuento por pronto pago dentro de las fechas que publica la entidad."
+      ]
+    },
+    "canales": [
+      { "tipo": "en_linea", "detalle": "Portal de la Secretaría Distrital de Hacienda: consultar la factura y pagar en línea." },
+      { "tipo": "presencial", "detalle": "Pago en los bancos autorizados con la factura impresa." },
+      { "tipo": "presencial", "detalle": "Orientación en los puntos de atención de la Red CADE." }
+    ],
+    "contenido": null
+  }
+}
