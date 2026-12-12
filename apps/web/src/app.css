@@ -1,0 +1,34 @@
+/* Estilos de la app (layouts públicos y placeholders). Valores solo desde tokens. */
+.public { min-height: 100vh; display: flex; flex-direction: column; }
+.public__top { display: flex; align-items: center; min-height: 64px; padding: 0 var(--sp-4); }
+.public__top a { text-decoration: none; }
+.public__main { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: var(--sp-6) var(--sp-4); }
+
+.placeholder { display: flex; flex-direction: column; gap: var(--sp-3); }
+
+/* En computador la marca ya está en la barra lateral */
+.zone-top-brand { display: none; }
+@media (max-width: 767px) {
+  .zone-top-brand { display: inline-flex; }
+}
+.sg-shell__top { justify-content: space-between; }
+@media (min-width: 768px) {
+  .sg-shell__top { justify-content: flex-end; }
+}
+
+/* Galería /_ui (solo desarrollo) */
+.gallery { max-width: 1200px; margin: 0 auto; padding: var(--sp-8) var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-8); }
+.gallery section { display: flex; flex-direction: column; gap: var(--sp-3); }
+.gallery__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.gallery__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--sp-4); }
+.gallery__swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--sp-2); }
+.gallery__swatch { height: 68px; border-radius: 12px; display: flex; align-items: flex-end; padding: var(--sp-2); border: 1px solid var(--line); }
+.gallery__swatch span, .gallery__grad span { font-size: var(--fs-xs); font-weight: 700; background: var(--white); color: var(--ink); border-radius: 6px; padding: 2px 6px; }
+.gallery__grad { width: 160px; height: 68px; border-radius: 12px; display: flex; align-items: flex-end; padding: var(--sp-2); }
+.gallery__chat { display: flex; flex-direction: column; gap: 6px; max-width: 420px; padding: var(--sp-3); border-radius: var(--rad-l); background: var(--t50); }
+.gallery__shells { display: flex; flex-wrap: wrap; gap: var(--sp-4); align-items: flex-start; }
+.gallery__frame { height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: var(--rad-l); background: var(--bg); }
+.gallery__frame--phone { width: 390px; }
+.gallery__frame--desk { flex: 1; min-width: 600px; }
+.gallery__frame .sg-shell { min-height: 100%; }
+.gallery__frame .sg-shell__side { height: 420px; }

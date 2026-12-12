@@ -1,0 +1,63 @@
+import type { z } from 'zod';
+import { ApiError, ApiErrorBody, buildPath, endpoints, type ApiClient, type EndpointName } from '@servigov/contracts';
+
+type ResponseOf<N extends EndpointName> = z.output<(typeof endpoints)[N]['response']>;
+
+interface CallOptions {
+  params?: Record<string, string>;
+  body?: unknown;
+  query?: object;
+}
+
+/** Cliente real: fetch a `/api` con cookie de sesión; valida cada respuesta con su esquema. */
+export function createHttpClient(baseUrl = '', fetchImpl: typeof fetch = (...a) => fetch(...a)): ApiClient {
+  async function call<N extends EndpointName>(name: N, opts: CallOptions = {}): Promise<ResponseOf<N>> {
+    const def = endpoints[name];
+    let url = baseUrl + buildPath(def.path, opts.params);
+    if (opts.query) {
+      const qs = new URLSearchParams();
+      for (const [k, v] of Object.entries(opts.query)) if (v !== undefined && v !== null) qs.set(k, String(v));
+      if (qs.size > 0) url += `?${qs.toString()}`;
+    }
+    const hasBody = opts.body !== undefined;
+    const res = await fetchImpl(url, {
+      method: def.method,
+      credentials: 'include',
+      headers: hasBody ? { 'content-type': 'application/json' } : {},
+      body: hasBody ? JSON.stringify(opts.body) : null,
+    });
+    const data: unknown = res.status === 204 ? null : await res.json().catch(() => null);
+    if (!res.ok) {
+      const err = ApiErrorBody.safeParse(data);
+      if (err.success) throw new ApiError(res.status, err.data.error.code, err.data.error.message, err.data.error.details);
+      throw new ApiError(res.status, 'http_error', res.statusText || `HTTP ${res.status}`, data);
+    }
+    const parsed = def.response.safeParse(data);
+    if (!parsed.success) throw new ApiError(502, 'respuesta_invalida', `Respuesta fuera de contrato en ${name}`, parsed.error.issues);
+    return parsed.data as ResponseOf<N>;
+  }
+
+  return {
+    health: () => call('health'),
+    authCode: (body) => call('authCode', { body }),
+    authVerify: (body) => call('authVerify', { body }),
+    adminCreateUser: (body) => call('adminCreateUser', { body }),
+    adminListUsers: (query) => call('adminListUsers', { query }),
+    diagnosticStart: (body) => call('diagnosticStart', { body }),
+    diagnosticTurn: (id, body) => call('diagnosticTurn', { params: { id }, body }),
+    diagnosticFinish: (id) => call('diagnosticFinish', { params: { id } }),
+    myRoute: () => call('myRoute'),
+    getLesson: (id) => call('getLesson', { params: { id } }),
+    answerLesson: (id, body) => call('answerLesson', { params: { id }, body }),
+    practiceStart: (body) => call('practiceStart', { body }),
+    practiceTurn: (id, body) => call('practiceTurn', { params: { id }, body }),
+    practiceFinish: (id) => call('practiceFinish', { params: { id } }),
+    voiceSession: (query) => call('voiceSession', { query }),
+    listReviews: (query) => call('listReviews', { query }),
+    submitReview: (attemptId, body) => call('submitReview', { params: { attemptId }, body }),
+    myFeedback: (attemptId) => call('myFeedback', { params: { attemptId } }),
+    issueCertificate: (routeId) => call('issueCertificate', { params: { routeId } }),
+    adminGetRoute: (id) => call('adminGetRoute', { params: { id } }),
+    adminUpdateRoute: (id, body) => call('adminUpdateRoute', { params: { id }, body }),
+  };
+}
