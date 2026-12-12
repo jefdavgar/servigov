@@ -39,7 +39,7 @@ Los mensajes que devuelven los agentes traen `role`, `isAi: true` y `texto`; la 
 | Sofía | Saludo fijo con presentación como IA, preguntas guía, revisa `contenido.preguntas[].correcta` del quiz | Claude `CLAUDE_MODEL_FAST`, JSON con `output_config.format` |
 | Ciudadano | Sigue `guion` del caso en `content/casos` y cierra con `cierre` (guion genérico si el caso no está en `content/`) | Claude `CLAUDE_MODEL_FAST`, con el guion como guía; tope de 12 turnos |
 | Evaluador | Heurísticas por palabras clave; cita frases exactas del servidor | Claude `CLAUDE_MODEL_EVAL`, JSON de specs §7 |
-| Voz | STT devuelve el «audio» si es texto UTF-8 (útil en pruebas); TTS = WAV de silencio; token falso de 15 min | ElevenLabs (si hay `ELEVENLABS_API_KEY`; si no, la voz queda simulada aunque el LLM sea real) |
+| Voz | STT devuelve el «audio» si es texto UTF-8 (útil en pruebas); TTS = WAV de silencio; token falso de 15 min | ElevenLabs si hay `ELEVENLABS_API_KEY`, en cualquier modo del LLM (la voz se decide por su propia llave) |
 
 Las dos variantes pasan por las mismas reglas (`src/rules.ts`, `src/evaluation-core.ts`):
 

@@ -45,6 +45,12 @@ describe('fábrica', () => {
     expect(() => createAi({ mode: 'real', env: { CLAUDE_MODEL_EVAL: 'claude-fable-5-2' }, deps: { claude: client } })).toThrow(/no permitido/);
   });
 
+  it('la voz va aparte: con ELEVENLABS_API_KEY es real aunque Claude siga simulado', () => {
+    const ai = createAi({ env: { ELEVENLABS_API_KEY: 'xi-prueba' } });
+    expect(ai.modo).toEqual({ llm: 'mock', voz: 'real' });
+    expect(ai.evaluator).toBeInstanceOf(MockEvaluator);
+  });
+
   it('real sin ANTHROPIC_API_KEY ni cliente inyectado: error claro', () => {
     expect(() => createAi({ mode: 'real', env: {} })).toThrow(/ANTHROPIC_API_KEY/);
   });

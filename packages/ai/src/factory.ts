@@ -83,7 +83,7 @@ export interface CreateAiOptions {
 
 /**
  * Fábrica única. `mock`: determinista, sin red ni llaves. `real`: Claude (SDK oficial) y,
- * si hay `ELEVENLABS_API_KEY`, ElevenLabs; sin esa llave la voz queda simulada (`modo.voz`).
+ * La voz va aparte: con `ELEVENLABS_API_KEY` es ElevenLabs en cualquier modo; sin ella, simulada (`modo.voz`).
  */
 export const createAi = ({ mode, env, deps = {} }: CreateAiOptions): Ai => {
   const e = AiEnv.parse(env);
@@ -93,17 +93,42 @@ export const createAi = ({ mode, env, deps = {} }: CreateAiOptions): Ai => {
     vozCiudadano: e.ELEVENLABS_VOICE_CITIZEN ?? null,
   };
 
+  // La voz se decide por su propia llave, sin depender del modo del LLM:
+  // con ELEVENLABS_API_KEY la voz es real aunque Claude siga simulado.
+  const voz = e.ELEVENLABS_API_KEY
+    ? (() => {
+        const eleven = {
+          ...voces,
+          apiKey: e.ELEVENLABS_API_KEY!,
+          modeloStt: e.ELEVENLABS_STT_MODEL ?? DEFAULT_STT_MODEL,
+          modeloTts: e.ELEVENLABS_TTS_MODEL ?? DEFAULT_TTS_MODEL,
+          ...(deps.fetch ? { fetch: deps.fetch } : {}),
+          ...(deps.now ? { now: deps.now } : {}),
+        };
+        return {
+          modo: 'real' as const,
+          stt: new ElevenLabsSpeechToText(eleven),
+          tts: new ElevenLabsTextToSpeech(eleven),
+          voiceSession: new ElevenLabsVoiceSessionIssuer(eleven),
+        };
+      })()
+    : {
+        modo: 'mock' as const,
+        stt: new MockSpeechToText(),
+        tts: new MockTextToSpeech(),
+        voiceSession: new MockVoiceSessionIssuer(voces, deps.now),
+      };
+  const { modo: modoVoz, ...servicioVoz } = voz;
+
   if (llm === 'mock') {
     return {
-      modo: { llm: 'mock', voz: 'mock' },
+      modo: { llm: 'mock', voz: modoVoz },
       modelos: { rapido: 'mock-rapido-v1', evaluador: MOCK_EVALUATOR_MODEL },
       rubrica: RUBRICA,
       tutor: new MockTutor(),
       citizen: new MockCitizen(),
       evaluator: new MockEvaluator(),
-      stt: new MockSpeechToText(),
-      tts: new MockTextToSpeech(),
-      voiceSession: new MockVoiceSessionIssuer(voces, deps.now),
+      ...servicioVoz,
     };
   }
 
@@ -123,28 +148,5 @@ export const createAi = ({ mode, env, deps = {} }: CreateAiOptions): Ai => {
     evaluator: new ClaudeEvaluator(claude, evaluador),
   };
 
-  if (!e.ELEVENLABS_API_KEY) {
-    return {
-      ...base,
-      modo: { llm: 'real', voz: 'mock' },
-      stt: new MockSpeechToText(),
-      tts: new MockTextToSpeech(),
-      voiceSession: new MockVoiceSessionIssuer(voces, deps.now),
-    };
-  }
-  const eleven = {
-    ...voces,
-    apiKey: e.ELEVENLABS_API_KEY,
-    modeloStt: e.ELEVENLABS_STT_MODEL ?? DEFAULT_STT_MODEL,
-    modeloTts: e.ELEVENLABS_TTS_MODEL ?? DEFAULT_TTS_MODEL,
-    ...(deps.fetch ? { fetch: deps.fetch } : {}),
-    ...(deps.now ? { now: deps.now } : {}),
-  };
-  return {
-    ...base,
-    modo: { llm: 'real', voz: 'real' },
-    stt: new ElevenLabsSpeechToText(eleven),
-    tts: new ElevenLabsTextToSpeech(eleven),
-    voiceSession: new ElevenLabsVoiceSessionIssuer(eleven),
-  };
+  return { ...base, modo: { llm: 'real', voz: modoVoz }, ...servicioVoz };
 };
