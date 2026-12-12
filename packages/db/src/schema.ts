@@ -28,6 +28,14 @@ import type {
   ReviewDecision,
   Role,
   AttemptState,
+  ActivityFields,
+  ActivityState,
+  Device,
+  ReportState,
+  ReportTriage,
+  SessionKind,
+  Skill,
+  XpMotivo,
 } from '@servigov/contracts';
 
 /*
@@ -65,6 +73,8 @@ export const users = pgTable(
     invitadoEn: ts('invitado_en').notNull().defaultNow(),
     /** Activación de la cuenta (M03/D02): confirmó nombre y canal y autorizó el tratamiento de datos. */
     datosAutorizadosEn: ts('datos_autorizados_en'),
+    /** Programa: punto de la red CADE donde atiende. */
+    puntoId: uuid('punto_id').references((): AnyPgColumn => puntos.id),
     creadoEn: creadoEn(),
   },
   (t) => [uniqueIndex('users_email_uq').on(t.email), index('users_entity_idx').on(t.entityId)],
@@ -104,6 +114,9 @@ export const units = pgTable('units', {
   titulo: text('titulo').notNull(),
   criterioPrincipal: text('criterio_principal').$type<CriterionId>().notNull(),
   orden: integer('orden').notNull().default(0),
+  /** Programa: habilidad y nivel (1 Básico, 2 Intermedio, 3 Avanzado). */
+  habilidad: text('habilidad').$type<Skill>().notNull().default('tecnica'),
+  nivel: integer('nivel').notNull().default(1),
 });
 
 export const routeUnits = pgTable(
@@ -149,6 +162,8 @@ export const cases = pgTable(
     situacion: text('situacion').notNull(),
     objetivo: text('objetivo').notNull(),
     vozId: text('voz_id'),
+    /** Programa: ficha del trámite en bogota.gov.co (Croma solo complementa). */
+    tramite: jsonb('tramite_json').$type<{ nombre: string; url: string; fuente: 'bogota.gov.co' | 'croma' }>(),
     /**
      * `borrador` = propuesto desde una ficha SUIT, aún sin persona que lo valide: nunca aparece
      * en la práctica. Los casos de `content/casos` entran `aprobado`.
@@ -248,6 +263,8 @@ export const certificates = pgTable(
       .notNull()
       .references(() => routes.id),
     emitidoEn: ts('emitido_en').notNull().defaultNow(),
+    /** Programa: vigencia anual (emitido + 12 meses). null en certificados anteriores = emitido + 12 meses. */
+    venceEn: ts('vence_en'),
     pdfUrl: text('pdf_url'),
     validadoPor: uuid('validado_por')
       .notNull()
@@ -339,4 +356,145 @@ export const diagnostics = pgTable(
     terminadoEn: ts('terminado_en'),
   },
   (t) => [index('diagnostics_user_idx').on(t.userId, t.creadoEn)],
+);
+
+// ---------- programa «Cuidadores de la Confianza» (12-dic) ----------
+
+/** Puntos de la red CADE (SuperCADE y CADE). */
+export const puntos = pgTable('puntos', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  nombre: text('nombre').notNull(),
+  tipo: text('tipo').$type<'supercade' | 'cade' | 'otro'>().notNull(),
+  localidad: text('localidad'),
+});
+
+/** Libro de XP: una fila por logro; el total es la suma. `refId` evita dar XP dos veces por lo mismo. */
+export const xpLedger = pgTable(
+  'xp_ledger',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    motivo: text('motivo').$type<XpMotivo>().notNull(),
+    xp: integer('xp').notNull(),
+    refId: text('ref_id').notNull(),
+    creadoEn: creadoEn(),
+  },
+  (t) => [uniqueIndex('xp_ledger_uq').on(t.userId, t.motivo, t.refId), index('xp_ledger_user_idx').on(t.userId, t.creadoEn)],
+);
+
+/** Repasos espaciados (3, 10 y 30 días hábiles tras lograr una unidad). */
+export const repasos = pgTable(
+  'repasos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    unitId: uuid('unit_id')
+      .notNull()
+      .references(() => units.id),
+    /** 1, 2 o 3 (posición en REPASO_DIAS). */
+    ronda: integer('ronda').notNull(),
+    venceEn: ts('vence_en').notNull(),
+    hechoEn: ts('hecho_en'),
+    aciertos: integer('aciertos'),
+    total: integer('total'),
+    recordadoEn: ts('recordado_en'),
+  },
+  (t) => [uniqueIndex('repasos_uq').on(t.userId, t.unitId, t.ronda), index('repasos_vence_idx').on(t.venceEn)],
+);
+
+export const reminderPrefs = pgTable('reminder_prefs', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  activo: boolean('activo').notNull().default(true),
+  /** «HH:MM» entre 07:00 y 16:30 (hora de Bogotá). */
+  hora: text('hora').notNull().default('07:30'),
+  canal: text('canal').$type<'app' | 'correo'>().notNull().default('app'),
+  /** 1 = lunes … 6 = sábado. */
+  dias: jsonb('dias').$type<number[]>().notNull().default([1, 2, 3, 4, 5, 6]),
+});
+
+/** Sesiones cortas (uso, recurrencia y satisfacción). El id lo crea el cliente. */
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: text('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tipo: text('tipo').$type<SessionKind>().notNull(),
+    dispositivo: text('dispositivo').$type<Device>().notNull(),
+    refId: text('ref_id'),
+    iniciadaEn: ts('iniciada_en').notNull().defaultNow(),
+    /** Calificación 1-5 al cerrar (opcional). */
+    puntaje: integer('puntaje'),
+  },
+  (t) => [index('sessions_user_idx').on(t.userId, t.iniciadaEn)],
+);
+
+/** «Me pasó esto». Solo se guarda el texto ya sin datos personales del ciudadano. */
+export const reports = pgTable(
+  'reports',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    entityId: uuid('entity_id')
+      .notNull()
+      .references(() => entities.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    mostrarNombre: boolean('mostrar_nombre').notNull().default(false),
+    textoRedactado: text('texto_redactado').notNull(),
+    modo: text('modo').$type<Mode>().notNull().default('chat'),
+    canal: text('canal').$type<Channel>(),
+    puntoId: uuid('punto_id').references(() => puntos.id),
+    triage: jsonb('triage_json').$type<ReportTriage>(),
+    estado: text('estado').$type<ReportState>().notNull().default('nuevo'),
+    respuesta: text('respuesta'),
+    atendidoPor: uuid('atendido_por').references(() => users.id),
+    caseId: text('case_id').references(() => cases.id),
+    creadoEn: creadoEn(),
+  },
+  (t) => [index('reports_estado_idx').on(t.estado, t.creadoEn), index('reports_user_idx').on(t.userId)],
+);
+
+/** Actividades propias de una entidad: la IA arma el borrador y las aprueba una persona distinta al autor. */
+export const activities = pgTable(
+  'activities',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    entityId: uuid('entity_id')
+      .notNull()
+      .references(() => entities.id),
+    autorId: uuid('autor_id')
+      .notNull()
+      .references(() => users.id),
+    idea: text('idea').notNull(),
+    campos: jsonb('campos_json').$type<ActivityFields>().notNull(),
+    estado: text('estado').$type<ActivityState>().notNull().default('borrador'),
+    propuestaIa: boolean('propuesta_ia').notNull().default(true),
+    revisadaPor: uuid('revisada_por').references(() => users.id),
+    revisadaEn: ts('revisada_en'),
+    motivoRechazo: text('motivo_rechazo'),
+    creadoEn: creadoEn(),
+  },
+  (t) => [index('activities_entity_idx').on(t.entityId, t.estado)],
+);
+
+export const activityAttendance = pgTable(
+  'activity_attendance',
+  {
+    activityId: uuid('activity_id')
+      .notNull()
+      .references(() => activities.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    creadoEn: creadoEn(),
+  },
+  (t) => [primaryKey({ columns: [t.activityId, t.userId] })],
 );
