@@ -65,6 +65,9 @@ export const endpoints = {
   adminCases: { method: 'GET', path: '/api/admin/cases', query: A.AdminCasesQuery, response: A.AdminCasesResponse },
   adminCaseFromTramite: { method: 'POST', path: '/api/admin/cases/desde-tramite', body: A.AdminCaseFromTramiteRequest, response: A.AdminCaseDraftResponse },
   adminApproveCase: { method: 'POST', path: '/api/admin/cases/:id/aprobar', response: A.AdminCaseDraftResponse },
+
+  // Aditivo (frente web, tercera tanda): estado del certificado sin emitirlo.
+  certificateStatus: { method: 'GET', path: '/api/certificates/:routeId', response: A.CertificateStatusResponse },
 } as const satisfies Record<string, EndpointDef>;
 
 export type EndpointName = keyof typeof endpoints;

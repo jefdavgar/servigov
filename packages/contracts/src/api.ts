@@ -353,6 +353,19 @@ export const CertificateNotReady = z.object({
 });
 export type CertificateNotReady = z.infer<typeof CertificateNotReady>;
 
+/**
+ * Aditivo (frente web): estado del certificado SIN emitirlo (`GET /certificates/:routeId`).
+ * Abrir la pantalla solo consulta; la emisión es `POST` y la pide la persona con un botón.
+ * `certificado` es null mientras no se haya emitido. `unidadesPendientes` y `razon` dicen qué falta.
+ */
+export const CertificateStatusResponse = z.object({
+  certificado: Certificate.nullable(),
+  puedeSolicitar: z.boolean(),
+  unidadesPendientes: z.array(Id),
+  razon: z.enum(['faltan_unidades_validadas', 'sin_unidades_logradas']).nullable(),
+});
+export type CertificateStatusResponse = z.infer<typeof CertificateStatusResponse>;
+
 /** Aditivo (frente API): verificación pública. Sin datos personales salvo el nombre y la ruta. */
 export const CertificateVerifyResponse = z.object({
   valido: z.literal(true),
@@ -365,7 +378,12 @@ export const CertificateVerifyResponse = z.object({
 export type CertificateVerifyResponse = z.infer<typeof CertificateVerifyResponse>;
 
 // ---------- admin: rutas (P1) ----------
-export const AdminRouteResponse = z.object({ ruta: Route, unidades: z.array(RouteUnit) });
+export const AdminRouteResponse = z.object({
+  ruta: Route,
+  unidades: z.array(RouteUnit),
+  /** Aditivo (frente web): unidades del catálogo con su título (para nombrarlas y agregarlas en D14). */
+  catalogo: z.array(Unit).optional(),
+});
 export type AdminRouteResponse = z.infer<typeof AdminRouteResponse>;
 export const AdminRouteUpdateRequest = z.object({
   nombre: z.string().trim().min(1).optional(),
@@ -541,5 +559,9 @@ export const AdminCaseDraftResponse = z.object({ caso: AdminCaseDraft });
 export type AdminCaseDraftResponse = z.infer<typeof AdminCaseDraftResponse>;
 export const AdminCasesQuery = z.object({ estado: z.enum(['borrador', 'aprobado']).optional() });
 export type AdminCasesQuery = z.input<typeof AdminCasesQuery>;
-export const AdminCasesResponse = z.object({ casos: z.array(AdminCaseDraft) });
+export const AdminCasesResponse = z.object({
+  casos: z.array(AdminCaseDraft),
+  /** Aditivo (frente web): unidades de la entidad para elegir a cuál va el caso nuevo (D13). */
+  unidades: z.array(Unit).optional(),
+});
 export type AdminCasesResponse = z.infer<typeof AdminCasesResponse>;

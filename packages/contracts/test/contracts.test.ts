@@ -10,6 +10,7 @@ import {
   canTransition,
   endpoints,
   findMissingEvidence,
+  CertificateStatusResponse,
 } from '../src';
 
 describe('AiEvaluation', () => {
@@ -72,5 +73,20 @@ describe('endpoints', () => {
     for (const e of Object.values(endpoints)) expect(e.path.startsWith('/api/')).toBe(true);
     expect(buildPath(endpoints.submitReview.path, { attemptId: 'a 1' })).toBe('/api/reviews/a%201');
     expect(() => buildPath(endpoints.submitReview.path)).toThrow();
+  });
+});
+
+describe('certificado: consultar sin emitir (aditivo)', () => {
+  it('GET y POST comparten ruta; el estado admite certificado null con lo que falta', () => {
+    expect(endpoints.certificateStatus.method).toBe('GET');
+    expect(endpoints.certificateStatus.path).toBe(endpoints.issueCertificate.path);
+    const ok = CertificateStatusResponse.safeParse({
+      certificado: null,
+      puedeSolicitar: false,
+      unidadesPendientes: ['un-2'],
+      razon: 'faltan_unidades_validadas',
+    });
+    expect(ok.success).toBe(true);
+    expect(CertificateStatusResponse.safeParse({ certificado: null, puedeSolicitar: true }).success).toBe(false);
   });
 });
