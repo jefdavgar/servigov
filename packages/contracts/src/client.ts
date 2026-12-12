@@ -49,6 +49,8 @@ export interface ApiClient {
   adminLearnerRoute?(userId: Id): Promise<A.AdminLearnerRouteResponse>;
   adminUpdateLearnerRoute?(userId: Id, body: A.AdminLearnerRouteUpdateRequest): Promise<A.AdminLearnerRouteResponse>;
   adminPendingRoutes?(): Promise<A.AdminPendingRoutesResponse>;
+  /** Público, sin sesión. */
+  verifyCertificate?(code: string): Promise<A.CertificateVerifyResponse>;
 }
 
 /** Error que lanzan ambas implementaciones del cliente. */

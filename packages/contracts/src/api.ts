@@ -171,7 +171,12 @@ export const DiagnosticFinishResponse = z.object({
 export type DiagnosticFinishResponse = z.infer<typeof DiagnosticFinishResponse>;
 
 // ---------- lecciones ----------
-export const LessonResponse = z.object({ leccion: Lesson });
+export const LessonResponse = z.object({
+  /** Sin respuestas correctas del quiz ni de las pausas del video. */
+  leccion: Lesson,
+  /** Aditivo (frente API): avance de la persona en la lección (para retomar la clase con Sofía). */
+  progreso: z.object({ completada: z.boolean(), mensajes: z.array(ChatMessage) }).optional(),
+});
 export type LessonResponse = z.infer<typeof LessonResponse>;
 
 export const LessonAnswerRequest = z.object({
@@ -333,10 +338,25 @@ export const CertificateNotReady = z.object({
   error: z.object({
     code: z.literal('certificado_no_disponible'),
     message: z.string(),
-    details: z.object({ unidadesPendientes: z.array(Id) }),
+    details: z.object({
+      unidadesPendientes: z.array(Id),
+      /** Aditivo (frente API): por qué no se puede certificar todavía. */
+      razon: z.enum(['faltan_unidades_validadas', 'sin_unidades_logradas']).optional(),
+    }),
   }),
 });
 export type CertificateNotReady = z.infer<typeof CertificateNotReady>;
+
+/** Aditivo (frente API): verificación pública. Sin datos personales salvo el nombre y la ruta. */
+export const CertificateVerifyResponse = z.object({
+  valido: z.literal(true),
+  codigo: z.string(),
+  nombre: z.string(),
+  ruta: z.string(),
+  entidad: z.string(),
+  emitidoEn: IsoDateTime,
+});
+export type CertificateVerifyResponse = z.infer<typeof CertificateVerifyResponse>;
 
 // ---------- admin: rutas (P1) ----------
 export const AdminRouteResponse = z.object({ ruta: Route, unidades: z.array(RouteUnit) });
