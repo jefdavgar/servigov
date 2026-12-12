@@ -19,6 +19,7 @@ export const PAGES: PageDef[] = [
   { path: '/recuperar', title: '¿No puedes entrar?', boards: ['M05'], zone: 'publica' },
   { path: '/bienvenida', title: 'Bienvenida con Sofía', boards: ['M06'], zone: 'publica' },
   { path: '/bienvenida/diagnostico', title: 'Diagnóstico inicial', boards: ['M07', 'M08', 'M09'], zone: 'publica' },
+  { path: '/verificar/:codigo', title: 'Verificar un certificado', boards: [], zone: 'publica' },
 
   { path: '/app', title: 'Mi ruta', boards: ['M10', 'D03'], zone: 'app' },
   { path: '/app/leccion/:id', title: 'Lección', boards: ['M11', 'M12', 'M13', 'M14', 'D04'], zone: 'app' },

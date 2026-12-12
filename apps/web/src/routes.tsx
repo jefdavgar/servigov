@@ -16,6 +16,9 @@ import { PracticePage } from './pages/app/Practice';
 import { PracticeSessionPage } from './pages/app/PracticeSession';
 import { FeedbackPage } from './pages/app/Feedback';
 import { ClassPage, LessonPage } from './pages/app/Lesson';
+import { CertificatePage, ResumePage } from './pages/app/Certificate';
+import { ProgressPage } from './pages/app/Progress';
+import { VerifyPage } from './pages/public/Verify';
 import { MentorPage } from './pages/app/Mentor';
 import { UsersPage } from './pages/admin/Users';
 import { ReviewPage } from './pages/admin/Review';
@@ -35,6 +38,10 @@ export const SCREENS: Record<string, () => ReactNode> = {
   '/app/leccion/:id': () => <LessonPage />,
   '/app/clase': () => <ClassPage />,
   '/app/practicar': () => <PracticePage />,
+  '/app/certificado': () => <CertificatePage />,
+  '/app/certificado/hoja-de-vida': () => <ResumePage />,
+  '/app/avance': () => <ProgressPage />,
+  '/verificar/:codigo': () => <VerifyPage />,
   '/app/practica/:id': () => <PracticeSessionPage />,
   '/app/devolucion/:attemptId': () => <FeedbackPage />,
   '/app/devolucion/:attemptId/mentora': () => <MentorPage />,

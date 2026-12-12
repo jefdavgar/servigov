@@ -100,3 +100,26 @@ describe('M14 · quiz con Sofía', () => {
     expect(screen.getByRole('button', { name: 'Practicar en vivo por voz' })).toBeTruthy();
   });
 });
+
+describe('M22/D08 · certificado y verificación', () => {
+  it('sin unidades validadas la API responde 409 y se muestra qué falta, sin certificado', async () => {
+    renderAt('/app/certificado');
+    expect(await screen.findByText('Aún no puedes recibir el certificado')).toBeTruthy();
+    expect(screen.getByText(/Faltan unidades con una práctica validada/)).toBeTruthy();
+    const falta = screen.getByRole('list');
+    expect(within(falta).getByText('Empatía en ventanilla')).toBeTruthy();
+    expect(within(falta).getByText('Cerrar con claridad')).toBeTruthy();
+    expect(screen.queryByText(/Código de verificación/)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Agregar a mi hoja de vida' })).toBeNull();
+  });
+
+  it('la verificación pública muestra solo nombre, ruta, entidad y fecha; un código falso no existe', async () => {
+    renderAt('/verificar/SG-7Q2K-AR41');
+    expect(await screen.findByRole('heading', { name: 'Certificado válido' })).toBeTruthy();
+    expect(screen.getByText('Andrea Rincón')).toBeTruthy();
+    expect(screen.getByText('Atención a la ciudadanía · Nivel 1')).toBeTruthy();
+    cleanup();
+    renderAt('/verificar/SG-0000-0000');
+    expect(await screen.findByRole('heading', { name: 'No encontramos ese certificado' })).toBeTruthy();
+  });
+});

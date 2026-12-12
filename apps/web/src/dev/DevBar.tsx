@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { FlaskConical, X } from 'lucide-react';
 import { Button } from '@servigov/ui';
-import { DEMO_ATTEMPTS, DEMO_LOGINS, MOCK_LOGIN_CODE } from '../api/mock';
+import { DEMO_ATTEMPTS, DEMO_CERT_CODE, DEMO_LOGINS, MOCK_LOGIN_CODE } from '../api/mock';
 
 /**
  * Barra de desarrollo (solo con el cliente simulado): datos de entrada de la demo,
@@ -47,6 +47,7 @@ export function DevBar({ onReset }: { onReset: () => void }) {
             <Link to="/app">Mi ruta</Link>
             <Link to={`/app/devolucion/${DEMO_ATTEMPTS.validado}`}>Devolución validada</Link>
             <Link to="/bienvenida/diagnostico">Diagnóstico</Link>
+            <Link to={`/verificar/${DEMO_CERT_CODE}`}>Verificar certificado</Link>
             <Link to="/admin/revision">Bandeja de la mentora</Link>
             <Link to="/admin/servidores">Servidores</Link>
           </nav>
