@@ -12,6 +12,7 @@ import type {
   Mode,
   Role,
   Route,
+  RouteUnit,
   Unit,
   User,
 } from '@servigov/contracts';
@@ -297,6 +298,40 @@ export function createRepos(db: Db) {
       return r ? toRoute(r) : null;
     },
 
+    async getRoute(id: string): Promise<Route | null> {
+      const r = one(await db.select().from(s.routes).where(eq(s.routes.id, id)));
+      return r && toRoute(r);
+    },
+
+    async listRoutes(entityId: string): Promise<Route[]> {
+      return (await db.select().from(s.routes).where(eq(s.routes.entityId, entityId)).orderBy(asc(s.routes.nombre))).map(toRoute);
+    },
+
+    /** Filas `route_units` de la ruta, en orden. */
+    async routeUnits(routeId: string): Promise<RouteUnit[]> {
+      const rows = await db.select().from(s.routeUnits).where(eq(s.routeUnits.routeId, routeId)).orderBy(asc(s.routeUnits.orden));
+      return rows.map((r) => ({ routeId: r.routeId, unitId: r.unitId, orden: r.orden, obligatoria: r.obligatoria }));
+    },
+
+    /**
+     * Diseño de la ruta (D14): datos de la ruta y orden/obligatoria de sus unidades (el mismo
+     * conjunto; la API valida antes). No toca certificados ni intentos.
+     */
+    async updateRoute(
+      ex: Executor,
+      id: string,
+      patch: Partial<Pick<Route, 'nombre' | 'canal' | 'diagnosticoActivo' | 'umbral'>>,
+      unidades?: readonly { unitId: string; orden: number; obligatoria: boolean }[],
+    ) {
+      if (Object.keys(patch).length) await ex.update(s.routes).set(patch).where(eq(s.routes.id, id));
+      for (const u of unidades ?? []) {
+        await ex
+          .update(s.routeUnits)
+          .set({ orden: u.orden, obligatoria: u.obligatoria })
+          .where(and(eq(s.routeUnits.routeId, id), eq(s.routeUnits.unitId, u.unitId)));
+      }
+    },
+
     /** Unidades de la ruta en orden, con sus lecciones y casos. */
     async routeContent(routeId: string) {
       const ru = await db
@@ -325,6 +360,11 @@ export function createRepos(db: Db) {
     async getCase(id: string): Promise<Case | null> {
       const r = one(await db.select().from(s.cases).where(eq(s.cases.id, id)));
       return r && toCase(r);
+    },
+
+    /** Catálogo de unidades (no son de una entidad), en su orden. */
+    async listUnits(): Promise<Unit[]> {
+      return (await db.select().from(s.units).orderBy(asc(s.units.orden), asc(s.units.titulo))).map(toUnit);
     },
 
     async unitExists(id: string): Promise<boolean> {

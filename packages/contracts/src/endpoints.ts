@@ -68,6 +68,9 @@ export const endpoints = {
 
   // Aditivo (frente web, tercera tanda): estado del certificado sin emitirlo.
   certificateStatus: { method: 'GET', path: '/api/certificates/:routeId', response: A.CertificateStatusResponse },
+
+  // Aditivo (frente API, tercera tanda): rutas de la entidad.
+  adminListRoutes: { method: 'GET', path: '/api/admin/routes', response: A.AdminRoutesResponse },
 } as const satisfies Record<string, EndpointDef>;
 
 export type EndpointName = keyof typeof endpoints;

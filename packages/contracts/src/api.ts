@@ -385,6 +385,9 @@ export const AdminRouteResponse = z.object({
   catalogo: z.array(Unit).optional(),
 });
 export type AdminRouteResponse = z.infer<typeof AdminRouteResponse>;
+/** Aditivo (frente API): rutas de la entidad de la sesión (`GET /admin/routes`) para abrir D14 y nombrar rutas en D11. */
+export const AdminRoutesResponse = z.object({ rutas: z.array(Route) });
+export type AdminRoutesResponse = z.infer<typeof AdminRoutesResponse>;
 export const AdminRouteUpdateRequest = z.object({
   nombre: z.string().trim().min(1).optional(),
   canal: Channel.optional(),
