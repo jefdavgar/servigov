@@ -46,6 +46,7 @@ export function DevBar({ onReset }: { onReset: () => void }) {
             <Link to="/entrar">Entrar</Link>
             <Link to="/app">Mi ruta</Link>
             <Link to={`/app/devolucion/${DEMO_ATTEMPTS.validado}`}>Devolución validada</Link>
+            <Link to="/bienvenida/diagnostico">Diagnóstico</Link>
             <Link to="/admin/revision">Bandeja de la mentora</Link>
             <Link to="/admin/servidores">Servidores</Link>
           </nav>

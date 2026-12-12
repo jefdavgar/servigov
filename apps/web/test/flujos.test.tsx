@@ -1,0 +1,83 @@
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetMockData } from '../src/api/mock';
+import { routes } from '../src/routes';
+import { crearVozSimulada, VozProvider, type CrearVoz } from '../src/voz';
+
+beforeEach(() => {
+  sessionStorage.clear();
+  localStorage.clear();
+  resetMockData();
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const renderAt = (path: string, crear?: CrearVoz) => {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  const app = <RouterProvider router={router} />;
+  render(crear ? <VozProvider crear={crear}>{app}</VozProvider> : app);
+  return router;
+};
+
+const micNegado: CrearVoz = (o) => crearVozSimulada({ ...o, permiso: 'negado' });
+
+describe('M07–M09 · diagnóstico hasta la ruta sugerida', () => {
+  it('responde los 3 casos (voz y escrito) y ve la ruta sugerida, sin notas', async () => {
+    const user = userEvent.setup({ delay: null });
+    const router = renderAt('/bienvenida/diagnostico');
+    expect(await screen.findByRole('heading', { level: 1, name: 'No te vamos a enseñar lo que ya sabes' })).toBeTruthy();
+    expect(screen.getByText(/simulaciones con IA/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /Empezar por voz/ }));
+
+    // M08: caso 1 por voz (simulada), con la salida a escribir siempre visible.
+    expect(await screen.findByRole('heading', { name: /Caso 1 de 3/ })).toBeTruthy();
+    const log = screen.getByRole('log', { name: 'Transcripción en vivo' });
+    expect(within(log).getAllByText('IA').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: /Responder escribiendo/ })).toBeTruthy();
+    for (let i = 0; i < 2; i++) {
+      await user.click(screen.getByRole('button', { name: 'Hablar' }));
+      await user.click(await screen.findByRole('button', { name: 'Enviar lo que dije' }));
+      await screen.findByRole('button', { name: 'Hablar' });
+    }
+    expect(await screen.findByRole('heading', { name: /Caso 2 de 3/ })).toBeTruthy();
+
+    // Casos 2 y 3 escribiendo.
+    await user.click(screen.getByRole('button', { name: /Responder escribiendo/ }));
+    const answers = [
+      'Lo entiendo, don Jairo. Le explico paso a paso cómo radicar por teléfono.',
+      'Le doy un número para seguimiento. ¿Le quedó claro?',
+      'Lamento el susto. Primero le explico cómo descargar el recibo.',
+      'Le piden el número del predio. Lo confirmo y le escribo hoy.',
+    ];
+    for (const a of answers) {
+      const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Tu respuesta' });
+      await user.type(input, `${a}{Enter}`);
+      // Al cerrar el último caso el campo se va y aparece «Ver mi ruta».
+      if (a !== answers.at(-1)) await waitFor(() => expect(input.value).toBe(''));
+    }
+    await user.click(await screen.findByRole('button', { name: 'Ver mi ruta personalizada' }));
+
+    // M09: ruta sugerida que confirma la mentora; fortalezas y focos, nunca un número.
+    expect(await screen.findByRole('heading', { level: 1, name: /De 5 unidades pasas a 4/ })).toBeTruthy();
+    expect(screen.getByText('Sugerida · la confirma tu mentora')).toBeTruthy();
+    expect(screen.getByText('Sugerida para saltar')).toBeTruthy();
+    expect(screen.getAllByText('Lo dominas').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/\d+\s*\/\s*100|puntaje|nota final/i)).toBeNull();
+    await user.click(screen.getByRole('link', { name: 'Empezar mi ruta' }));
+    expect(router.state.location.pathname).toBe('/app');
+  }, 20_000);
+
+  it('si se niega el micrófono, el diagnóstico sigue por chat', async () => {
+    const user = userEvent.setup();
+    renderAt('/bienvenida/diagnostico', micNegado);
+    await user.click(await screen.findByRole('button', { name: /Empezar por voz/ }));
+    await user.click(await screen.findByRole('button', { name: 'Hablar' }));
+    expect(await screen.findByText(/No diste permiso al micrófono/)).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'Tu respuesta' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Hablar' })).toBeNull();
+  });
+});

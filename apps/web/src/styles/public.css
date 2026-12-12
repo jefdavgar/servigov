@@ -185,3 +185,17 @@
 @media (min-width: 768px) {
   .welcome { margin-top: var(--sp-8); min-height: calc(100vh - 2 * var(--sp-8)); border-radius: var(--rad-xl); box-shadow: var(--sh2); }
 }
+
+/* M07 / M09 · Diagnóstico */
+.diag__body { gap: var(--sp-4); }
+.diag__sofia { display: flex; justify-content: center; }
+.diag__center { text-align: center; align-self: center; }
+.diag__facts { gap: var(--sp-3); }
+.diag__result { gap: var(--sp-5); }
+.diag__hero { display: flex; flex-direction: column; gap: var(--sp-2); }
+.diag__hero h1 { margin: 0; color: var(--white); }
+.diag__eyebrow { font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
+.diag__lead { margin: 0; opacity: 0.9; }
+.diag__hero .badge-glass { align-self: flex-start; }
+.diag__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.diag__row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); background: var(--white); border: 1px solid var(--line); border-radius: var(--rad-m); }

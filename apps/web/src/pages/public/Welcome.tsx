@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { BellRing, ChevronLeft, Clock, Flag } from 'lucide-react';
 import { SofiaAvatar, Badge, Button, Card, Dots, Segmented, Switch } from '@servigov/ui';
 import { useDocTitle } from '../../components/PageHeader';
+import { api } from '../../api';
 
 type Time = 'manana' | 'mediodia' | 'tarde';
 const TIMES: Array<{ value: Time; label: string }> = [
@@ -35,13 +36,15 @@ export function WelcomePage() {
     heading.current?.focus();
   }, [i]);
 
-  const finish = () => {
+  const finish = async () => {
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify({ horario: time, recordatorios: notif }));
     } catch {
       /* sin almacenamiento: no pasa nada */
     }
-    navigate('/app');
+    // Si la ruta tiene diagnóstico, sigue el M07; si no (o falla), directo a la ruta.
+    const conDiagnostico = await api.myRoute().then((r) => r.ruta.diagnosticoActivo, () => false);
+    navigate(conDiagnostico ? '/bienvenida/diagnostico' : '/app');
   };
 
   return (
@@ -118,7 +121,7 @@ export function WelcomePage() {
             Siguiente
           </Button>
         ) : (
-          <Button variant="ok" block onClick={finish}>
+          <Button variant="ok" block onClick={() => void finish()}>
             Seguir
           </Button>
         )}

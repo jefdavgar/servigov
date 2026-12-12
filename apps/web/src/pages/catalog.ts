@@ -17,7 +17,8 @@ export const PAGES: PageDef[] = [
   { path: '/entrar/codigo', title: 'Código de 6 dígitos', boards: ['M04'], zone: 'publica' },
   { path: '/activar', title: 'Activar invitación', boards: ['M03', 'D02'], zone: 'publica' },
   { path: '/recuperar', title: '¿No puedes entrar?', boards: ['M05'], zone: 'publica' },
-  { path: '/bienvenida', title: 'Bienvenida con Sofía', boards: ['M06', 'M07', 'M08', 'M09'], zone: 'publica' },
+  { path: '/bienvenida', title: 'Bienvenida con Sofía', boards: ['M06'], zone: 'publica' },
+  { path: '/bienvenida/diagnostico', title: 'Diagnóstico inicial', boards: ['M07', 'M08', 'M09'], zone: 'publica' },
 
   { path: '/app', title: 'Mi ruta', boards: ['M10', 'D03'], zone: 'app' },
   { path: '/app/leccion/:id', title: 'Lección', boards: ['M11', 'M12', 'M13', 'M14', 'D04'], zone: 'app' },
@@ -26,7 +27,8 @@ export const PAGES: PageDef[] = [
   { path: '/app/practica/:id', title: 'Práctica con ciudadano simulado', boards: ['M16', 'M17', 'M18', 'D05', 'D06'], zone: 'app' },
   { path: '/app/devolucion/:attemptId', title: 'Devolución', boards: ['M19', 'M20', 'D07'], zone: 'app' },
   { path: '/app/devolucion/:attemptId/mentora', title: 'Validación y plan de tu mentora', boards: ['M21'], zone: 'app' },
-  { path: '/app/certificado', title: 'Certificado', boards: ['M22', 'D08', 'D09'], zone: 'app' },
+  { path: '/app/certificado', title: 'Certificado', boards: ['M22', 'D08'], zone: 'app' },
+  { path: '/app/certificado/hoja-de-vida', title: 'Agregar a mi hoja de vida', boards: ['D09'], zone: 'app' },
   { path: '/app/avance', title: 'Mi avance', boards: ['M23', 'D10'], zone: 'app' },
 
   { path: '/admin', title: 'Tablero del líder', boards: ['D11'], zone: 'admin' },
