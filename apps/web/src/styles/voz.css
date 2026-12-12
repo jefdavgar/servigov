@@ -59,11 +59,12 @@
 body:has(.call) .devbar { bottom: 220px; }
 
 /* M17 · Caso de voz */
-.voice-case__hero { display: flex; flex-direction: column; gap: var(--sp-3); }
-.voice-case__hero h2 { margin: 0; color: var(--white); }
-.voice-case__facts { margin: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
+.voice-case__card { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-4); }
+.voice-case__card h2 { margin: 0; }
+.voice-case__facts { margin: 0; display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-s); }
+.voice-case__facts div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); }
 .voice-case__facts dt { font-weight: 700; }
-.voice-case__facts dd { margin: 0; display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.voice-case__facts dd { margin: 0; display: inline-flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .voice-case__crit { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
 .voice-case__crit li { display: flex; flex-direction: column; gap: 2px; padding: var(--sp-3) var(--sp-4); background: var(--white); border: 1px solid var(--line); border-radius: var(--rad-m); }
 @media (min-width: 768px) { .voice-case__crit { grid-template-columns: 1fr 1fr; } }

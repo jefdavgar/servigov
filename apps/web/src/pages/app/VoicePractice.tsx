@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Ear, Keyboard, Lightbulb, MessageSquareText, PhoneOff, ShieldCheck, Target, UserRound } from 'lucide-react';
+import { ChevronLeft, Keyboard, Lightbulb, MessageSquareText, PhoneOff, ShieldCheck } from 'lucide-react';
 import type { Case, ChatMessage } from '@servigov/contracts';
 import { AiTag, Button, Card, SofiaAvatar } from '@servigov/ui';
 import { api } from '../../api';
@@ -19,47 +19,43 @@ const CRITERIA = [
 ] as const;
 
 export const personaName = (p: string | undefined) => (p ?? 'Ciudadana').split(/[,:]/)[0]!.trim();
+/** «ciudadano simulado» o «ciudadana simulada» según lo que diga el caso (por defecto femenino, como el tablero). */
+export const personaRole = (p: string | undefined) => (/\bciudadano\b/i.test(p ?? '') ? 'ciudadano simulado' : 'ciudadana simulada');
 
 // ---------- M17 · Caso de voz ----------
 export function VoiceCaseContext({ caso, onCall, onChat }: { caso: Case; onCall: () => void; onChat: () => void }) {
+  useImmersive();
   const name = personaName(caso.personaSimulada);
+  const role = personaRole(caso.personaSimulada);
   return (
-    <div className="case-page voice-case">
-      <PageHeader title="Práctica en vivo por voz" subtitle="Atiende la llamada como en tu puesto." docTitle={`Caso de voz · ${caso.titulo}`} />
-      <section className="sg-card sg-card--hero voice-case__hero" aria-labelledby="vcase-title">
-        <span className="sg-t-xs case-hero__eyebrow">Caso de ejemplo</span>
-        <h2 id="vcase-title" className="sg-t-l">
+    <div className="case-page voice-case imm-page">
+      <div className="imm-top">
+        <Link to="/app/practicar" className="sg-iconbtn sg-iconbtn--plain" aria-label="Volver a practicar">
+          <ChevronLeft size={24} aria-hidden="true" />
+        </Link>
+        <span className="sg-t-s sg-muted">Práctica en vivo por voz</span>
+        <span className="imm-top__spacer" aria-hidden="true" />
+      </div>
+      <PageHeader title="Práctica en vivo por voz" subtitle="Atiende la llamada como en tu puesto." srOnlyOnMobile docTitle={`Caso de voz · ${caso.titulo}`} />
+      <section className="sg-card sg-card--sea voice-case__card" aria-labelledby="vcase-title">
+        <span className="sg-eyebrow">Caso de ejemplo</span>
+        <h2 id="vcase-title" className="sg-t-m">
           {caso.titulo}
         </h2>
         <dl className="voice-case__facts">
-          <div className="case-fact">
-            <span className="case-fact__icon" aria-hidden="true">
-              <UserRound size={22} />
-            </span>
-            <div>
-              <dt>Quién te habla</dt>
-              <dd>
-                {name}, ciudadana simulada <AiTag />
-              </dd>
-            </div>
+          <div>
+            <dt>Quién te habla:</dt>
+            <dd>
+              {name}, {role} <AiTag />
+            </dd>
           </div>
-          <div className="case-fact">
-            <span className="case-fact__icon" aria-hidden="true">
-              <Ear size={22} />
-            </span>
-            <div>
-              <dt>Cómo llega</dt>
-              <dd>{caso.situacion}</dd>
-            </div>
+          <div>
+            <dt>Cómo llega:</dt>
+            <dd>{caso.situacion}</dd>
           </div>
-          <div className="case-fact">
-            <span className="case-fact__icon" aria-hidden="true">
-              <Target size={22} />
-            </span>
-            <div>
-              <dt>Tu meta</dt>
-              <dd>{caso.objetivo}</dd>
-            </div>
+          <div>
+            <dt>Tu meta:</dt>
+            <dd>{caso.objetivo}</dd>
           </div>
         </dl>
       </section>
@@ -76,15 +72,15 @@ export function VoiceCaseContext({ caso, onCall, onChat }: { caso: Case; onCall:
           ))}
         </ul>
       </section>
-      <Card className="row-card">
-        <span className="tile-icon tile-icon--g" aria-hidden="true">
+      <Card tone="ai" className="row-card">
+        <span className="tile-icon tile-icon--v" aria-hidden="true">
           <ShieldCheck size={22} />
         </span>
-        <p className="sg-t-s sg-muted">
-          {name} es una ciudadana simulada con IA y su voz es generada con IA. Al otro lado no hay una persona real. Tu mentora valida la evaluación.
+        <p className="sg-t-s">
+          {name} es una simulación con IA y su voz es generada con IA. Al otro lado no hay una persona real. Tu mentora valida la evaluación.
         </p>
       </Card>
-      <div className="case-actions">
+      <div className="case-actions imm-foot">
         <Button variant="ok" onClick={onCall}>
           Contestar la llamada
         </Button>

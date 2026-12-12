@@ -100,3 +100,10 @@
 /* M24 · página no encontrada */
 .not-found { width: 100%; max-width: 520px; margin: var(--sp-8) auto; }
 .public__main--state { display: flex; align-items: flex-start; justify-content: center; }
+
+/* Barra de las pantallas inmersivas en teléfono: atrás · título · espacio (M17, M19). En computador manda el encabezado. */
+.imm-top { display: none; }
+@media (max-width: 767px) {
+  .imm-top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+  .imm-top__spacer { width: var(--touch); }
+}
