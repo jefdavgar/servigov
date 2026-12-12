@@ -102,7 +102,7 @@ export const createFakeAiServices = (impl: AiImplementations = {}): AiServices =
 const firstName = (caso: Case) => caso.personaSimulada.split(/[,.]/)[0]!.trim();
 const servidorTurns = (h: readonly ChatMessage[]) => h.filter((m) => m.role === 'servidor');
 
-/** Ciudadano simulado de prueba: siempre se presenta como IA y cierra al tercer turno del servidor. */
+/** Ciudadano de prueba: habla como una persona común y cierra al tercer turno del servidor. */
 export function createFakeCitizen(): CitizenSimulator {
   const say = (texto: string, emocion: CitizenReply['emocion'], terminado: boolean): CitizenReply => ({
     mensaje: { role: 'ciudadano', isAi: true, texto },
@@ -111,7 +111,7 @@ export function createFakeCitizen(): CitizenSimulator {
   });
   return {
     async open(caso) {
-      return say(`Hola, soy ${firstName(caso)}, un ciudadano simulado con IA para practicar. ${caso.situacion}`, 3, false);
+      return say(`Hola, soy ${firstName(caso)}. ${caso.situacion}`, 3, false);
     },
     async reply({ historial }: CitizenTurnInput) {
       const n = servidorTurns(historial).length;

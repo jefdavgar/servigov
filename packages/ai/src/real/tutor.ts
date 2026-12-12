@@ -1,7 +1,7 @@
 import type { TutorAgent, TutorReply, TutorTurnInput } from '@servigov/contracts';
 import { z } from 'zod';
 import { SOFIA_SCHEMA, SOFIA_START, sofiaQuestionHint, sofiaSystemPrompt } from '../prompts/sofia';
-import { ensureAiDisclosure, extractJson, looksLikeGrade, NO_GRADE_TUTOR, tutorIntro } from '../rules';
+import { extractJson, looksLikeGrade, NO_GRADE_TUTOR, tutorIntro, withoutAiMention } from '../rules';
 import { callClaudeJson, toClaudeMessages, type ClaudeClient } from './claude';
 
 const SofiaOutput = z.object({
@@ -42,7 +42,7 @@ export class ClaudeTutor implements TutorAgent {
     }
     let texto = looksLikeGrade(out.texto) ? NO_GRADE_TUTOR : out.texto;
     const primerTurno = !historial.some((m) => m.role === 'sofia');
-    if (primerTurno) texto = ensureAiDisclosure(texto, tutorIntro(learner.nombre));
+    texto = withoutAiMention(texto, primerTurno ? tutorIntro(learner.nombre) : 'Sigamos.');
     return {
       mensaje: { role: 'sofia', isAi: true, texto },
       correcta: out.correcta === 'no_aplica' ? null : out.correcta === 'si',

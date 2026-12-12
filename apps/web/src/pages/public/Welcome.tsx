@@ -67,15 +67,14 @@ export function WelcomePage() {
             <span className="welcome__sofia">
               <SofiaAvatar size={186} />
               <Badge tone="ai" className="welcome__badge">
-                Tutora con IA
+                Tu tutora
               </Badge>
             </span>
             <h1 id="w-title" ref={heading} tabIndex={-1} className="sg-t-l">
               Hola, soy Sofía
             </h1>
             <p className="sg-muted">
-              Soy una tutora con inteligencia artificial. Te acompaño con clases cortas y prácticas con ciudadanos simulados. Mi voz
-              también es generada con IA.
+              Te acompaño con clases cortas y prácticas con personajes como los que atiendes cada día.
             </p>
           </section>
         ) : null}

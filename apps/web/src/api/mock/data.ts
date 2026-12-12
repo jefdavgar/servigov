@@ -170,7 +170,7 @@ export const CASES: MockCase[] = [
     id: 'c-0',
     unitId: 'un-1',
     titulo: 'Certificado de residencia',
-    personaSimulada: 'Jaime, ciudadano simulado con IA: explica todo muy rápido y con prisa.',
+    personaSimulada: 'Jaime, explica todo muy rápido y con prisa.',
     situacion: 'Necesita un certificado de residencia para matricular a su hija y no entiende qué le piden.',
     objetivo: 'Saber qué documento pedir y cuánto tarda.',
     vozId: null,
@@ -181,7 +181,7 @@ export const CASES: MockCase[] = [
     id: 'c-1',
     unitId: 'un-2',
     titulo: 'Cita reprogramada dos veces',
-    personaSimulada: 'Rosa, ciudadana simulada con IA: molesta porque le cambiaron la cita dos veces.',
+    personaSimulada: 'Rosa, molesta porque le cambiaron la cita dos veces.',
     situacion: 'Una ciudadana a la que le cambiaron la cita dos veces. Pidió permiso en su trabajo y lo perdió.',
     objetivo: 'Una fecha que sí se cumpla y saber qué debe traer.',
     vozId: null,
@@ -196,7 +196,7 @@ export const CASES: MockCase[] = [
     id: 'c-2',
     unitId: 'un-4',
     titulo: 'Turno perdido',
-    personaSimulada: 'Hernando, ciudadano simulado con IA: llamó tres veces y nadie le contestó.',
+    personaSimulada: 'Hernando, llamó tres veces y nadie le contestó.',
     situacion: 'Perdió su turno porque la fila virtual se cayó y quiere que lo atiendan ya.',
     objetivo: 'Que le den un turno nuevo sin volver a empezar.',
     vozId: null,
@@ -207,7 +207,7 @@ export const CASES: MockCase[] = [
     id: 'c-3',
     unitId: 'un-3',
     titulo: 'Trámite que no conoces',
-    personaSimulada: 'Gloria, ciudadana simulada con IA: pide un trámite que no es de esta entidad.',
+    personaSimulada: 'Gloria, pide un trámite que no es de esta entidad.',
     situacion: 'Pide un permiso que lo expide otra entidad del Distrito.',
     objetivo: 'Saber a dónde ir sin dar vueltas.',
     vozId: null,
@@ -218,7 +218,7 @@ export const CASES: MockCase[] = [
     id: 'c-4',
     unitId: 'un-5',
     titulo: 'Vecino que grita',
-    personaSimulada: 'Óscar, ciudadano simulado con IA: llega gritando porque le negaron un trámite.',
+    personaSimulada: 'Óscar, llega gritando porque le negaron un trámite.',
     situacion: 'Le negaron el trámite por un documento vencido y llega alterado a la ventanilla.',
     objetivo: 'Que entienda qué documento renovar y dónde, sin pelear.',
     vozId: null,
@@ -265,7 +265,7 @@ export const DIAGNOSTIC_CASES: MockDiagnosticCase[] = [
 ];
 
 export const DIAGNOSTIC_GREETING =
-  'Hola, soy Sofía, tu tutora con inteligencia artificial. Vas a atender 3 casos cortos con ciudadanos simulados con IA. En el diagnóstico no doy pistas: responde como lo harías en tu puesto. No es una nota.';
+  'Hola, soy Sofía, tu tutora. Vas a atender 3 casos cortos de práctica. En el diagnóstico no doy pistas: responde como lo harías en tu puesto. No es una nota.';
 
 // ---------- intentos sembrados ----------
 

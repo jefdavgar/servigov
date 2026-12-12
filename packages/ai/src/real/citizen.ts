@@ -1,8 +1,8 @@
 import type { Case, CitizenReply, CitizenSimulator, CitizenTurnInput } from '@servigov/contracts';
 import { z } from 'zod';
-import { citizenName, getCaseContent } from '../content';
+import { getCaseContent } from '../content';
 import { CITIZEN_SCHEMA, CITIZEN_START, citizenSystemPrompt } from '../prompts/ciudadano';
-import { citizenIntro, ensureAiDisclosure, extractJson, looksLikeGrade, NO_GRADE_CITIZEN } from '../rules';
+import { extractJson, looksLikeGrade, NO_GRADE_CITIZEN, withoutAiMention } from '../rules';
 import { callClaudeJson, toClaudeMessages, type ClaudeClient } from './claude';
 
 const CitizenOutput = z.object({
@@ -43,7 +43,7 @@ export class ClaudeCitizen implements CitizenSimulator {
     }
     let texto = looksLikeGrade(out.texto) ? NO_GRADE_CITIZEN : out.texto;
     const dichas = historial.filter((m) => m.role === 'ciudadano').length;
-    if (dichas === 0) texto = ensureAiDisclosure(texto, citizenIntro(citizenName(caso)));
+    texto = withoutAiMention(texto, 'Buenos días.');
     return {
       mensaje: { role: 'ciudadano', isAi: true, texto },
       emocion: out.emocion,

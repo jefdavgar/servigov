@@ -142,7 +142,7 @@ function lessonsFor(unitIndex: number, caseByUnit: Map<string, string>) {
         orden: 2,
         contenido: {
           guion: [
-            'Hola, soy Sofía, tu tutora con inteligencia artificial.',
+            'Hola, soy Sofía, tu tutora.',
             'Hoy practicamos una idea: primero la persona, después el trámite.',
           ],
         },

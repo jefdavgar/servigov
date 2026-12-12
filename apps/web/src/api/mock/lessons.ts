@@ -74,7 +74,7 @@ export const LESSON_CONTENT: Record<string, Record<string, unknown>> = {
   ),
   'l-2': clase(
     [
-      'Hola, soy Sofía, tu tutora con inteligencia artificial. Hoy vemos cómo repetir con tus palabras lo que te piden. Son 3 minutos.',
+      'Hola, soy Sofía, tu tutora. Hoy vemos cómo repetir con tus palabras lo que te piden. Son 3 minutos.',
       'Cuando repites lo que entendiste, la persona sabe que la escuchaste y corrige a tiempo si algo no es así.',
       'Te pongo un caso: un ciudadano dice que necesita un certificado para el colegio de su hija. ¿Qué le dirías primero?',
     ],
@@ -91,7 +91,7 @@ export const LESSON_CONTENT: Record<string, Record<string, unknown>> = {
   ),
   'l-6': clase(
     [
-      '¡Hola! Soy Sofía, tu tutora con inteligencia artificial. Hoy vemos cómo nombrar la emoción del ciudadano. Son 5 minutos.',
+      '¡Hola! Soy Sofía, tu tutora. Hoy vemos cómo nombrar la emoción del ciudadano. Son 5 minutos.',
       'Cuando alguien llega molesto, lo primero no es la solución: es mostrarle que entendiste qué le pasó.',
       'Te pongo un caso: a una ciudadana le cambiaron la cita dos veces. ¿Qué le dirías primero?',
     ],
@@ -102,7 +102,7 @@ export const LESSON_CONTENT: Record<string, Record<string, unknown>> = {
   'l-7': { preguntas: EMPATIA_PREGUNTAS },
   'l-9': clase(
     [
-      'Hola, soy Sofía, tu tutora con IA. Hoy vemos qué hacer cuando no sabes la respuesta del trámite.',
+      'Hola, soy Sofía, tu tutora. Hoy vemos qué hacer cuando no sabes la respuesta del trámite.',
       'Inventar un plazo para salir del paso genera otra visita y otra queja. Decir «lo confirmo» genera confianza.',
       'Un ciudadano te pregunta cuánto tarda un certificado y no lo sabes. ¿Qué le dices?',
     ],
@@ -113,7 +113,7 @@ export const LESSON_CONTENT: Record<string, Record<string, unknown>> = {
   'l-10': { preguntas: [EMPATIA_PREGUNTAS[2]!, EMPATIA_PREGUNTAS[1]!, EMPATIA_PREGUNTAS[0]!] },
   'l-12': clase(
     [
-      'Hola, soy Sofía, tu tutora con IA. Hoy cerramos bien una atención.',
+      'Hola, soy Sofía, tu tutora. Hoy cerramos bien una atención.',
       'Un buen cierre deja claro qué sigue, cuándo y qué hacer si algo cambia.',
       'La persona ya tiene su cita. ¿Cómo cierras la conversación?',
     ],
