@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Award, BriefcaseBusiness, Copy, FileDown, Share2, Mail, ShieldCheck } from 'lucide-react';
+import { Award, BriefcaseBusiness, Copy, FileDown, Medal, Share2, Mail, ShieldCheck } from 'lucide-react';
 import { ApiError, type Certificate, type CertificateStatusResponse, type CertificateVerifyResponse, type MyRouteResponse } from '@servigov/contracts';
 import { Badge, Button, buttonClass, Card, EmptyState, Switch } from '@servigov/ui';
 import { api } from '../../api';
@@ -183,53 +183,62 @@ function CertificateView({ data }: { data: Extract<Loaded, { kind: 'ok' }> }) {
   };
   return (
     <div className="cert-page">
-      <PageHeader title="Certificados" subtitle={publico ? `¡Felicitaciones, ${publico.nombre.split(' ')[0]}! Ganaste tu certificado.` : 'Ganaste tu certificado.'} />
+      <PageHeader title="Certificados" subtitle="Se ganan con hitos de tu ruta y se pueden verificar." />
       <div className="cert-grid">
-        <section className="cert-card" aria-labelledby="cert-title">
-          <div className="cert-card__head">
-            <span className="cert-card__seal" aria-hidden="true">
-              <Award size={28} />
-            </span>
-            <Badge tone="ok">Verificable</Badge>
+        <section className="cert-stage" aria-labelledby="cert-congrats">
+          {/* Solo existe con el certificado emitido: lo validó una persona, no la IA. */}
+          <div className="cert-stage__head">
+            <span className="cert-stage__eyebrow">{publico ? `¡Felicitaciones, ${publico.nombre.split(' ')[0]}!` : '¡Felicitaciones!'}</span>
+            <h2 id="cert-congrats" className="sg-t-l">
+              Ganaste tu certificado
+            </h2>
           </div>
-          <span className="sg-t-xs cert-card__eyebrow">Certificado de competencia</span>
-          <h2 id="cert-title" className="sg-t-l">
-            {route.ruta.nombre}
-          </h2>
-          <dl className="cert-card__facts">
-            {publico ? (
-              <div>
-                <dt>Otorgado a</dt>
-                <dd>{publico.nombre}</dd>
-              </div>
-            ) : null}
-            <div>
-              <dt>Emite</dt>
-              <dd>{publico?.entidad ?? 'Tu entidad'}</dd>
+          <section className="cert-card" aria-labelledby="cert-title">
+            <div className="cert-card__head">
+              <span className="cert-card__seal" aria-hidden="true">
+                <Medal size={28} />
+              </span>
+              <Badge tone="ok">Verificable</Badge>
             </div>
-            <div>
-              <dt>Fecha</dt>
-              <dd>{longDate(cert.emitidoEn)}</dd>
-            </div>
-            {cert.codigo ? (
+            <span className="sg-t-xs cert-card__eyebrow">Certificado de competencia</span>
+            <h3 id="cert-title" className="sg-t-l">
+              {route.ruta.nombre}
+            </h3>
+            <dl className="cert-card__facts">
+              {publico ? (
+                <div>
+                  <dt>Otorgado a</dt>
+                  <dd>{publico.nombre}</dd>
+                </div>
+              ) : null}
               <div>
-                <dt>Código de verificación</dt>
-                <dd className="sg-num">{cert.codigo}</dd>
+                <dt>Emite</dt>
+                <dd>{publico?.entidad ?? 'Tu entidad'}</dd>
               </div>
+              <div>
+                <dt>Fecha</dt>
+                <dd>{longDate(cert.emitidoEn)}</dd>
+              </div>
+              {cert.codigo ? (
+                <div>
+                  <dt>Código de verificación</dt>
+                  <dd className="sg-num">{cert.codigo}</dd>
+                </div>
+              ) : null}
+            </dl>
+            {cert.unidades?.length ? (
+              <ul className="cert-units" aria-label="Unidades validadas">
+                {cert.unidades.map((u) => (
+                  <li key={u.unitId}>
+                    <ShieldCheck size={16} aria-hidden="true" />
+                    <span>
+                      <b>{u.titulo}</b> · validó {u.validadoPor.nombre}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             ) : null}
-          </dl>
-          {cert.unidades?.length ? (
-            <ul className="cert-units" aria-label="Unidades validadas">
-              {cert.unidades.map((u) => (
-                <li key={u.unitId}>
-                  <ShieldCheck size={16} aria-hidden="true" />
-                  <span>
-                    <b>{u.titulo}</b> · validó {u.validadoPor.nombre}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          </section>
         </section>
         <aside className="cert-side" aria-label="Úsalo donde cuenta">
           <Card className="stack-card">

@@ -168,6 +168,7 @@ describe('M22/D08 · certificado y verificación', () => {
     expect(issue).not.toHaveBeenCalled();
     expect(screen.queryByText(/Código de verificación/)).toBeNull();
     expect(screen.queryByRole('link', { name: 'Agregar a mi hoja de vida' })).toBeNull();
+    expect(screen.queryByText(/Felicitaciones/)).toBeNull();
   });
 
   it('con la ruta validada, el certificado se emite solo al tocar «Solicitar certificado»', async () => {
@@ -191,6 +192,9 @@ describe('M22/D08 · certificado y verificación', () => {
     renderAt('/app/certificado');
     expect(await screen.findByText('SG-7Q2K-AR41')).toBeTruthy();
     expect(issue).not.toHaveBeenCalled();
+    // H-07: cabecera oscura de felicitación solo con el certificado emitido.
+    expect(screen.getByRole('heading', { level: 2, name: 'Ganaste tu certificado' })).toBeTruthy();
+    expect(screen.getByText('¡Felicitaciones, Andrea!')).toBeTruthy();
   });
 
   it('la verificación pública muestra solo nombre, ruta, entidad y fecha; un código falso no existe', async () => {
