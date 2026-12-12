@@ -37,9 +37,9 @@ Criterios por pantalla: mismo contenido y jerarquía · un paso principal y un s
 | 8 | M22 / D08 | Movil-Certificado · App-Certificado | ✅ | ✅ | [ ] |
 | 8 | D09 | App-HojaVida | ✅ | ✅ | [ ] |
 | 8 | M23 / D10 | Movil-Avance · App-Avance | ✅ | ✅ | [ ] |
-| 9 | D14 | Panel-Rutas | Diseñar una ruta (P1) | [ ] | [ ] |
-| 9 | D11 | Panel-Tablero | Tablero del líder (P1) | [ ] | [ ] |
-| 9 | D13 | Panel-Casos | Lecciones y casos | [ ] | [ ] |
+| 9 | D14 | Panel-Rutas | Diseñar una ruta (P1) | ✅ | ✅ |
+| 9 | D11 | Panel-Tablero | Tablero del líder (P1) | ✅ | ✅ |
+| 9 | D13 | Panel-Casos | Lecciones y casos | ✅ | ✅ |
 | — | M24 | Movil-Estados | Sin conexión, vacíos y errores | [ ] | [ ] |
 
 Notas del prototipo: M06-M09 aún no tienen versión de escritorio; las cifras del tablero D11 son de ejemplo; lecciones y casos son ejemplos de interfaz (el contenido lo define el equipo).
@@ -68,3 +68,9 @@ Revisado en 390 y 1440 con el cliente simulado; consola sin errores ni avisos en
 Revisado en 390 y 1440 con el cliente simulado y, en modo http contra la API local (PGlite de prueba, IA y voz simuladas), el diagnóstico, la clase con Sofía, el quiz, el certificado (409) y la verificación. Sin scroll horizontal en 390; un solo botón primario por pantalla; solo tokens; Sofía y los ciudadanos con marca IA; el diagnóstico no muestra números y su ruta queda «sugerida · tu mentora la confirmará»; el quiz no afecta el certificado.
 - Voz: `VozCliente` simulado en mock y real (credencial de `/voice/session` + getUserMedia/MediaRecorder); la voz a texto de ElevenLabs queda como TODO en `apps/web/src/voz/real.ts`. Sin micrófono o sin permiso, M08, M13 y M18 pasan a escribir con el motivo; siempre está «Responder escribiendo».
 - Resueltos los pendientes de QA de los pasos 4-6 (tabla de arriba).
+
+## Notas de la pasada QA (paso 9, 12-dic)
+Revisado en 390 y 1440 con el cliente simulado: sin scroll horizontal en 390, controles de ≥ 44 px, un solo botón primario por pantalla, solo tokens, consola sin errores. En modo http contra la API local (PGlite de prueba): D11 con datos de la semilla, D13 (Carlos crea el borrador del predial con fuente citada y sin «Aprobar»; Diana lo aprueba).
+- D14 en http muestra «El diseñador de rutas aún no está disponible»: la API no tiene `GET/PUT /admin/routes/:id`.
+- D13 en http con el rol contenido: la unidad sale «Unidad sin nombre» porque contenido no tiene de dónde leer el catálogo de unidades (falta `AdminCasesResponse.unidades`). La consola muestra 403/404 de red de esos respaldos.
+- Arreglados: foco al título del caso al elegirlo o crearlo (en 390 el detalle queda debajo); fila de unidad en D14 a 390 (el título quedaba en una columna angosta); D14 muestra «sin permiso» a la mentora en vez de quedarse cargando.
