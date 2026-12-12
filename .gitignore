@@ -1,0 +1,22 @@
+# Solo local: herramientas de las sesiones y notas privadas
+.claude/
+CLAUDE.local.md
+
+# Secretos
+.env
+.env.*
+!.env.example
+
+# Dependencias y builds
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+
+# Capturas grandes de QA (se guardan, no se suben en bloque)
+qa/capturas/*.png
+
+# Sistema
+.DS_Store
+Thumbs.db
