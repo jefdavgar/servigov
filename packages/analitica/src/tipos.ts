@@ -224,6 +224,8 @@ const num = (x: unknown) => Number(x); // ClickHouse devuelve UInt64 como texto 
 
 export const terminarAvance = (rows: AgregadoAvance[]): AvanceRuta[] =>
   rows
+    // Eventos sin ruta (sesiones, nivel subido, acceso…) no son una fila de avance por ruta.
+    .filter((r) => r.route_id !== '')
     .map((r) => ({
       entityId: r.entity_id,
       routeId: r.route_id,
