@@ -15,3 +15,4 @@
 | 2026-12-12 | D15 | Bandeja ordenada por prioridad de la regla 3 y luego el más antiguo. | Specs §3 regla 3, igual que la API. |
 | 2026-12-12 | D15 | «Leer la conversación» (desplegable) en vez de «Escuchar». | La práctica es por chat; la voz llega en el paso 7. La API aún no llena la transcripción en la bandeja. |
 | 2026-12-12 | M06 | La bienvenida con Sofía solo se muestra a servidores; mentora y líder van a su panel. | Sofía acompaña la ruta de aprendizaje, no el panel. |
+| 2026-12-12 | Landing / M01 | La notificación de Sofía y «Abrir Servigov» van como banda «Llega al teléfono» dentro de la portada, sin la nota de racha. | M01 es una pantalla del sistema del teléfono; en la web real es una sección; no hay datos de racha. |
