@@ -16,3 +16,15 @@
 | 2026-12-12 | D15 | «Leer la conversación» (desplegable) en vez de «Escuchar». | La práctica es por chat; la voz llega en el paso 7. La API aún no llena la transcripción en la bandeja. |
 | 2026-12-12 | M06 | La bienvenida con Sofía solo se muestra a servidores; mentora y líder van a su panel. | Sofía acompaña la ruta de aprendizaje, no el panel. |
 | 2026-12-12 | Landing / M01 | La notificación de Sofía y «Abrir Servigov» van como banda «Llega al teléfono» dentro de la portada, sin la nota de racha. | M01 es una pantalla del sistema del teléfono; en la web real es una sección; no hay datos de racha. |
+| 2026-12-12 | M07–M09 | El diagnóstico vive en `/bienvenida/diagnostico`, después de la bienvenida (si la ruta tiene diagnóstico); «Después» lleva a la ruta. | M06-M09 no tienen versión de escritorio; se centra igual que la bienvenida. |
+| 2026-12-12 | M09 | «Sugerida para saltar» y «Sugerida · tu mentora la confirmará» en vez de «Validada en el diagnóstico»; fortalezas y focos sin números. | La IA propone y una persona valida: la ruta queda pendiente hasta que la confirma la mentora. |
+| 2026-12-12 | M08 / M18 | El nombre del ciudadano del diagnóstico es «Ciudadano simulado» (sin inicial propia). | Los mensajes del diagnóstico no traen el nombre del caso. |
+| 2026-12-12 | M11 | Sin archivo de video: el reproductor avanza 10× con capítulos y la pausa con pregunta. | La API manda `url: null`; la pausa sí se califica en la API. |
+| 2026-12-12 | M12 / M13 / D04 | «Tengo una pregunta» abre escribir; las teclas de micrófono y subtítulos son el botón de hablar y el de subtítulos. | La clase en vivo es pulsar para hablar; escribir es la alternativa obligatoria. |
+| 2026-12-12 | M14 | El resultado sale de lo que califica la API en cada respuesta; el front nunca conoce la correcta. | La API no devuelve las respuestas correctas. |
+| 2026-12-12 | M22 / D08 | El certificado se pide al abrir la pantalla; si falta algo, se muestra la lista que devuelve el 409. Sin «Tus próximos certificados». | Solo existe si la API lo emite; la API no tiene otros certificados todavía. |
+| 2026-12-12 | M22 / D09 | Los destinos (hoja de vida, LinkedIn, correo, PDF) van en la pantalla D09 también en 390, y el ícono de LinkedIn es genérico. | Una pantalla para elegir destinos; sin logos de marcas. |
+| 2026-12-12 | D09 | «Agregar en N lugares» no envía nada: avisa que SIGEP, LinkedIn y correo se conectan después; PDF abre imprimir. | P1 sin integraciones; nada se envía sin conexión real. |
+| 2026-12-12 | M23 / D10 | Sin racha ni XP; la mejora compara la primera y la última práctica validada por la mentora. | La API no tiene racha ni XP; solo cuenta lo validado por una persona. |
+| 2026-12-12 | D15 | Chip «Sugerencia de Jev» con sus razones, debajo de «Por qué está aquí». | Jev solo ordena (`vinculante: false`); la decisión es de la mentora. |
+| 2026-12-12 | /verificar/:codigo | Página pública nueva, sin tablero. | Pedida en el paso 8; muestra solo nombre, ruta, entidad y fecha. |
