@@ -140,3 +140,43 @@
 /* ---------- calificación de la sesión ---------- */
 .rate { display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); }
 .rate__note { margin: 0; }
+
+/* ---------- visibilidad por ancho ---------- */
+@media (min-width: 768px) { .solo-movil { display: none !important; } }
+@media (max-width: 767px) { .solo-pc { display: none !important; } }
+
+/* ---------- progreso: chips, racha, insignia, habilidades ---------- */
+.prog-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.prog-chip { min-height: 36px; padding: 0 var(--sp-3); }
+.prog-chip--nivel svg { color: var(--b600); }
+.prog-chip--xp svg { color: var(--v700); }
+.prog-chip--racha svg { color: #E0661B; }
+.prog-chip--hoy { background: var(--a50); border-color: var(--a100); }
+.racha-card { display: flex; align-items: center; gap: var(--sp-3); }
+.racha-card__ico { flex: none; color: #E0661B; }
+.badge-card { display: flex; align-items: center; gap: var(--sp-3); }
+.badge-card__medal { flex: none; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--a100); color: var(--a800); box-shadow: inset 0 0 0 3px var(--a500); }
+.badge-card--compact .badge-card__medal { width: 44px; height: 44px; }
+.atajos { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.atajo { text-decoration: none; }
+.atajo:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.skill-group { display: flex; flex-direction: column; gap: var(--sp-3); }
+.skill-head { display: flex; flex-direction: column; gap: var(--sp-1); }
+.skill-head__row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.skill-head__title { margin: 0; color: var(--ink); }
+.unit-done { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-radius: var(--rad-m); background: var(--g50); border: 1px solid var(--g100); }
+.unit-done__ico { flex: none; color: var(--g700); }
+.unit-done__text { flex: 1; }
+.unit-done__title { margin: 0; font-size: var(--fs-body); color: var(--ink); }
+
+/* ---------- repaso de hoy ---------- */
+.repaso { background: var(--white); border: 1px solid var(--v100); border-radius: var(--rad-l); box-shadow: var(--sh1); padding: var(--sp-4) var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-3); }
+.repaso__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); }
+.repaso__head .sg-eyebrow { margin: 0; color: var(--v700); }
+.repaso__title { margin: 0; color: var(--ink); }
+.repaso__q { margin: 0; font-weight: 600; color: var(--text); }
+.repaso__opts { display: flex; flex-direction: column; gap: var(--sp-2); }
+.repaso__result { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.repaso__result li { display: flex; align-items: flex-start; gap: var(--sp-2); }
+.repaso__result .is-ok svg { color: var(--g700); flex: none; }
+.repaso__result .is-no svg { color: var(--r700); flex: none; }
