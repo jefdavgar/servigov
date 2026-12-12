@@ -76,6 +76,9 @@ export const toCase = (r: typeof s.cases.$inferSelect): Case => ({
 });
 
 export type AttemptRow = typeof s.attempts.$inferSelect;
+export type DiagnosticRow = typeof s.diagnostics.$inferSelect;
+export type CertificateRow = typeof s.certificates.$inferSelect;
+export type CaseRow = typeof s.cases.$inferSelect;
 
 export const toAttempt = (r: AttemptRow): Attempt => ({
   id: r.id,
@@ -195,7 +198,33 @@ export function createRepos(db: Db) {
         conds.push(or(ilike(s.users.nombre, like), ilike(s.users.email, like))!);
       }
       const rows = await db.select().from(s.users).where(and(...conds)).orderBy(asc(s.users.nombre));
-      return rows.map((r) => ({ ...toUser(r), ultimoIngresoEn: r.ultimoIngresoEn }));
+      return rows.map((r) => ({ ...toUser(r), ultimoIngresoEn: r.ultimoIngresoEn, invitadoEn: r.invitadoEn }));
+    },
+
+    /** Datos de acceso de una persona (no salen por la API tal cual). */
+    async userAccess(id: string) {
+      const r = one(
+        await db
+          .select({ ultimoIngresoEn: s.users.ultimoIngresoEn, invitadoEn: s.users.invitadoEn, datosAutorizadosEn: s.users.datosAutorizadosEn })
+          .from(s.users)
+          .where(eq(s.users.id, id)),
+      );
+      return r;
+    },
+
+    async activateUser(id: string, data: { nombre: string; canal: Channel; now: Date }): Promise<User | null> {
+      const r = one(
+        await db
+          .update(s.users)
+          .set({ nombre: data.nombre, canal: data.canal, datosAutorizadosEn: data.now })
+          .where(eq(s.users.id, id))
+          .returning(),
+      );
+      return r && toUser(r);
+    },
+
+    async markInvited(id: string, now: Date) {
+      await db.update(s.users).set({ invitadoEn: now }).where(eq(s.users.id, id));
     },
 
     // ---------- códigos de acceso ----------
@@ -280,7 +309,10 @@ export function createRepos(db: Db) {
       const ls = unitIds.length
         ? await db.select().from(s.lessons).where(inArray(s.lessons.unitId, unitIds)).orderBy(asc(s.lessons.orden))
         : [];
-      const cs = unitIds.length ? await db.select().from(s.cases).where(inArray(s.cases.unitId, unitIds)) : [];
+      // Solo casos aprobados por una persona: un borrador nunca aparece en la práctica.
+      const cs = unitIds.length
+        ? await db.select().from(s.cases).where(and(inArray(s.cases.unitId, unitIds), eq(s.cases.estado, 'aprobado')))
+        : [];
       return ru.map((r) => ({
         unidad: toUnit(r.units),
         orden: r.route_units.orden,
@@ -293,6 +325,38 @@ export function createRepos(db: Db) {
     async getCase(id: string): Promise<Case | null> {
       const r = one(await db.select().from(s.cases).where(eq(s.cases.id, id)));
       return r && toCase(r);
+    },
+
+    async unitExists(id: string): Promise<boolean> {
+      return (await db.select({ id: s.units.id }).from(s.units).where(eq(s.units.id, id))).length === 1;
+    },
+
+    // ---------- casos propuestos desde fichas SUIT ----------
+    async createDraftCase(c: Case & { borrador: Record<string, unknown>; creadoPor: string }) {
+      const [r] = await db.insert(s.cases).values({ ...c, estado: 'borrador' }).returning();
+      return r!;
+    },
+
+    async getCaseRow(id: string) {
+      return one(await db.select().from(s.cases).where(eq(s.cases.id, id)));
+    },
+
+    /** Aprueba solo si sigue en borrador; null si ya estaba aprobado. */
+    async approveCase(id: string, borrador: Record<string, unknown>, aprobadoPor: string, aprobadoEn: Date) {
+      return one(
+        await db
+          .update(s.cases)
+          .set({ estado: 'aprobado', borrador, aprobadoPor, aprobadoEn })
+          .where(and(eq(s.cases.id, id), eq(s.cases.estado, 'borrador')))
+          .returning(),
+      );
+    },
+
+    /** Casos que salieron de una ficha (con borrador), los más recientes primero. */
+    async listSourcedCases(estado?: 'borrador' | 'aprobado') {
+      const conds = [sql`${s.cases.borrador} is not null`];
+      if (estado) conds.push(eq(s.cases.estado, estado));
+      return db.select().from(s.cases).where(and(...conds)).orderBy(asc(s.cases.titulo));
     },
 
     // ---------- intentos ----------
@@ -420,9 +484,158 @@ export function createRepos(db: Db) {
       }));
     },
 
+    async setSkippedUnits(userId: string, routeId: string, unidadesSaltadas: string[]) {
+      await db
+        .update(s.enrollments)
+        .set({ unidadesSaltadas })
+        .where(and(eq(s.enrollments.userId, userId), eq(s.enrollments.routeId, routeId)));
+    },
+
+    async getLesson(id: string): Promise<Lesson | null> {
+      const r = one(await db.select().from(s.lessons).where(eq(s.lessons.id, id)));
+      return r && toLesson(r);
+    },
+
+    // ---------- avance de lecciones ----------
+    async getLessonProgress(userId: string, lessonId: string) {
+      return one(await db.select().from(s.lessonProgress).where(and(eq(s.lessonProgress.userId, userId), eq(s.lessonProgress.lessonId, lessonId))));
+    },
+
+    /** Guarda el avance; devuelve true si la lección quedó completada por PRIMERA vez. */
+    async saveLessonProgress(
+      ex: Executor,
+      p: { userId: string; lessonId: string; transcripcion: ChatMessage[]; respuestas: Record<string, boolean>; completada: boolean; now: Date },
+    ): Promise<boolean> {
+      const prev = one(
+        await ex.select().from(s.lessonProgress).where(and(eq(s.lessonProgress.userId, p.userId), eq(s.lessonProgress.lessonId, p.lessonId))),
+      );
+      const completadaEn = prev?.completadaEn ?? (p.completada ? p.now : null);
+      await ex
+        .insert(s.lessonProgress)
+        .values({ userId: p.userId, lessonId: p.lessonId, transcripcion: p.transcripcion, respuestas: p.respuestas, completadaEn, actualizadoEn: p.now })
+        .onConflictDoUpdate({
+          target: [s.lessonProgress.userId, s.lessonProgress.lessonId],
+          set: { transcripcion: p.transcripcion, respuestas: p.respuestas, completadaEn, actualizadoEn: p.now },
+        });
+      return !prev?.completadaEn && completadaEn !== null;
+    },
+
+    // ---------- certificados ----------
+    async findCertificate(userId: string, routeId: string) {
+      return one(await db.select().from(s.certificates).where(and(eq(s.certificates.userId, userId), eq(s.certificates.routeId, routeId))));
+    },
+
+    async createCertificate(
+      ex: Executor,
+      c: { userId: string; routeId: string; validadoPor: string; codigo: string; unidades: s.CertificateUnitRecord[]; emitidoEn: Date },
+    ) {
+      const [r] = await ex.insert(s.certificates).values(c).returning();
+      return r!;
+    },
+
+    /** Para la verificación pública: solo nombre, ruta y entidad. */
+    async certificateByCode(codigo: string) {
+      const r = one(
+        await db
+          .select({ c: s.certificates, nombre: s.users.nombre, ruta: s.routes.nombre, entidad: s.entities.nombre })
+          .from(s.certificates)
+          .innerJoin(s.users, eq(s.users.id, s.certificates.userId))
+          .innerJoin(s.routes, eq(s.routes.id, s.certificates.routeId))
+          .innerJoin(s.entities, eq(s.entities.id, s.routes.entityId))
+          .where(eq(s.certificates.codigo, codigo)),
+      );
+      return r;
+    },
+
+    // ---------- diagnóstico ----------
+    async createDiagnostic(d: { userId: string; routeId: string; modo: Mode; casos: string[]; transcripciones: ChatMessage[][]; creadoEn?: Date }) {
+      const [r] = await db.insert(s.diagnostics).values(d).returning();
+      return r!;
+    },
+
+    async getDiagnostic(id: string): Promise<DiagnosticRow | null> {
+      return one(await db.select().from(s.diagnostics).where(eq(s.diagnostics.id, id)));
+    },
+
+    /** Guarda el turno solo si el diagnóstico sigue en curso. */
+    async saveDiagnosticTurn(id: string, casoActual: number, transcripciones: ChatMessage[][]): Promise<DiagnosticRow | null> {
+      return one(
+        await db
+          .update(s.diagnostics)
+          .set({ casoActual, transcripciones })
+          .where(and(eq(s.diagnostics.id, id), eq(s.diagnostics.estado, 'en_curso')))
+          .returning(),
+      );
+    },
+
+    async finishDiagnostic(
+      id: string,
+      f: { fortalezas: string[]; focos: string[]; sugerencia: s.StoredRouteSuggestion; terminadoEn: Date },
+    ): Promise<DiagnosticRow | null> {
+      return one(
+        await db
+          .update(s.diagnostics)
+          .set({ ...f, estado: 'terminado', rutaEstado: 'pendiente' })
+          .where(and(eq(s.diagnostics.id, id), eq(s.diagnostics.estado, 'en_curso')))
+          .returning(),
+      );
+    },
+
+    async latestFinishedDiagnostic(userId: string): Promise<DiagnosticRow | null> {
+      return one(
+        await db
+          .select()
+          .from(s.diagnostics)
+          .where(and(eq(s.diagnostics.userId, userId), eq(s.diagnostics.estado, 'terminado')))
+          .orderBy(desc(s.diagnostics.terminadoEn))
+          .limit(1),
+      );
+    },
+
+    async reviewDiagnosticRoute(id: string, estado: 'confirmada' | 'ajustada', by: string, at: Date) {
+      await db.update(s.diagnostics).set({ rutaEstado: estado, rutaRevisadaPor: by, rutaRevisadaEn: at }).where(eq(s.diagnostics.id, id));
+    },
+
+    /** Diagnósticos terminados con la ruta pendiente de confirmación en la entidad (el último por persona). */
+    async pendingRouteDiagnostics(entityId: string) {
+      const rows = await db
+        .select({ d: s.diagnostics, nombre: s.users.nombre })
+        .from(s.diagnostics)
+        .innerJoin(s.users, eq(s.users.id, s.diagnostics.userId))
+        .where(and(eq(s.users.entityId, entityId), eq(s.diagnostics.estado, 'terminado')))
+        .orderBy(desc(s.diagnostics.terminadoEn));
+      const seen = new Set<string>();
+      return rows
+        .filter((r) => (seen.has(r.d.userId) ? false : (seen.add(r.d.userId), true)))
+        .filter((r) => r.d.rutaEstado === 'pendiente');
+    },
+
     // ---------- eventos ----------
-    async addEvent(ex: Executor, userId: string, tipo: string, payload: Record<string, unknown> = {}) {
-      await ex.insert(s.events).values({ userId, tipo, payload });
+    /** Guarda el evento (fuente de verdad) y devuelve su id y fecha para copiarlo a la analítica. */
+    async addEvent(ex: Executor, userId: string, tipo: string, payload: Record<string, unknown> = {}, creadoEn?: Date) {
+      const [r] = await ex
+        .insert(s.events)
+        .values({ userId, tipo, payload, ...(creadoEn ? { creadoEn } : {}) })
+        .returning({ id: s.events.id, creadoEn: s.events.creadoEn });
+      return { id: r!.id, creadoEn: iso(r!.creadoEn) };
+    },
+
+    /** Eventos con la entidad de la persona (para volver a copiar a la analítica). */
+    async eventsWithEntity(filter: { tipos?: string[] } = {}) {
+      const rows = await db
+        .select({ e: s.events, entityId: s.users.entityId })
+        .from(s.events)
+        .innerJoin(s.users, eq(s.users.id, s.events.userId))
+        .where(filter.tipos?.length ? inArray(s.events.tipo, filter.tipos) : undefined)
+        .orderBy(asc(s.events.creadoEn));
+      return rows.map((r) => ({
+        id: r.e.id,
+        userId: r.e.userId,
+        entityId: r.entityId,
+        tipo: r.e.tipo,
+        payload: r.e.payload,
+        creadoEn: iso(r.e.creadoEn),
+      }));
     },
 
     async userIdsWithEvent(userIds: string[], tipo: string): Promise<Set<string>> {
@@ -432,6 +645,19 @@ export function createRepos(db: Db) {
         .from(s.events)
         .where(and(inArray(s.events.userId, userIds), eq(s.events.tipo, tipo)));
       return new Set(rows.map((r) => r.userId));
+    },
+
+    /** Fecha del último evento de ese tipo de la persona (null si no hay). */
+    async lastEventAt(userId: string, tipo: string): Promise<Date | null> {
+      const r = one(
+        await db
+          .select({ creadoEn: s.events.creadoEn })
+          .from(s.events)
+          .where(and(eq(s.events.userId, userId), eq(s.events.tipo, tipo)))
+          .orderBy(desc(s.events.creadoEn))
+          .limit(1),
+      );
+      return r?.creadoEn ?? null;
     },
 
     async eventPayloads(userId: string, tipo: string): Promise<Record<string, unknown>[]> {

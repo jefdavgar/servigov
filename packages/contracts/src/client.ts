@@ -43,6 +43,21 @@ export interface ApiClient {
   adminGetRoute(id: Id): Promise<A.AdminRouteResponse>;
   /** P1 */
   adminUpdateRoute(id: Id, body: A.AdminRouteUpdateRequest): Promise<A.AdminRouteResponse>;
+
+  // Aditivos (frente API, segunda tanda): opcionales hasta que el front los implemente.
+  adminDashboard?(query?: A.AdminDashboardQuery): Promise<A.AdminDashboardResponse>;
+  adminLearnerRoute?(userId: Id): Promise<A.AdminLearnerRouteResponse>;
+  adminUpdateLearnerRoute?(userId: Id, body: A.AdminLearnerRouteUpdateRequest): Promise<A.AdminLearnerRouteResponse>;
+  adminPendingRoutes?(): Promise<A.AdminPendingRoutesResponse>;
+  /** Público, sin sesión. */
+  verifyCertificate?(code: string): Promise<A.CertificateVerifyResponse>;
+  meActivate?(body: A.MeActivateRequest): Promise<A.MeActivateResponse>;
+  myAttempts?(): Promise<A.MyAttemptsResponse>;
+  adminResendInvitation?(userId: Id): Promise<A.AdminResendInvitationResponse>;
+  adminTramites?(query?: A.AdminTramitesQuery): Promise<A.AdminTramitesResponse>;
+  adminCases?(query?: A.AdminCasesQuery): Promise<A.AdminCasesResponse>;
+  adminCaseFromTramite?(body: A.AdminCaseFromTramiteRequest): Promise<A.AdminCaseDraftResponse>;
+  adminApproveCase?(caseId: Id): Promise<A.AdminCaseDraftResponse>;
 }
 
 /** Error que lanzan ambas implementaciones del cliente. */

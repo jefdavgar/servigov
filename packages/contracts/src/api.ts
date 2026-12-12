@@ -41,11 +41,17 @@ export const AuthVerifyResponse = z.object({
   usuario: User,
   /** Primera entrada: el front lleva a `/bienvenida` (diagnóstico). */
   primeraVez: z.boolean(),
+  /** Aditivo (frente API): false = falta activar la cuenta (nombre, canal y autorización de datos, M03/D02). */
+  cuentaActivada: z.boolean().optional(),
 });
 export type AuthVerifyResponse = z.infer<typeof AuthVerifyResponse>;
 
 /** Sesión actual (para que el front sepa quién entró sin leer la cookie httpOnly). */
-export const AuthMeResponse = z.object({ usuario: User });
+export const AuthMeResponse = z.object({
+  usuario: User,
+  /** Aditivo (frente API): false = falta activar la cuenta (M03/D02). */
+  cuentaActivada: z.boolean().optional(),
+});
 export type AuthMeResponse = z.infer<typeof AuthMeResponse>;
 /** Cierre de sesión: borra la cookie. */
 export const AuthLogoutResponse = z.object({ ok: z.literal(true) });
@@ -142,17 +148,41 @@ export const MyRouteResponse = z.object({
 });
 export type MyRouteResponse = z.infer<typeof MyRouteResponse>;
 
+/**
+ * Ruta sugerida por el diagnóstico (Jev, track B). Se aplica de inmediato (specs §3 regla 4)
+ * y queda `pendiente` hasta que la mentora o el admin la confirma o la ajusta.
+ */
+export const DiagnosticRouteSuggestion = z.object({
+  /** Unidades que conviene hacer (incluye siempre las obligatorias). */
+  sugeridas: z.array(Id),
+  /** Opcionales que se proponen saltar (son las que quedan saltadas al aplicar). */
+  saltables: z.array(Id),
+  /** Jev no estuvo seguro: no se saltan y decide una persona. */
+  paraPersona: z.array(Id),
+  estado: z.enum(['pendiente', 'confirmada', 'ajustada']),
+  revisadaPor: PersonRef.nullable(),
+  revisadaEn: IsoDateTime.nullable(),
+});
+export type DiagnosticRouteSuggestion = z.infer<typeof DiagnosticRouteSuggestion>;
+
 /** El diagnóstico nunca se muestra como nota: solo fortalezas, focos y la ruta resultante. */
 export const DiagnosticFinishResponse = z.object({
   ruta: MyRouteResponse,
   fortalezas: z.array(z.string()),
   focos: z.array(z.string()),
   unidadesSaltadas: z.array(Id),
+  /** Aditivo (frente API): la sugerencia y su estado de confirmación humana. */
+  sugerencia: DiagnosticRouteSuggestion.optional(),
 });
 export type DiagnosticFinishResponse = z.infer<typeof DiagnosticFinishResponse>;
 
 // ---------- lecciones ----------
-export const LessonResponse = z.object({ leccion: Lesson });
+export const LessonResponse = z.object({
+  /** Sin respuestas correctas del quiz ni de las pausas del video. */
+  leccion: Lesson,
+  /** Aditivo (frente API): avance de la persona en la lección (para retomar la clase con Sofía). */
+  progreso: z.object({ completada: z.boolean(), mensajes: z.array(ChatMessage) }).optional(),
+});
 export type LessonResponse = z.infer<typeof LessonResponse>;
 
 export const LessonAnswerRequest = z.object({
@@ -218,6 +248,8 @@ export const VoiceSessionResponse = z.object({
   token: z.string().min(1),
   expiraEn: IsoDateTime,
   vozId: z.string().nullable(),
+  /** Aditivo (frente API): true = credencial falsa del modo simulado (no sirve con ElevenLabs). */
+  simulada: z.boolean().optional(),
 });
 export type VoiceSessionResponse = z.infer<typeof VoiceSessionResponse>;
 
@@ -249,6 +281,20 @@ export const ReviewQueueItem = z.object({
   prioridad: z.array(ReviewPriorityReason),
   /** Aditivo (frente web): conversación completa para que la mentora la lea antes de decidir. */
   transcripcion: z.array(ChatMessage).optional(),
+  /**
+   * Aditivo (frente API): sugerencia de Jev (TypeSafe). Solo desempata dentro del orden de
+   * `prioridad` y agrega señales; nunca aprueba, califica ni certifica. Falta si Jev falló.
+   */
+  sugerencia: z
+    .object({
+      prioridad: z.enum(['revision_prioritaria', 'revision_normal', 'persona']),
+      /** Texto corto para la mentora («Revisión prioritaria», «Lo decide una persona»…). */
+      etiqueta: z.string(),
+      /** Códigos estables para chips: `baja_confianza`, `intento_manipulacion`, `info_no_coincide`… */
+      razones: z.array(z.string()),
+      vinculante: z.literal(false),
+    })
+    .optional(),
 });
 export type ReviewQueueItem = z.infer<typeof ReviewQueueItem>;
 export const ReviewsResponse = z.object({ items: z.array(ReviewQueueItem) });
@@ -298,10 +344,25 @@ export const CertificateNotReady = z.object({
   error: z.object({
     code: z.literal('certificado_no_disponible'),
     message: z.string(),
-    details: z.object({ unidadesPendientes: z.array(Id) }),
+    details: z.object({
+      unidadesPendientes: z.array(Id),
+      /** Aditivo (frente API): por qué no se puede certificar todavía. */
+      razon: z.enum(['faltan_unidades_validadas', 'sin_unidades_logradas']).optional(),
+    }),
   }),
 });
 export type CertificateNotReady = z.infer<typeof CertificateNotReady>;
+
+/** Aditivo (frente API): verificación pública. Sin datos personales salvo el nombre y la ruta. */
+export const CertificateVerifyResponse = z.object({
+  valido: z.literal(true),
+  codigo: z.string(),
+  nombre: z.string(),
+  ruta: z.string(),
+  entidad: z.string(),
+  emitidoEn: IsoDateTime,
+});
+export type CertificateVerifyResponse = z.infer<typeof CertificateVerifyResponse>;
 
 // ---------- admin: rutas (P1) ----------
 export const AdminRouteResponse = z.object({ ruta: Route, unidades: z.array(RouteUnit) });
@@ -316,3 +377,169 @@ export const AdminRouteUpdateRequest = z.object({
     .optional(),
 });
 export type AdminRouteUpdateRequest = z.input<typeof AdminRouteUpdateRequest>;
+
+// ---------- admin: tablero (aditivo, frente API) ----------
+/** Filtros del tablero. La entidad sale de la sesión (admin y mentora ven solo la suya). */
+export const AdminDashboardQuery = z.object({
+  routeId: Id.optional(),
+  desde: IsoDateTime.optional(),
+  hasta: IsoDateTime.optional(),
+});
+export type AdminDashboardQuery = z.input<typeof AdminDashboardQuery>;
+
+/** Las 5 consultas de `packages/analitica`. Solo ids y números; la nota que cuenta es la de la mentora. */
+export const AdminDashboardResponse = z.object({
+  entityId: Id,
+  /** `memoria` (desarrollo) o `clickhouse`. */
+  fuente: z.enum(['memoria', 'clickhouse']),
+  avancePorRuta: z.array(
+    z.object({
+      entityId: Id,
+      routeId: Id,
+      inscritos: z.number().int().min(0),
+      leccionesCompletadas: z.number().int().min(0),
+      practicasEnviadas: z.number().int().min(0),
+      practicasValidadas: z.number().int().min(0),
+      servidoresConValidacion: z.number().int().min(0),
+      certificados: z.number().int().min(0),
+      avanceCertificacion: z.number().min(0).nullable(),
+    }),
+  ),
+  criteriosDebiles: z.array(z.object({ criterio: CriterionId, promedioMentora: z.number().nullable(), revisiones: z.number().int().min(0) })),
+  tiempoHastaValidacion: z.array(
+    z.object({ entityId: Id, revisiones: z.number().int().min(0), promedioMinutos: z.number(), medianaMinutos: z.number(), maximoMinutos: z.number() }),
+  ),
+  tasaDeAjuste: z.array(
+    z.object({
+      entityId: Id,
+      revisiones: z.number().int().min(0),
+      ajustadas: z.number().int().min(0),
+      tasaAjuste: z.number().nullable(),
+      deltaPromedio: z.number().nullable(),
+      sinPropuesta: z.number().int().min(0),
+    }),
+  ),
+  certificadosEmitidos: z.array(z.object({ entityId: Id, routeId: Id, mes: z.string(), certificados: z.number().int().min(0) })),
+});
+export type AdminDashboardResponse = z.infer<typeof AdminDashboardResponse>;
+
+// ---------- admin: ruta de un servidor (aditivo, frente API) ----------
+/** Unidades de la ruta de un servidor: la mentora arma el plan (D15/M21) y confirma la ruta del diagnóstico. */
+export const AdminLearnerRouteResponse = z.object({
+  servidor: PersonRef,
+  ruta: Route,
+  unidades: z.array(
+    z.object({
+      unidad: Unit,
+      orden: z.number().int().min(0),
+      obligatoria: z.boolean(),
+      saltada: z.boolean(),
+      estado: UnitStatus,
+      /** Lecciones de la unidad (para enlazar el plan a una lección). */
+      lecciones: z.array(z.object({ id: Id, titulo: z.string(), tipo: Lesson.shape.tipo })),
+    }),
+  ),
+  avance: Score,
+  /** Último diagnóstico terminado (sin notas: fortalezas, focos y la sugerencia). */
+  diagnostico: z
+    .object({
+      fortalezas: z.array(z.string()),
+      focos: z.array(z.string()),
+      sugerencia: DiagnosticRouteSuggestion,
+      terminadoEn: IsoDateTime,
+    })
+    .nullable(),
+});
+export type AdminLearnerRouteResponse = z.infer<typeof AdminLearnerRouteResponse>;
+
+/** La mentora o el admin confirma (misma lista) o ajusta las unidades saltadas. Solo opcionales. */
+export const AdminLearnerRouteUpdateRequest = z.object({ unidadesSaltadas: z.array(Id) });
+export type AdminLearnerRouteUpdateRequest = z.input<typeof AdminLearnerRouteUpdateRequest>;
+
+/** Rutas de diagnóstico que esperan confirmación humana en la entidad. */
+export const AdminPendingRoutesResponse = z.object({
+  items: z.array(z.object({ servidor: PersonRef, terminadoEn: IsoDateTime, sugerencia: DiagnosticRouteSuggestion })),
+});
+export type AdminPendingRoutesResponse = z.infer<typeof AdminPendingRoutesResponse>;
+
+// ---------- cuenta e intentos propios (aditivo, frente API) ----------
+/** Activar la cuenta del invitado (M03/D02): confirma nombre y canal y autoriza el tratamiento de datos. */
+export const MeActivateRequest = z.object({
+  nombre: z.string().trim().min(1).max(120),
+  canal: Channel,
+  /** Debe ser true: sin autorización no se activa la cuenta. */
+  autorizaDatos: z.literal(true),
+});
+export type MeActivateRequest = z.input<typeof MeActivateRequest>;
+export const MeActivateResponse = z.object({ usuario: User, activadaEn: IsoDateTime });
+export type MeActivateResponse = z.infer<typeof MeActivateResponse>;
+
+/** Prácticas propias con su estado. La nota solo aparece si una persona la validó. */
+export const MyAttemptsResponse = z.object({
+  intentos: z.array(
+    z.object({
+      attemptId: Id,
+      caso: z.object({ id: Id, titulo: z.string() }).nullable(),
+      modo: Mode,
+      estado: AttemptState,
+      creadoEn: IsoDateTime,
+      validado: z.boolean(),
+      /** null mientras no la valide una persona. */
+      totalFinal: Score.nullable(),
+      validadoPor: PersonRef.nullable(),
+      /** Ruta de la API con la devolución completa (`GET /api/me/feedback/:attemptId`). */
+      devolucion: z.string(),
+    }),
+  ),
+});
+export type MyAttemptsResponse = z.infer<typeof MyAttemptsResponse>;
+
+/** Reenvío de la invitación a quien aún no ha entrado. */
+export const AdminResendInvitationResponse = z.object({ usuario: User, invitacionEnviada: z.boolean(), estadoAcceso: AccessState });
+export type AdminResendInvitationResponse = z.infer<typeof AdminResendInvitationResponse>;
+
+// ---------- admin: casos desde trámites reales (aditivo, frente API) ----------
+/** Trámites SUIT (Croma o fichas guardadas) para elegir de dónde sale un caso. */
+export const AdminTramitesQuery = z.object({ texto: z.string().trim().max(300).default('') });
+export type AdminTramitesQuery = z.input<typeof AdminTramitesQuery>;
+export const AdminTramitesResponse = z.object({
+  asOf: z.string().nullable(),
+  resultados: z.array(z.object({ id: z.string(), nombre: z.string(), entidad: z.string(), ejemplo: z.boolean() })),
+});
+export type AdminTramitesResponse = z.infer<typeof AdminTramitesResponse>;
+
+export const AdminCaseFromTramiteRequest = z.object({
+  tramiteId: z.string().trim().min(1),
+  /** Unidad de la ruta a la que pertenece el caso. */
+  unitId: Id,
+  canal: Channel.optional(),
+});
+export type AdminCaseFromTramiteRequest = z.input<typeof AdminCaseFromTramiteRequest>;
+
+/** Caso propuesto desde una ficha SUIT. Nace en `borrador`: no aparece en la práctica hasta que una persona lo aprueba. */
+export const AdminCaseDraft = z.object({
+  caso: Case,
+  estado: z.enum(['borrador', 'aprobado']),
+  canal: Channel,
+  /** Lo que el servidor debería decir; sale solo de la ficha y termina con la fuente citada. */
+  datosCorrectos: z.array(z.string()),
+  fuente: z.object({
+    tramite: z.string(),
+    entidad: z.string(),
+    enlace: z.url(),
+    asOf: z.string().nullable(),
+    ejemplo: z.boolean(),
+  }),
+  advertencias: z.array(z.string()),
+  propuestoPor: z.enum(['generador', 'ia']),
+  creadoPor: PersonRef.nullable(),
+  aprobadoPor: PersonRef.nullable(),
+  aprobadoEn: IsoDateTime.nullable(),
+});
+export type AdminCaseDraft = z.infer<typeof AdminCaseDraft>;
+export const AdminCaseDraftResponse = z.object({ caso: AdminCaseDraft });
+export type AdminCaseDraftResponse = z.infer<typeof AdminCaseDraftResponse>;
+export const AdminCasesQuery = z.object({ estado: z.enum(['borrador', 'aprobado']).optional() });
+export type AdminCasesQuery = z.input<typeof AdminCasesQuery>;
+export const AdminCasesResponse = z.object({ casos: z.array(AdminCaseDraft) });
+export type AdminCasesResponse = z.infer<typeof AdminCasesResponse>;

@@ -176,7 +176,7 @@ function lessonsFor(unitIndex: number, caseByUnit: Map<string, string>) {
 /** Borra todo y carga la demo. Idempotente. */
 export async function seed(db: Db): Promise<void> {
   await db.execute(
-    sql`truncate table events, certificates, human_reviews, ai_evaluations, attempts, enrollments, cases, lessons, route_units, units, routes, login_codes, users, entities cascade`,
+    sql`truncate table lesson_progress, diagnostics, events, certificates, human_reviews, ai_evaluations, attempts, enrollments, cases, lessons, route_units, units, routes, login_codes, users, entities cascade`,
   );
 
   await db.insert(s.entities).values([
@@ -220,5 +220,10 @@ export async function seed(db: Db): Promise<void> {
   await db.insert(s.enrollments).values([
     { userId: u.laura, routeId: SEED.route },
     { userId: u.andres, routeId: SEED.route },
+  ]);
+  // Inscripción = evento `ruta_asignada` (denominador del avance en el tablero).
+  await db.insert(s.events).values([
+    { userId: u.laura, tipo: 'ruta_asignada', payload: { routeId: SEED.route } },
+    { userId: u.andres, tipo: 'ruta_asignada', payload: { routeId: SEED.route } },
   ]);
 }

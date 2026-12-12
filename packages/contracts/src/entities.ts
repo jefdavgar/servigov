@@ -157,6 +157,10 @@ export const HumanReview = z.object({
 });
 export type HumanReview = z.infer<typeof HumanReview>;
 
+/** Referencia corta a una persona (quién validó, a quién se revisa). */
+export const PersonRef = z.object({ id: Id, nombre: z.string().min(1) });
+export type PersonRef = z.infer<typeof PersonRef>;
+
 export const Certificate = z.object({
   id: Id,
   userId: Id,
@@ -165,6 +169,12 @@ export const Certificate = z.object({
   pdfUrl: z.url().nullable(),
   /** Mentora que validó las prácticas (sin validación humana no hay certificado). */
   validadoPor: Id,
+  /** Aditivo (frente API): código verificable en `GET /certificates/:code/verificar`. */
+  codigo: z.string().min(1).optional(),
+  /** Aditivo (frente API): quién validó cada unidad lograda. */
+  unidades: z
+    .array(z.object({ unitId: Id, titulo: z.string(), attemptId: Id, validadoPor: PersonRef, validadoEn: IsoDateTime }))
+    .optional(),
 });
 export type Certificate = z.infer<typeof Certificate>;
 
@@ -176,6 +186,3 @@ export const EventRecord = z.object({
 });
 export type EventRecord = z.infer<typeof EventRecord>;
 
-/** Referencia corta a una persona (quién validó, a quién se revisa). */
-export const PersonRef = z.object({ id: Id, nombre: z.string().min(1) });
-export type PersonRef = z.infer<typeof PersonRef>;
