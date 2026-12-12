@@ -9,10 +9,11 @@ import type {
   EvaluationInput,
   EvaluationOutcome,
   Evaluator,
+  TextToSpeech,
   TutorAgent,
   VoiceSessionIssuer,
 } from '@servigov/contracts';
-import { createAi, MockTutor, MockVoiceSessionIssuer, RUBRICA, type EnvLike } from '@servigov/ai';
+import { AiEnv, createAi, MockTutor, MockVoiceSessionIssuer, RUBRICA, type EnvLike } from '@servigov/ai';
 
 /*
  * Fábrica de IA de la API. Por defecto usa `createAi` de `@servigov/ai` (modo `mock` sin
@@ -32,7 +33,16 @@ export interface AiServices {
   voiceSession: VoiceSessionIssuer;
   /** `mock` = credenciales de voz falsas (se marcan como `simulada`). */
   modoVoz: 'mock' | 'real';
+  /** Texto a voz para las respuestas habladas; sin él (voz simulada) los turnos salen sin audio. */
+  tts?: TextToSpeech | undefined;
+  /** Voces de ElevenLabs: Sofía (`ELEVENLABS_VOICE_TUTOR`) y ciudadanos (`ELEVENLABS_VOICE_CITIZEN`). */
+  voces: Voces;
   versionRubrica: string;
+}
+
+export interface Voces {
+  tutora: string | null;
+  ciudadano: string | null;
 }
 
 export interface AiImplementations {
@@ -41,19 +51,25 @@ export interface AiImplementations {
   tutor?: TutorAgent | undefined;
   voiceSession?: VoiceSessionIssuer | undefined;
   modoVoz?: 'mock' | 'real' | undefined;
+  tts?: TextToSpeech | undefined;
+  voces?: Voces | undefined;
   versionRubrica?: string | undefined;
 }
 
 /** `env` = variables crudas (AI_MODE, ANTHROPIC_API_KEY, CLAUDE_MODEL_*…). */
 export function createAiServices(env: EnvLike, impl: AiImplementations = {}): AiServices {
   const needsDefault = !impl.citizen || !impl.evaluator || !impl.tutor || !impl.voiceSession;
-  const ai = needsDefault ? createAi({ env }) : null;
+  const ai = needsDefault || !impl.tts ? createAi({ env }) : null;
+  const e = AiEnv.parse(env);
   return {
     citizen: impl.citizen ?? ai!.citizen,
     evaluator: impl.evaluator ?? ai!.evaluator,
     tutor: impl.tutor ?? ai!.tutor,
     voiceSession: impl.voiceSession ?? ai!.voiceSession,
     modoVoz: impl.modoVoz ?? (impl.voiceSession ? 'real' : ai!.modo.voz),
+    // Con voz simulada no se sintetiza: un WAV de silencio solo bloquearía el micrófono.
+    tts: impl.tts ?? (ai?.modo.voz === 'real' ? ai.tts : undefined),
+    voces: impl.voces ?? { tutora: e.ELEVENLABS_VOICE_TUTOR ?? null, ciudadano: e.ELEVENLABS_VOICE_CITIZEN ?? null },
     versionRubrica: impl.versionRubrica ?? ai?.rubrica.version ?? RUBRIC_VERSION,
   };
 }
@@ -65,6 +81,8 @@ export const createFakeAiServices = (impl: AiImplementations = {}): AiServices =
   tutor: impl.tutor ?? new MockTutor(),
   voiceSession: impl.voiceSession ?? new MockVoiceSessionIssuer({ vozTutora: null, vozCiudadano: null }),
   modoVoz: impl.modoVoz ?? (impl.voiceSession ? 'real' : 'mock'),
+  tts: impl.tts,
+  voces: impl.voces ?? { tutora: 'voz-sofia-prueba', ciudadano: 'voz-ciudadano-prueba' },
   versionRubrica: impl.versionRubrica ?? RUBRIC_VERSION,
 });
 

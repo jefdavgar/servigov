@@ -27,6 +27,7 @@ import { iaScores } from '../domain/analytics';
 import type { StoredEvent } from '../domain/analytics';
 import { notifyPendingReviews } from '../services/avisos';
 import { copyToAnalytics, emitEvent, recordEvent } from '../services/eventos';
+import { conVoz } from '../services/voz-respuesta';
 import type { Env } from '../env';
 
 /** Tope de mensajes por práctica: después el front debe cerrar con `finish`. */
@@ -89,7 +90,7 @@ export async function practiceRoutes(app: FastifyInstance, deps: AppDeps, env: P
   app.post(endpoints.practiceTurn.path, { preHandler: requireRole('servidor') }, async (req): Promise<PracticeTurnResponse> => {
     const user = currentUser(req);
     const { id } = req.params as { id: string };
-    const { texto } = parseInput(PracticeTurnRequest, req.body);
+    const { texto, modo } = parseInput(PracticeTurnRequest, req.body);
     const { row, caso } = await ownAttempt(user.id, id);
     assertInProgress(row);
     if (row.transcripcion.length >= MAX_PRACTICE_MESSAGES) {
@@ -103,7 +104,9 @@ export async function practiceRoutes(app: FastifyInstance, deps: AppDeps, env: P
     const answer = citizenMessage(start, reply.mensaje);
     const updated = await repos.appendMessages(id, [own, answer]);
     if (!updated) throw new HttpError(409, 'intento_cerrado', 'Esta práctica ya terminó');
-    return { mensajes: [own, answer], emocion: reply.emocion, listo: reply.terminado };
+    // Por voz, el ciudadano también responde hablando (el audio no se guarda en la transcripción).
+    const mensajes = await conVoz(deps, req.log, { userId: user.id, modo, mensajes: [own, answer], caso });
+    return { mensajes, emocion: reply.emocion, listo: reply.terminado };
   });
 
   app.post(endpoints.practiceFinish.path, { preHandler: requireRole('servidor') }, async (req): Promise<PracticeFinishResponse> => {

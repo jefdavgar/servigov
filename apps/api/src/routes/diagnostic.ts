@@ -22,6 +22,7 @@ import type { AppDeps } from '../deps';
 import { HttpError, parseInput } from '../http';
 import { currentUser, requireRole } from '../plugins/session';
 import { emitEvent } from '../services/eventos';
+import { conVoz } from '../services/voz-respuesta';
 import { suggestionOut } from './learner-route';
 import { loadMyRoute } from './me';
 
@@ -89,7 +90,7 @@ export async function diagnosticRoutes(app: FastifyInstance, deps: AppDeps) {
   app.post(endpoints.diagnosticTurn.path, { preHandler: requireRole('servidor') }, async (req): Promise<DiagnosticTurnResponse> => {
     const user = currentUser(req);
     const { id } = req.params as { id: string };
-    const { texto } = parseInput(DiagnosticTurnRequest, req.body);
+    const { texto, modo } = parseInput(DiagnosticTurnRequest, req.body);
     const d = await ownDiagnostic(user, id);
     const total = d.casos.length;
     if (d.casoActual >= total) throw new HttpError(409, 'diagnostico_listo', 'Ya respondiste los casos; termina el diagnóstico');
@@ -108,21 +109,26 @@ export async function diagnosticRoutes(app: FastifyInstance, deps: AppDeps) {
     transcripciones[d.casoActual] = current;
 
     const step = advanceDiagnostic({ caso: d.casoActual, total, terminado: r.terminado, turnosServidor: current.filter((m) => m.role === 'servidor').length });
-    const mensajes = [own, answer];
     let casoActual = d.casoActual;
+    let intro: ChatMessage[] = [];
+    let next: Case | null = null;
     if (step.cambioDeCaso) {
-      const next = caseById(d.casos[step.caso]!);
+      next = caseById(d.casos[step.caso]!);
       if (next) {
         const opened = await ai.citizen.open(next);
-        const intro = [msg(start, 'sistema', caseIntro(step.caso, total, next)), msg(start, 'ciudadano', opened.mensaje.texto)];
+        intro = [msg(start, 'sistema', caseIntro(step.caso, total, next)), msg(start, 'ciudadano', opened.mensaje.texto)];
         transcripciones[step.caso] = intro;
-        mensajes.push(...intro);
       }
       casoActual = step.caso;
     } else if (step.listo) casoActual = total; // todos los casos respondidos
     const saved = await repos.saveDiagnosticTurn(id, casoActual, transcripciones);
     if (!saved) throw new HttpError(409, 'diagnostico_terminado', 'Este diagnóstico ya terminó');
-    return { mensajes, casoActual: Math.min(casoActual + 1, total), listo: step.listo };
+    // Por voz, cada ciudadano responde con su propia voz (el audio no se guarda).
+    const [deEste, delSiguiente] = await Promise.all([
+      conVoz(deps, req.log, { userId: user.id, modo, mensajes: [own, answer], caso }),
+      conVoz(deps, req.log, { userId: user.id, modo, mensajes: intro, caso: next }),
+    ]);
+    return { mensajes: [...deEste, ...delSiguiente], casoActual: Math.min(casoActual + 1, total), listo: step.listo };
   });
 
   app.post(endpoints.diagnosticFinish.path, { preHandler: requireRole('servidor') }, async (req): Promise<DiagnosticFinishResponse> => {

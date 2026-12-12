@@ -17,6 +17,7 @@ import type { AppDeps } from '../deps';
 import { HttpError, parseInput } from '../http';
 import { currentUser, requireRole } from '../plugins/session';
 import { copyToAnalytics, recordEvent } from '../services/eventos';
+import { conVoz } from '../services/voz-respuesta';
 
 /** Tope de mensajes por lección (la clase con Sofía es corta). */
 export const MAX_LESSON_MESSAGES = 60;
@@ -103,6 +104,8 @@ export async function lessonRoutes(app: FastifyInstance, deps: AppDeps) {
       }
     });
     await copyToAnalytics(deps, req.log, events);
-    return { correcta, mensajes: nuevos, completada: completada || Boolean(prev?.completadaEn) };
+    // Clase en vivo: Sofía responde hablando (el audio no se guarda en el avance).
+    const mensajes = await conVoz(deps, req.log, { userId: user.id, modo: body.modo, mensajes: nuevos });
+    return { correcta, mensajes, completada: completada || Boolean(prev?.completadaEn) };
   });
 }

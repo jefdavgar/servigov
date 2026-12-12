@@ -6,6 +6,7 @@ import { createDb, createRepos, DEFAULT_PGLITE_DIR, type DbHandle } from '@servi
 import type { AppDeps } from '../deps';
 import type { Env } from '../env';
 import { createAiServices, type AiImplementations } from './ai';
+import { AudioCache } from './audio-cache';
 import { createMensajero } from './mensajeria';
 
 export interface Services {
@@ -21,6 +22,7 @@ export async function createServices(env: Env, ai: AiImplementations = {}): Prom
     repos: createRepos(db.db),
     mailer: createMensajero(env),
     ai: createAiServices(process.env, ai),
+    audios: new AudioCache(),
     analitica: await createAnalitica({ env: process.env }),
     decisiones: await createDecisiones({ env: process.env }),
     fuentes: createFuentes({ env: process.env }),
