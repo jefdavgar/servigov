@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AdminRouteResponse, CertificateResponse, CertificateStatusResponse } from '@servigov/contracts';
+import { AdminRouteResponse, AdminRoutesResponse, CertificateResponse, CertificateStatusResponse } from '@servigov/contracts';
 import { schema, SEED } from '@servigov/db';
 import { login, makeApp, type TestApp } from './helpers';
 
@@ -27,6 +27,20 @@ async function setup() {
 /** Todas las unidades de la ruta, en el orden dado; obligatorias las de `required`. */
 const units = (order: readonly string[], required: readonly string[]) =>
   order.map((unitId, orden) => ({ unitId, orden, obligatoria: required.includes(unitId) }));
+
+describe('GET /admin/routes', () => {
+  it('lista solo las rutas de la entidad de la sesión (admin, contenido y mentora)', async () => {
+    const { call } = await setup();
+    for (const email of [SEED.emails.carlos, SEED.emails.diana, SEED.emails.marta]) {
+      const r = await call(await login(t, email), 'GET', '/api/admin/routes');
+      expect(r.statusCode, email).toBe(200);
+      expect(AdminRoutesResponse.parse(r.json()).rutas.map((x) => x.id)).toEqual([SEED.route]);
+    }
+    const julia = await call(await login(t, SEED.emails.julia), 'GET', '/api/admin/routes');
+    expect(AdminRoutesResponse.parse(julia.json()).rutas).toEqual([]);
+    expect((await call(await login(t, SEED.emails.laura), 'GET', '/api/admin/routes')).statusCode).toBe(403);
+  });
+});
 
 describe('GET /admin/routes/:id', () => {
   it('admin, contenido y mentora leen la ruta con sus unidades y el catálogo', async () => {

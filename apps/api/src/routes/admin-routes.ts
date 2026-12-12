@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { endpoints, type AdminRouteResponse, type Route, type User } from '@servigov/contracts';
+import { endpoints, type AdminRouteResponse, type AdminRoutesResponse, type Route, type User } from '@servigov/contracts';
 import { normalizeRouteUnits, routeRuleError, routeUpdateSchema } from '../domain/route-design';
 import type { AppDeps } from '../deps';
 import { HttpError } from '../http';
@@ -26,7 +26,13 @@ export async function adminRouteRoutes(app: FastifyInstance, deps: AppDeps) {
     catalogo: await repos.listUnits(),
   });
 
-  app.get(endpoints.adminGetRoute.path, { preHandler: requireRole('admin', 'contenido', 'mentora') }, async (req): Promise<AdminRouteResponse> => {
+  const readers = requireRole('admin', 'contenido', 'mentora');
+
+  app.get(endpoints.adminListRoutes.path, { preHandler: readers }, async (req): Promise<AdminRoutesResponse> => ({
+    rutas: await repos.listRoutes(currentUser(req).entityId),
+  }));
+
+  app.get(endpoints.adminGetRoute.path, { preHandler: readers }, async (req): Promise<AdminRouteResponse> => {
     const { id } = req.params as { id: string };
     return view(await routeOf(currentUser(req), id));
   });
