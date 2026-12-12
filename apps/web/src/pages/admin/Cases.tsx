@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { useSearchParams } from 'react-router';
 import { ExternalLink, FileSearch, Quote } from 'lucide-react';
 import type { AdminCaseDraft, AdminTramitesResponse, Channel, Unit } from '@servigov/contracts';
 import { AiTag, Badge, Button, Card, Dialog, Segmented, SelectField, TextField, Toast } from '@servigov/ui';
@@ -27,7 +28,11 @@ const WARNING: Record<string, string> = {
   ficha_de_ejemplo: 'Ficha de ejemplo: cambia por la ficha real antes de usarlo con servidores.',
   ficha_sin_requisitos: 'La ficha no trae requisitos.',
   ficha_sin_canales: 'La ficha no trae canales de atención.',
+  desde_reporte: 'Sale de un reporte «me pasó esto»: revisa que no queden datos de personas.',
 };
+
+/** Guía de trámites y servicios de Bogotá: la fuente de los trámites (Croma solo complementa). */
+const BOGOTA_GUIA = 'https://bogota.gov.co/servicios/guia-de-tramites-y-servicios';
 
 interface Loaded {
   casos: AdminCaseDraft[];
@@ -48,7 +53,9 @@ export function CasesPage() {
   const { user } = useSession();
   const { data, error, loading, reload } = useLoad(loadCases, []);
   const [filter, setFilter] = useState<Filter>('todos');
-  const [selected, setSelected] = useState<string | null>(null);
+  // `?caso=<id>`: llega desde «Convertir en caso» de la bandeja de reportes.
+  const [params] = useSearchParams();
+  const [selected, setSelected] = useState<string | null>(() => params.get('caso'));
   const [creating, setCreating] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [extra, setExtra] = useState<AdminCaseDraft[]>([]);
@@ -192,6 +199,9 @@ function CaseDetail({
   onApprove: () => void;
 }) {
   const asOf = c.fuente.asOf ? `datos al ${c.fuente.asOf}` : 'ficha de ejemplo sin fecha';
+  // Primero bogota.gov.co (la ficha del caso o la guía de trámites); Croma/SUIT queda como apoyo.
+  const tramite = c.caso.tramite?.fuente === 'bogota.gov.co' ? c.caso.tramite : null;
+  const oficial = tramite ? { url: tramite.url, label: `Ver en bogota.gov.co: ${tramite.nombre}` } : { url: BOGOTA_GUIA, label: 'Buscarlo en bogota.gov.co' };
   return (
     <section className="review-detail" aria-labelledby="caso-titulo">
       <Card className="stack-card">
@@ -239,15 +249,22 @@ function CaseDetail({
       <Card tone="sea" className="stack-card case-source" aria-label="Fuente citada">
         <span className="row-center">
           <Quote size={18} aria-hidden="true" />
-          <b>Fuente citada</b>
+          <b>Ficha del trámite</b>
         </span>
-        <p className="sg-t-s">
-          Ficha SUIT «{c.fuente.tramite}» de {c.fuente.entidad}, {asOf}.
-        </p>
-        <a href={c.fuente.enlace} target="_blank" rel="noreferrer" className="link-strong">
-          Abrir la ficha oficial <ExternalLink size={16} aria-hidden="true" />
+        <a href={oficial.url} target="_blank" rel="noreferrer" className="link-strong">
+          {oficial.label} <ExternalLink size={16} aria-hidden="true" />
           <span className="sg-sr-only"> (se abre en otra pestaña)</span>
         </a>
+        {c.advertencias.includes('desde_reporte') ? (
+          <p className="sg-t-s">Origen: reporte «me pasó esto» de {c.fuente.entidad}.</p>
+        ) : (
+          <p className="sg-t-s">
+            Apoyo: ficha SUIT «{c.fuente.tramite}» de {c.fuente.entidad}, {asOf}.{' '}
+            <a href={c.fuente.enlace} target="_blank" rel="noreferrer">
+              Ver apoyo<span className="sg-sr-only"> (se abre en otra pestaña)</span>
+            </a>
+          </p>
+        )}
         {c.advertencias.length > 0 ? (
           <ul className="plain-list">
             {c.advertencias.map((w) => (

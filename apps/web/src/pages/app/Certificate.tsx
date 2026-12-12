@@ -7,6 +7,7 @@ import { api } from '../../api';
 import { LoadState } from '../../components/LoadState';
 import { PageHeader } from '../../components/PageHeader';
 import { errorText, isMissingEndpoint, useLoad } from '../../lib/useLoad';
+import { vigencia } from '../../lib/vigencia';
 
 /*
  * M22/D08 certificado y D09 hoja de vida. Abrir la pantalla solo CONSULTA el estado
@@ -198,7 +199,10 @@ function CertificateView({ data }: { data: Extract<Loaded, { kind: 'ok' }> }) {
               <span className="cert-card__seal" aria-hidden="true">
                 <Medal size={28} />
               </span>
-              <Badge tone="ok">Verificable</Badge>
+              <span className="chip-wrap">
+                <Badge tone="ok">Verificable</Badge>
+                {vigencia(cert).vigente ? null : <Badge tone="ask">Vencido</Badge>}
+              </span>
             </div>
             <span className="sg-t-xs cert-card__eyebrow">Certificado de competencia</span>
             <h3 id="cert-title" className="sg-t-l">
@@ -218,6 +222,10 @@ function CertificateView({ data }: { data: Extract<Loaded, { kind: 'ok' }> }) {
               <div>
                 <dt>Fecha</dt>
                 <dd>{longDate(cert.emitidoEn)}</dd>
+              </div>
+              <div>
+                <dt>Vigencia</dt>
+                <dd>{vigencia(cert).texto}</dd>
               </div>
               {cert.codigo ? (
                 <div>
