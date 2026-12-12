@@ -15,6 +15,7 @@ import { adminRouteRoutes } from './routes/admin-routes';
 import { certificateRoutes } from './routes/certificates';
 import { dashboardRoutes } from './routes/dashboard';
 import { programaTableroRoutes } from './routes/programa-tablero';
+import { programaMetricasRoutes } from './routes/programa-metricas';
 import { lessonRoutes } from './routes/lessons';
 import { diagnosticRoutes } from './routes/diagnostic';
 import { learnerRouteRoutes } from './routes/learner-route';
@@ -77,6 +78,7 @@ export async function buildApp({ env, deps, logger = env.NODE_ENV !== 'test' }: 
   await app.register(async (i) => reviewRoutes(i, deps));
   await app.register(async (i) => dashboardRoutes(i, deps));
   await app.register(async (i) => programaTableroRoutes(i, deps, env));
+  await app.register(async (i) => programaMetricasRoutes(i, deps, env));
   await app.register(async (i) => diagnosticRoutes(i, deps));
   await app.register(async (i) => learnerRouteRoutes(i, deps));
   await app.register(async (i) => voiceRoutes(i, deps));
