@@ -13,10 +13,12 @@ import {
 import type { StoredEvent } from '../domain/analytics';
 import { chatMessage } from '../domain/chat';
 import { gradeAnswer, lessonCompleted, publicLesson, questions } from '../domain/lesson';
+import { registrarFallo } from '../domain/quiz';
 import type { AppDeps } from '../deps';
 import { HttpError, parseInput } from '../http';
 import { currentUser, requireRole } from '../plugins/session';
 import { copyToAnalytics, recordEvent } from '../services/eventos';
+import { alCompletarLeccion } from '../services/programa';
 import { conVoz } from '../services/voz-respuesta';
 
 /** Tope de mensajes por lección (la clase con Sofía es corta). */
@@ -81,6 +83,7 @@ export async function lessonRoutes(app: FastifyInstance, deps: AppDeps) {
       if (!graded) throw new HttpError(400, 'pregunta_invalida', 'Esa pregunta no está en la lección');
       correcta = graded.correcta;
       respuestas[body.preguntaId] = respuestas[body.preguntaId] === true || graded.correcta;
+      registrarFallo(respuestas, body.preguntaId, graded.correcta);
       const own = msg(start, 'servidor', graded.texto);
       const reply = await ai.tutor.reply({ learner, leccion: lesson, historial: [...historial, ...nuevos, own], preguntaId: body.preguntaId });
       nuevos.push(own, msg(start, 'sofia', reply.mensaje.texto));
@@ -104,6 +107,7 @@ export async function lessonRoutes(app: FastifyInstance, deps: AppDeps) {
       }
     });
     await copyToAnalytics(deps, req.log, events);
+    if (events.length) await alCompletarLeccion(deps, req.log, user, lesson, respuestas);
     // Clase en vivo: Sofía responde hablando (el audio no se guarda en el avance).
     const mensajes = await conVoz(deps, req.log, { userId: user.id, modo: body.modo, mensajes: nuevos });
     return { correcta, mensajes, completada: completada || Boolean(prev?.completadaEn) };

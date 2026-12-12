@@ -16,6 +16,8 @@ export interface MyRouteInput {
   /** Lecciones (no práctica) que la persona terminó. */
   leccionesHechas: ReadonlySet<string>;
   practices: readonly UnitPractice[];
+  /** Programa: unidades logradas según `unidadLograda` (quiz ≥ 80 % al primer intento). Sin él, la regla anterior. */
+  logradas?: ReadonlySet<string>;
 }
 
 /** Caso de la lección de práctica: `contenido.caseId` o el primer caso de la unidad. */
@@ -33,7 +35,7 @@ export const practiceCaseId = (lesson: Lesson, casos: readonly Case[]): string |
  * - «saltada» solo para opcionales que el diagnóstico saltó; las obligatorias siempre se exigen;
  * - avance = unidades logradas / unidades no saltadas.
  */
-export function buildMyRoute({ route, units, unidadesSaltadas, leccionesHechas, practices }: MyRouteInput): MyRouteResponse {
+export function buildMyRoute({ route, units, unidadesSaltadas, leccionesHechas, practices, logradas }: MyRouteInput): MyRouteResponse {
   const sent = (unitId: string) =>
     practices.some((p) => p.unitId === unitId && p.attempt.estado === 'en_revision');
   const lessonDone = (u: RouteUnitContent, l: Lesson) =>
@@ -41,6 +43,7 @@ export function buildMyRoute({ route, units, unidadesSaltadas, leccionesHechas, 
       ? unitAchieved(u.unidad.id, practices, route.umbral) || sent(u.unidad.id)
       : leccionesHechas.has(l.id);
   const achieved = (u: RouteUnitContent) => {
+    if (logradas) return logradas.has(u.unidad.id);
     const hasPractice = u.lecciones.some((l) => l.tipo === 'practica');
     return hasPractice
       ? unitAchieved(u.unidad.id, practices, route.umbral)

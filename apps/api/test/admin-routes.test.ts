@@ -34,7 +34,7 @@ describe('GET /admin/routes', () => {
     for (const email of [SEED.emails.carlos, SEED.emails.diana, SEED.emails.marta]) {
       const r = await call(await login(t, email), 'GET', '/api/admin/routes');
       expect(r.statusCode, email).toBe(200);
-      expect(AdminRoutesResponse.parse(r.json()).rutas.map((x) => x.id)).toEqual([SEED.route]);
+      expect(AdminRoutesResponse.parse(r.json()).rutas.map((x) => x.id)).toEqual([SEED.route, SEED.programRoute]);
     }
     const julia = await call(await login(t, SEED.emails.julia), 'GET', '/api/admin/routes');
     expect(AdminRoutesResponse.parse(julia.json()).rutas).toEqual([]);
@@ -57,7 +57,8 @@ describe('GET /admin/routes/:id', () => {
         [U[3], 4, false],
         [U[4], 5, false],
       ]);
-      expect(body.catalogo!.map((u) => u.id).sort()).toEqual([...U].sort());
+      expect(body.catalogo!.map((u) => u.id)).toEqual((await t.deps.repos.listUnits()).map((u) => u.id));
+      expect(body.catalogo!.map((u) => u.id)).toEqual(expect.arrayContaining([...U]));
       expect(body.catalogo!.find((u) => u.id === U[1])!.titulo).toBe('Lenguaje claro');
     }
   });
@@ -89,7 +90,7 @@ describe('PUT /admin/routes/:id (D14)', () => {
       [U[4], 4, true],
       [U[3], 5, false],
     ]);
-    expect(body.catalogo).toHaveLength(5);
+    expect(body.catalogo).toHaveLength((await t.deps.repos.listUnits()).length);
     expect(AdminRouteResponse.parse((await call(carlos, 'GET', ROUTE_URL)).json())).toEqual(body);
 
     const events = (await t.db.db.select().from(schema.events)).filter((e) => e.tipo === 'ruta_actualizada');

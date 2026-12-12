@@ -20,6 +20,7 @@ import { currentUser, requireRole } from '../plugins/session';
 import { validatedScores, type StoredEvent } from '../domain/analytics';
 import { copyToAnalytics, recordEvent } from '../services/eventos';
 import { createQueueSuggester } from '../services/jev';
+import { alValidarPractica } from '../services/programa';
 import { getCaseContent } from '@servigov/ai';
 import { BorradorCaso } from '@servigov/fuentes';
 
@@ -142,6 +143,7 @@ export async function reviewRoutes(app: FastifyInstance, deps: AppDeps) {
       return a;
     });
     await copyToAnalytics(deps, req.log, events);
+    await alValidarPractica(deps, req.log, owner, attemptId);
     return { revision, attempt };
   });
 

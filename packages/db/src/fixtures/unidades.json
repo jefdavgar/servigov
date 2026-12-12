@@ -1,0 +1,74 @@
+[
+  {
+    "clave": "tec-1-saludo-y-turno",
+    "habilidad": "tecnica",
+    "nivel": 1,
+    "titulo": "Saludo, turno y presentación",
+    "criterioPrincipal": "claridad",
+    "resumen": "Borrador de ejemplo: saluda mirando a la persona, di tu nombre y explica en una frase qué sigue en su turno.",
+    "preguntas": [
+      { "enunciado": "¿Qué dices primero cuando llega una persona a tu puesto?", "opciones": ["Mi nombre y en qué le ayudo", "El número del turno siguiente", "Que espere un momento"], "correcta": 0 },
+      { "enunciado": "¿Cómo explicas qué sigue en el trámite?", "opciones": ["Con el código interno del proceso", "En una frase corta y en orden"], "correcta": 1 }
+    ]
+  },
+  {
+    "clave": "tec-2-informacion-del-tramite",
+    "habilidad": "tecnica",
+    "nivel": 2,
+    "titulo": "Confirmar la información del trámite",
+    "criterioPrincipal": "informacion_correcta",
+    "resumen": "Borrador de ejemplo: antes de responder, confirma el trámite en la guía oficial y repite los requisitos en voz alta.",
+    "preguntas": [
+      { "enunciado": "No estás segura de un requisito. ¿Qué haces?", "opciones": ["Lo confirmo en la guía oficial", "Respondo lo que recuerdo"], "correcta": 0 },
+      { "enunciado": "¿Para qué repites los requisitos al final?", "opciones": ["Para alargar la atención", "Para que la persona confirme que entendió"], "correcta": 1 }
+    ]
+  },
+  {
+    "clave": "soc-1-reconocer-la-emocion",
+    "habilidad": "socioemocional",
+    "nivel": 1,
+    "titulo": "Reconocer la emoción del ciudadano",
+    "criterioPrincipal": "empatia",
+    "resumen": "Borrador de ejemplo: nombra lo que ves («entiendo que esto le preocupa») antes de hablar del trámite.",
+    "preguntas": [
+      { "enunciado": "La persona llega molesta. ¿Qué haces primero?", "opciones": ["Le pido que se calme", "Reconozco cómo se siente", "Le explico el reglamento"], "correcta": 1 },
+      { "enunciado": "¿Cuál frase reconoce la emoción?", "opciones": ["Entiendo que esto le preocupa", "Así es el procedimiento"], "correcta": 0 }
+    ]
+  },
+  {
+    "clave": "soc-2-desescalar",
+    "habilidad": "socioemocional",
+    "nivel": 2,
+    "titulo": "Desescalar a un ciudadano inconforme",
+    "criterioPrincipal": "empatia",
+    "resumen": "Borrador de ejemplo: baja el tono, ofrece una opción concreta y pide apoyo si hay riesgo.",
+    "preguntas": [
+      { "enunciado": "La persona sube el tono. ¿Qué haces?", "opciones": ["Subo el tono también", "Bajo el tono y ofrezco una opción concreta"], "correcta": 1 },
+      { "enunciado": "¿Cuándo pides apoyo al coordinador?", "opciones": ["Cuando hay riesgo para alguien", "Nunca"], "correcta": 0 }
+    ]
+  },
+  {
+    "clave": "est-1-picos-de-demanda",
+    "habilidad": "estrategica",
+    "nivel": 1,
+    "titulo": "Atender picos de demanda",
+    "criterioPrincipal": "claridad",
+    "resumen": "Borrador de ejemplo: avisa el tiempo de espera estimado y redistribuye turnos entre puestos.",
+    "preguntas": [
+      { "enunciado": "La fila crece de golpe. ¿Qué comunicas?", "opciones": ["El tiempo de espera estimado", "Nada, para no generar quejas"], "correcta": 0 },
+      { "enunciado": "¿Qué haces con los puestos libres?", "opciones": ["Los cierro", "Redistribuyo turnos hacia ellos"], "correcta": 1 }
+    ]
+  },
+  {
+    "clave": "est-2-disculpas-y-cierre",
+    "habilidad": "estrategica",
+    "nivel": 2,
+    "titulo": "Disculpas y cierre como coordinador",
+    "criterioPrincipal": "cierre",
+    "resumen": "Borrador de ejemplo: ofrece una disculpa concreta, di qué se hará y confirma el siguiente paso.",
+    "preguntas": [
+      { "enunciado": "¿Qué lleva una buena disculpa?", "opciones": ["Qué pasó y qué se hará", "Una explicación larga del sistema"], "correcta": 0 },
+      { "enunciado": "¿Cómo cierras la atención?", "opciones": ["Confirmo el siguiente paso", "Llamo el siguiente turno sin decir nada"], "correcta": 0 }
+    ]
+  }
+]

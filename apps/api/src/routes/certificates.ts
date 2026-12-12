@@ -19,6 +19,7 @@ import { HttpError } from '../http';
 import { currentUser, requireRole } from '../plugins/session';
 import { copyToAnalytics, emitEvent, recordEvent } from '../services/eventos';
 import { certificateMail } from '../services/mailer';
+import { venceDesde, vigencia } from './programa';
 
 /**
  * Certificado (specs §3 regla 5): solo con TODAS las obligatorias validadas por una persona.
@@ -39,6 +40,7 @@ export async function certificateRoutes(app: FastifyInstance, deps: AppDeps, env
       pdfUrl: c.pdfUrl,
       validadoPor: c.validadoPor,
       ...(c.codigo ? { codigo: c.codigo } : {}),
+      ...vigencia(c, deps.now()),
       unidades: c.unidades.map((u) => ({
         unitId: u.unitId,
         titulo: titles.get(u.unitId) ?? u.unitId,
@@ -111,6 +113,7 @@ export async function certificateRoutes(app: FastifyInstance, deps: AppDeps, env
         codigo: certificateCode(randomInt),
         unidades: logradas,
         emitidoEn: deps.now(),
+        venceEn: venceDesde(deps.now()),
       });
       // Los intentos que sustentan el certificado pasan a «certificado emitido».
       for (const u of logradas) await repos.setAttemptState(tx, u.attemptId, 'validado', nextState('validado', 'certificado_emitido'));
@@ -134,6 +137,6 @@ export async function certificateRoutes(app: FastifyInstance, deps: AppDeps, env
     const { code } = req.params as { code: string };
     const r = await repos.certificateByCode(normalizeCode(code));
     if (!r) throw new HttpError(404, 'certificado_no_encontrado', 'No existe un certificado con ese código');
-    return { valido: true, codigo: r.c.codigo!, nombre: r.nombre, ruta: r.ruta, entidad: r.entidad, emitidoEn: r.c.emitidoEn.toISOString() };
+    return { valido: true, codigo: r.c.codigo!, nombre: r.nombre, ruta: r.ruta, entidad: r.entidad, emitidoEn: r.c.emitidoEn.toISOString(), ...vigencia(r.c, deps.now()) };
   });
 }

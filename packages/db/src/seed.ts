@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { sql } from 'drizzle-orm';
 import type { Db } from './client';
 import * as s from './schema';
+import { HABILIDAD_UNIDADES_DEMO, PROGRAMA_SEED, seedPrograma } from './seed-programa';
 
 /*
  * Semillas de demo. TODO es ficticio: entidad, personas, correos y casos.
@@ -21,6 +22,8 @@ export const SEED = {
     diana: '00000000-0000-4000-8000-000000000105',
     /** Mentora de otra entidad (pruebas de alcance). */
     julia: '00000000-0000-4000-8000-000000000106',
+    /** Enlace de la entidad de Laura (programa). */
+    enlace: PROGRAMA_SEED.enlace.id,
   },
   emails: {
     laura: 'laura.gomez@tramites.example',
@@ -29,8 +32,11 @@ export const SEED = {
     carlos: 'carlos.ruiz@tramites.example',
     diana: 'diana.castro@tramites.example',
     julia: 'julia.mora@movilidad.example',
+    enlace: PROGRAMA_SEED.enlace.email,
   },
   route: '00000000-0000-4000-8000-000000000201',
+  /** Ruta «Cuidadores de la Confianza» (unidades actuales + las del programa). */
+  programRoute: PROGRAMA_SEED.route,
   units: [
     '00000000-0000-4000-8000-000000000301',
     '00000000-0000-4000-8000-000000000302',
@@ -176,7 +182,7 @@ function lessonsFor(unitIndex: number, caseByUnit: Map<string, string>) {
 /** Borra todo y carga la demo. Idempotente. */
 export async function seed(db: Db): Promise<void> {
   await db.execute(
-    sql`truncate table lesson_progress, diagnostics, events, certificates, human_reviews, ai_evaluations, attempts, enrollments, cases, lessons, route_units, units, routes, login_codes, users, entities cascade`,
+    sql`truncate table lesson_progress, diagnostics, events, certificates, human_reviews, ai_evaluations, attempts, enrollments, cases, lessons, route_units, units, routes, login_codes, users, puntos, entities cascade`,
   );
 
   await db.insert(s.entities).values([
@@ -206,7 +212,7 @@ export async function seed(db: Db): Promise<void> {
   });
 
   await db.insert(s.units).values(
-    unitsData.map((x, i) => ({ id: x.id, titulo: x.titulo, criterioPrincipal: x.criterioPrincipal, orden: i + 1 })),
+    unitsData.map((x, i) => ({ id: x.id, titulo: x.titulo, criterioPrincipal: x.criterioPrincipal, orden: i + 1, ...HABILIDAD_UNIDADES_DEMO[i] })),
   );
   await db
     .insert(s.routeUnits)
@@ -226,4 +232,5 @@ export async function seed(db: Db): Promise<void> {
     { userId: u.laura, tipo: 'ruta_asignada', payload: { routeId: SEED.route } },
     { userId: u.andres, tipo: 'ruta_asignada', payload: { routeId: SEED.route } },
   ]);
+  await seedPrograma(db, { entityId: E, baseUnits: unitsData.map((x) => ({ id: x.id, obligatoria: x.obligatoria })) });
 }

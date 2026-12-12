@@ -4,4 +4,5 @@ export type { AttemptSystemFlag, CertificateUnitRecord, StoredRouteSuggestion } 
 export * from './client';
 export * from './repos';
 export type { ReportRow } from './repos-reportes';
+export * from './repos-programa';
 export { seed, SEED, lessonId, loadPracticeCases } from './seed';
