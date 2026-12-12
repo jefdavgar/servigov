@@ -7,7 +7,7 @@
 .call__back { display: inline-flex; align-items: center; justify-content: center; width: var(--touch); height: var(--touch); color: var(--white); border-radius: var(--rad-s); }
 .call__back:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .call__badge { display: inline-flex; align-items: center; padding: var(--sp-1) var(--sp-3); border-radius: var(--rad-pill); background: var(--v100); color: var(--v700); font-size: var(--fs-xs); font-weight: 700; }
-.call__right { width: var(--touch); text-align: right; font-size: var(--fs-s); color: var(--on-call); }
+.call__right { min-width: var(--touch); white-space: nowrap; text-align: right; font-size: var(--fs-s); color: var(--on-call); }
 .call__progress { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-1) var(--sp-5) 0; }
 .call__dots { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .call__dots li { flex: 1; height: 6px; border-radius: var(--rad-pill); background: var(--glass-strong); }

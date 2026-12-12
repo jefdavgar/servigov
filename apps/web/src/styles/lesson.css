@@ -1,0 +1,57 @@
+/* Lecciones: M11 video, M12 clase por chat, M13/D04 clase en vivo, M14 quiz. Solo tokens. */
+.lesson-page { display: flex; flex-direction: column; gap: var(--sp-4); }
+.lesson-top { display: flex; align-items: center; gap: var(--sp-2); }
+.chip-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch); padding: 0 var(--sp-3); border-radius: var(--rad-pill); border: 1px solid var(--line); background: var(--white); color: var(--muted); font: inherit; font-size: var(--fs-s); font-weight: 600; cursor: pointer; }
+.chip-toggle[aria-pressed='true'] { background: var(--t50); border-color: var(--t300); color: var(--t700); }
+.chip-toggle:focus-visible, .opt:focus-visible, .chapters__btn:focus-visible, .player__play:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.lesson-grid { display: grid; gap: var(--sp-5); }
+.lesson-main, .lesson-side { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.lesson-title { margin: 0; }
+.lesson-actions { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); }
+
+.player { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); min-height: 240px; padding: var(--sp-6) var(--sp-4) 0; border-radius: var(--rad-l); background: var(--call); color: var(--white); overflow: hidden; }
+.player__subs { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--rad-s); background: var(--glass); font-size: var(--fs-s); text-align: center; }
+.player__pause { width: 100%; display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--rad-m); background: var(--white); color: var(--text); }
+.player__opts, .quiz-opts { display: flex; flex-direction: column; gap: var(--sp-2); }
+.player__bar { width: 100%; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0 var(--sp-3); }
+.player__play { width: var(--touch); height: var(--touch); flex: none; border-radius: 50%; border: 0; background: var(--white); color: var(--b700); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.player__play:disabled { opacity: 0.6; cursor: default; }
+.player__track { flex: 1; height: 6px; border-radius: var(--rad-pill); background: var(--glass-strong); overflow: hidden; }
+.player__track i { display: block; height: 100%; background: var(--t300); }
+.player__time { font-size: var(--fs-xs); color: var(--on-call); white-space: nowrap; }
+
+.opt { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--touch); width: 100%; padding: var(--sp-2) var(--sp-3); border: 1.5px solid var(--line); border-radius: var(--rad-m); background: var(--white); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.opt:hover { border-color: var(--t300); }
+.opt:disabled { opacity: 0.6; cursor: progress; }
+.opt__l { flex: none; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--t50); color: var(--t700); font-weight: 800; font-size: var(--fs-s); }
+
+.chapters { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
+.chapters__btn { display: flex; gap: var(--sp-3); align-items: center; width: 100%; min-height: var(--touch); padding: 0 var(--sp-3); border: 0; border-radius: var(--rad-s); background: var(--white); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.chapters__btn .sg-num { color: var(--muted); font-size: var(--fs-s); }
+
+.class-end { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); }
+.quiz-turn { display: flex; flex-direction: column; gap: var(--sp-3); }
+.quiz-score { margin: 0; }
+
+.class-live { display: flex; flex-direction: column; gap: var(--sp-4); }
+.class-live__grid { display: grid; gap: var(--sp-5); }
+.class-live__side { display: none; }
+.class-live__caption { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--sp-2); padding: var(--sp-2) var(--sp-5); }
+.class-live__caption p { margin: 0; padding: var(--sp-3); border-radius: var(--rad-m); background: var(--glass); font-size: var(--fs-body); line-height: 1.45; }
+.class-live__caption small { display: block; font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--on-call); margin-bottom: 2px; }
+.class-live__caption .class-live__me { background: var(--call-me); align-self: flex-end; }
+.class-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.class-steps li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--rad-s); border: 1px solid var(--line); }
+.class-steps li[data-s='now'] { border-color: var(--t300); background: var(--t50); font-weight: 700; }
+.class-steps li[data-s='ok'] { color: var(--muted); }
+
+@media (min-width: 768px) {
+  .lesson-grid { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+  .player { min-height: 360px; }
+  .class-live__grid { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+  .class-live__side { display: flex; flex-direction: column; gap: var(--sp-3); }
+  .class-live .call { max-width: none; margin: 0; }
+}
+@media (max-width: 767px) {
+  html[data-immersive] .class-live { gap: 0; }
+}

@@ -15,6 +15,7 @@ import { MyRoutePage } from './pages/app/MyRoute';
 import { PracticePage } from './pages/app/Practice';
 import { PracticeSessionPage } from './pages/app/PracticeSession';
 import { FeedbackPage } from './pages/app/Feedback';
+import { ClassPage, LessonPage } from './pages/app/Lesson';
 import { MentorPage } from './pages/app/Mentor';
 import { UsersPage } from './pages/admin/Users';
 import { ReviewPage } from './pages/admin/Review';
@@ -31,6 +32,8 @@ export const SCREENS: Record<string, () => ReactNode> = {
   '/bienvenida': () => <WelcomePage />,
   '/bienvenida/diagnostico': () => <DiagnosticPage />,
   '/app': () => <MyRoutePage />,
+  '/app/leccion/:id': () => <LessonPage />,
+  '/app/clase': () => <ClassPage />,
   '/app/practicar': () => <PracticePage />,
   '/app/practica/:id': () => <PracticeSessionPage />,
   '/app/devolucion/:attemptId': () => <FeedbackPage />,

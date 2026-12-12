@@ -17,13 +17,13 @@ export function CallScreen({ tone = 'cz', label, children }: { tone?: 'cz' | 'tu
   );
 }
 
-export function CallTop({ back, backLabel, right }: { back: string; backLabel: string; right?: ReactNode }) {
+export function CallTop({ back, backLabel, right, badge = 'Simulación con IA' }: { back: string; backLabel: string; right?: ReactNode; badge?: string }) {
   return (
     <div className="call__top">
       <Link to={back} className="call__back" aria-label={backLabel}>
         <ChevronLeft size={24} aria-hidden="true" />
       </Link>
-      <span className="call__badge">Simulación con IA</span>
+      <span className="call__badge">{badge}</span>
       <span className="call__right sg-num">{right}</span>
     </div>
   );

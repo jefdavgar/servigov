@@ -81,3 +81,22 @@ describe('M07–M09 · diagnóstico hasta la ruta sugerida', () => {
     expect(screen.queryByRole('button', { name: 'Hablar' })).toBeNull();
   });
 });
+
+describe('M14 · quiz con Sofía', () => {
+  it('la API califica cada respuesta (sin exponer la correcta) y al final muestra el resultado', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderAt('/app/leccion/l-7');
+    expect(await screen.findByText(/no afectan tu certificado/)).toBeTruthy();
+    expect(screen.getByText('Pregunta 1 de 3')).toBeTruthy();
+    // Primera: la buena. Las otras dos: una errada.
+    await user.click(screen.getByRole('button', { name: /Lamento que le haya pasado dos veces/ }));
+    expect(await screen.findByText(/Correcto\. Nombras lo que le pasó/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Siguiente pregunta' }));
+    await user.click(await screen.findByRole('button', { name: /Ofrecer una solución concreta/ }));
+    await user.click(await screen.findByRole('button', { name: 'Siguiente pregunta' }));
+    await user.click(await screen.findByRole('button', { name: /Dar un plazo aproximado/ }));
+    expect(await screen.findByText(/Mejor dile qué vas a averiguar/)).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toMatch(/2 de 3/);
+    expect(screen.getByRole('button', { name: 'Practicar en vivo por voz' })).toBeTruthy();
+  });
+});
