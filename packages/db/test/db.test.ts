@@ -18,7 +18,7 @@ describe('db', () => {
     const laura = await repos.findUserByEmail('  LAURA.GOMEZ@tramites.example ');
     expect(laura && User.parse(laura)).toMatchObject({ rol: 'servidor', mentorId: SEED.users.marta });
     const roles = (await repos.listUsers(SEED.entity)).map((u) => u.rol).sort();
-    expect(roles).toEqual(['admin', 'contenido', 'enlace', 'mentora', 'servidor', 'servidor']);
+    expect(roles).toEqual(['admin', 'contenido', 'contenido', 'enlace', 'mentora', 'servidor', 'servidor']);
 
     const content = await repos.routeContent(SEED.route);
     expect(content).toHaveLength(5);

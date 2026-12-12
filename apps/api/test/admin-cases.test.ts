@@ -82,3 +82,19 @@ describe('GET /admin/cases: unidades de la entidad (aditivo)', () => {
     expect(body.unidades!.map((u) => u.id)).toEqual((await t.deps.repos.listUnits()).map((u) => u.id));
   });
 });
+
+describe('cuatro ojos en casos', () => {
+  it('quien creó el borrador no lo aprueba; otra persona de contenido sí', async () => {
+    t = await makeApp();
+    const diana = await login(t, SEED.emails.diana);
+    const camila = await login(t, 'camila.ortiz@tramites.example');
+    const tramites = AdminTramitesResponse.parse((await call(diana, 'GET', '/api/admin/tramites?texto=predial')).json());
+    const created = await call(diana, 'POST', '/api/admin/cases/desde-tramite', { tramiteId: tramites.resultados[0]!.id, unitId: SEED.units[2]!, canal: 'presencial' });
+    expect(created.statusCode).toBe(201);
+    const id = AdminCaseDraftResponse.parse(created.json()).caso.caso.id;
+    const propia = await call(diana, 'POST', `/api/admin/cases/${id}/aprobar`);
+    expect(propia.statusCode).toBe(403);
+    expect(propia.json().error.code).toBe('mismo_autor');
+    expect((await call(camila, 'POST', `/api/admin/cases/${id}/aprobar`)).statusCode).toBe(200);
+  });
+});

@@ -104,6 +104,8 @@ export async function adminCaseRoutes(app: FastifyInstance, deps: AppDeps) {
     const row = await repos.getCaseRow(id);
     if (!row || !row.borrador) throw new HttpError(404, 'caso_no_encontrado', 'No encontramos ese borrador');
     if (row.estado !== 'borrador') throw new HttpError(409, 'caso_ya_aprobado', 'Ese caso ya estaba aprobado');
+    // Cuatro ojos: quien creó el borrador no lo aprueba.
+    if (row.creadoPor === user.id) throw new HttpError(403, 'mismo_autor', 'Otra persona de contenido debe aprobar este caso');
     const aprobado = aprobarBorrador(BorradorCaso.parse(row.borrador), { id: user.id, rol: user.rol }, deps.now());
     const updated = await repos.approveCase(id, aprobado, user.id, deps.now());
     if (!updated) throw new HttpError(409, 'caso_ya_aprobado', 'Ese caso ya estaba aprobado');

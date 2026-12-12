@@ -19,6 +19,10 @@ export const PROGRAMA_SEED = {
   /** Ruta del programa: las unidades actuales más las del programa (nadie inscrito por defecto). */
   route: '00000000-0000-4000-8000-000000000202',
   enlace: { id: '00000000-0000-4000-8000-000000000107', email: 'paula.ortiz@tramites.example', nombre: 'Paula Ortiz' },
+  /** Segunda persona de contenido: cuatro ojos (quien crea un borrador no lo aprueba). */
+  contenido2: { id: '00000000-0000-4000-8000-000000000108', email: 'camila.ortiz@tramites.example', nombre: 'Camila Ortiz' },
+  /** Servidor de demo inscrito en la ruta del programa, con racha y avance de ejemplo. */
+  demo: { id: '00000000-0000-4000-8000-000000000109', email: 'julian.pardo@tramites.example', nombre: 'Julián Pardo' },
 } as const;
 
 export interface UnidadPrograma {
@@ -82,7 +86,7 @@ export const HABILIDAD_UNIDADES_DEMO: readonly { habilidad: Skill; nivel: number
 ];
 
 /** Entidades, puntos, unidades del programa (clase + quiz), su ruta y el usuario enlace. */
-export async function seedPrograma(db: Db, opts: { entityId: string; baseUnits: readonly { id: string; obligatoria: boolean }[] }) {
+export async function seedPrograma(db: Db, opts: { entityId: string; baseUnits: readonly { id: string; obligatoria: boolean }[]; ahora?: Date; demo?: boolean }) {
   const entidades = cargar('entidades.json', 'entidades').items.filter((e) => texto(e['nombre']));
   if (entidades.length) {
     await db.insert(s.entities).values(
@@ -137,4 +141,46 @@ export async function seedPrograma(db: Db, opts: { entityId: string; baseUnits: 
 
   const e = PROGRAMA_SEED.enlace;
   await db.insert(s.users).values({ id: e.id, entityId: opts.entityId, email: e.email, nombre: e.nombre, rol: 'enlace', canal: 'presencial' });
+  const c2 = PROGRAMA_SEED.contenido2;
+  await db.insert(s.users).values({ id: c2.id, entityId: opts.entityId, email: c2.email, nombre: c2.nombre, rol: 'contenido', canal: 'virtual' });
+  if (opts.demo) await sembrarDemo(db, opts.entityId, ordenadas, opts.ahora ?? new Date());
+}
+
+/**
+ * Julián Pardo (servidor de ejemplo): inscrito en la ruta del programa, 3 unidades técnicas de nivel 1
+ * logradas por quiz, racha de 4 días hábiles y un repaso que vence hoy. La racha se calcula desde la
+ * fecha de la siembra: correr `db:seed` el día de la demo.
+ */
+async function sembrarDemo(db: Db, entityId: string, unidades: UnidadPrograma[], ahora: Date): Promise<void> {
+  const d = PROGRAMA_SEED.demo;
+  const [punto] = await db.select({ id: s.puntos.id }).from(s.puntos).limit(1);
+  await db.insert(s.users).values({ id: d.id, entityId, email: d.email, nombre: d.nombre, rol: 'servidor', canal: 'presencial', puntoId: punto?.id ?? null, ultimoIngresoEn: ahora, datosAutorizadosEn: ahora });
+  await db.insert(s.enrollments).values({ userId: d.id, routeId: PROGRAMA_SEED.route });
+  await db.insert(s.events).values({ userId: d.id, tipo: 'ruta_asignada', payload: { routeId: PROGRAMA_SEED.route } });
+
+  // Días hábiles hacia atrás (lunes a sábado), a media mañana de Bogotá (15:00 UTC).
+  const dias: Date[] = [];
+  for (let k = 1; dias.length < 4 && k < 15; k++) {
+    const f = new Date(ahora.getTime() - k * 86_400_000);
+    f.setUTCHours(15, 0, 0, 0);
+    if (f.getUTCDay() !== 0) dias.push(f);
+  }
+  const tecnicas = unidades.filter((u) => u.habilidad === 'tecnica' && u.nivel === 1).slice(0, 3);
+  const xp: (typeof s.xpLedger.$inferInsert)[] = [];
+  for (const [i, u] of tecnicas.entries()) {
+    const cuando = dias[Math.min(i, dias.length - 1)] ?? ahora;
+    const respuestas = Object.fromEntries(u.preguntas.map((_, j) => [`${u.clave}-q${j + 1}`, true]));
+    await db.insert(s.lessonProgress).values([
+      { userId: d.id, lessonId: idEstable(`leccion:${u.clave}:clase`), completadaEn: cuando, creadoEn: cuando, actualizadoEn: cuando },
+      { userId: d.id, lessonId: idEstable(`leccion:${u.clave}:quiz`), respuestas, completadaEn: cuando, creadoEn: cuando, actualizadoEn: cuando },
+    ]);
+    xp.push({ userId: d.id, motivo: 'leccion_completada', xp: 10, refId: `demo:${u.clave}:clase`, creadoEn: cuando });
+    xp.push({ userId: d.id, motivo: 'leccion_completada', xp: 10, refId: `demo:${u.clave}:quiz`, creadoEn: cuando });
+    xp.push({ userId: d.id, motivo: 'quiz_perfecto', xp: 5, refId: `demo:${u.clave}:quiz`, creadoEn: cuando });
+  }
+  const ultimo = dias[dias.length - 1];
+  if (ultimo) xp.push({ userId: d.id, motivo: 'leccion_completada', xp: 10, refId: 'demo:racha', creadoEn: ultimo });
+  if (xp.length) await db.insert(s.xpLedger).values(xp);
+  const primera = tecnicas[0];
+  if (primera) await db.insert(s.repasos).values({ userId: d.id, unitId: idEstable(`unidad:${primera.clave}`), ronda: 1, venceEn: ahora });
 }
