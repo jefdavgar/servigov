@@ -327,6 +327,11 @@ export function createRepos(db: Db) {
       return r && toCase(r);
     },
 
+    /** Catálogo de unidades (no son de una entidad), en su orden. */
+    async listUnits(): Promise<Unit[]> {
+      return (await db.select().from(s.units).orderBy(asc(s.units.orden), asc(s.units.titulo))).map(toUnit);
+    },
+
     async unitExists(id: string): Promise<boolean> {
       return (await db.select({ id: s.units.id }).from(s.units).where(eq(s.units.id, id))).length === 1;
     },
