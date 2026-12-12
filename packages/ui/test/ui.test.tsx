@@ -14,6 +14,7 @@ import {
   CodeInput,
   Dialog,
   Dots,
+  FaceRating,
   EmptyState,
   ErrorState,
   OfflineBanner,
@@ -245,5 +246,31 @@ describe('M24 · estados', () => {
     });
     expect(screen.queryByRole('alert')).toBeNull();
     spy.mockRestore();
+  });
+});
+
+describe('FaceRating', () => {
+  it('cinco caritas de un toque, una sola parada de tabulación y flechas', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<FaceRating label="¿Cómo te fue?" value={null} onChange={onChange} />);
+    const group = screen.getByRole('radiogroup', { name: '¿Cómo te fue?' });
+    const faces = screen.getAllByRole('radio');
+    expect(faces).toHaveLength(5);
+    expect(faces.filter((f) => f.tabIndex === 0)).toHaveLength(1);
+    expect(group.contains(document.activeElement)).toBe(false);
+    faces[0]!.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(faces[1]);
+    expect(onChange).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('radio', { name: 'Muy bien' }));
+    expect(onChange).toHaveBeenCalledWith(5);
+  });
+
+  it('marca la elegida y se puede deshabilitar', () => {
+    render(<FaceRating label="Califica" value={4} onChange={() => {}} disabled />);
+    const on = screen.getByRole('radio', { name: 'Bien' });
+    expect(on.getAttribute('aria-checked')).toBe('true');
+    expect((on as HTMLButtonElement).disabled).toBe(true);
   });
 });

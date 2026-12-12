@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Award, BriefcaseBusiness, Copy, FileDown, Medal, Share2, Mail, ShieldCheck } from 'lucide-react';
-import { ApiError, type Certificate, type CertificateStatusResponse, type CertificateVerifyResponse, type MyRouteResponse } from '@servigov/contracts';
+import { ApiError, BADGE_NOMBRE, type Certificate, type CertificateStatusResponse, type CertificateVerifyResponse, type MyRouteResponse } from '@servigov/contracts';
 import { Badge, Button, buttonClass, Card, EmptyState, Switch } from '@servigov/ui';
 import { api } from '../../api';
 import { LoadState } from '../../components/LoadState';
 import { PageHeader } from '../../components/PageHeader';
+import { InsigniaCard } from '../../components/Programa';
+import { vigenciaCertificado } from '../../lib/fecha';
 import { errorText, isMissingEndpoint, useLoad } from '../../lib/useLoad';
-import { vigencia } from '../../lib/vigencia';
 
 /*
  * M22/D08 certificado y D09 hoja de vida. Abrir la pantalla solo CONSULTA el estado
@@ -172,6 +173,7 @@ function CertificateStatus({
 
 function CertificateView({ data }: { data: Extract<Loaded, { kind: 'ok' }> }) {
   const { cert, publico, route } = data;
+  const vigencia = vigenciaCertificado(cert);
   const [copied, setCopied] = useState<string | null>(null);
   const copy = async () => {
     if (!cert.codigo) return;
@@ -199,10 +201,7 @@ function CertificateView({ data }: { data: Extract<Loaded, { kind: 'ok' }> }) {
               <span className="cert-card__seal" aria-hidden="true">
                 <Medal size={28} />
               </span>
-              <span className="chip-wrap">
-                <Badge tone="ok">Verificable</Badge>
-                {vigencia(cert).vigente ? null : <Badge tone="ask">Vencido</Badge>}
-              </span>
+              <Badge tone={vigencia.vigente ? 'ok' : 'lock'}>{vigencia.vigente ? 'Vigente' : 'Vencido'}</Badge>
             </div>
             <span className="sg-t-xs cert-card__eyebrow">Certificado de competencia</span>
             <h3 id="cert-title" className="sg-t-l">
@@ -224,8 +223,8 @@ function CertificateView({ data }: { data: Extract<Loaded, { kind: 'ok' }> }) {
                 <dd>{longDate(cert.emitidoEn)}</dd>
               </div>
               <div>
-                <dt>Vigencia</dt>
-                <dd>{vigencia(cert).texto}</dd>
+                <dt>{vigencia.vigente ? 'Vigente hasta' : 'Venció el'}</dt>
+                <dd>{longDate(vigencia.venceEn)}</dd>
               </div>
               {cert.codigo ? (
                 <div>
@@ -249,6 +248,11 @@ function CertificateView({ data }: { data: Extract<Loaded, { kind: 'ok' }> }) {
           </section>
         </section>
         <aside className="cert-side" aria-label="Úsalo donde cuenta">
+          {/* Insignia digital (equivale al PIN): sale con este certificado y vence con él. */}
+          <InsigniaCard
+            insignia={{ nombre: BADGE_NOMBRE, certificateId: cert.id, codigo: cert.codigo ?? cert.id, emitidaEn: cert.emitidoEn, ...vigencia }}
+            compact
+          />
           <Card className="stack-card">
             <b>Úsalo donde cuenta</b>
             <Link to="/app/certificado/hoja-de-vida" className={buttonClass({ variant: 'ok', block: true })}>

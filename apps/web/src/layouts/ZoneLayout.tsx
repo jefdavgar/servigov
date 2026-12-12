@@ -9,6 +9,7 @@ import {
   ClipboardCheck,
   LayoutDashboard,
   MessageCircle,
+  MessageSquareWarning,
   Route as RouteIcon,
   TrendingUp,
   Users,
@@ -19,6 +20,7 @@ import { AppShell, Avatar, Brand, SofiaAvatar, type NavItem, type ShellLinkProps
 import { apiMode } from '../api';
 import { ENTITY } from '../api/mock/data';
 import { PersonSideCard, SofiaSideCard } from '../components/Sofia';
+import { ApoyoBoton } from '../pages/app/Apoyo';
 import { useSession } from '../session';
 
 const RouterLink = ({ href, ...rest }: ShellLinkProps) => <Link to={href} {...rest} />;
@@ -38,6 +40,9 @@ const APP_NAV: NavDef[] = [
   { href: '/app/clase', label: 'Clase con Sofía', shortLabel: 'Sofía', only: 'mobile', fab: true, icon: <SofiaAvatar size={48} decorative /> },
   { href: '/app/certificado', label: 'Certificados', shortLabel: 'Logros', icon: <Award {...ICON} /> },
   { href: '/app/avance', label: 'Mi avance', shortLabel: 'Avance', icon: <TrendingUp {...ICON} /> },
+  // Programa: en el teléfono van como atajos en Mi ruta (la barra inferior ya tiene cinco).
+  { href: '/app/actividades', label: 'Actividades', only: 'desktop', icon: <CalendarDays {...ICON} /> },
+  { href: '/app/reportar', label: 'Me pasó esto', only: 'desktop', icon: <MessageSquareWarning {...ICON} /> },
 ];
 
 /** Menú del panel por rol (en este orden; en teléfono caben 5, el resto queda en computador). */
@@ -68,12 +73,18 @@ function ZoneLayout({
   navLabel,
   who,
   sideFooter,
+  topExtra,
+  floating,
 }: {
   defs: NavDef[];
   root: string;
   navLabel: string;
   who: string;
   sideFooter?: ReactNode;
+  /** Junto al avatar de la barra superior. */
+  topExtra?: ReactNode;
+  /** Botón fijo sobre el contenido (teléfono). */
+  floating?: ReactNode;
 }) {
   const { pathname } = useLocation();
   const nav: NavItem[] = defs.map((d) => ({ ...d, active: isActive(d.href, pathname, root) }));
@@ -88,11 +99,13 @@ function ZoneLayout({
           <span className="zone-top-brand">
             <Brand />
           </span>
+          {topExtra}
           <Avatar name={who} size={40} />
         </>
       }
     >
       <Outlet />
+      {floating}
     </AppShell>
   );
 }
@@ -111,6 +124,8 @@ export function AppLayout() {
       root="/app"
       navLabel="Portal del servidor"
       who={who}
+      topExtra={<ApoyoBoton variante="barra" />}
+      floating={<ApoyoBoton variante="fijo" />}
       sideFooter={
         <>
           <SofiaSideCard />

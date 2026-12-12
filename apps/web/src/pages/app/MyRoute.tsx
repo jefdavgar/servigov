@@ -1,10 +1,12 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Award, BookOpenCheck, ChevronRight, Lock, MessagesSquare, Mic, PlayCircle, Video } from 'lucide-react';
-import type { LessonType, MyRouteResponse } from '@servigov/contracts';
+import { Award, BookOpenCheck, CalendarDays, CheckCircle2, ChevronRight, Inbox, Lock, MessageSquareWarning, MessagesSquare, Mic, PlayCircle, Video } from 'lucide-react';
+import { SKILL_LABEL, SKILLS, type LessonType, type MyProgressResponse, type MyRouteResponse, type Skill } from '@servigov/contracts';
 import { SofiaAvatar, Badge, buttonClass, Card, ListRow, ProgressBar, type ListRowKind } from '@servigov/ui';
 import { api } from '../../api';
 import { LoadState } from '../../components/LoadState';
 import { PageHeader } from '../../components/PageHeader';
+import { cargarProgreso, conRepaso, HabilidadHead, InsigniaCard, ProgresoChips, RachaCard, RepasoHoy } from '../../components/Programa';
 import { firstName } from '../../lib/format';
 import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
@@ -37,17 +39,38 @@ export function MyRoutePage() {
   const { user } = useSession();
   const { data, error, loading, reload } = useLoad(() => api.myRoute(), []);
   const name = firstName(user?.nombre ?? 'Laura Gómez');
+  // Progreso del programa: no bloquea la ruta; si falla, la ruta se ve igual.
+  const [prog, setProg] = useState<MyProgressResponse | null>(null);
+  useEffect(() => {
+    let alive = true;
+    cargarProgreso().then(
+      (p) => alive && setProg(p),
+      () => {},
+    );
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   return (
     <div className="route-page">
       <PageHeader title="Mi ruta" subtitle="Paso a paso, como aprender un idioma, pero para atender mejor." srOnlyOnMobile />
       <LoadState loading={loading} error={error} onRetry={reload} />
-      {data ? <RouteBody data={data} name={name} /> : null}
+      {data ? <RouteBody data={data} name={name} prog={prog} setProg={setProg} /> : null}
     </div>
   );
 }
 
-function RouteBody({ data, name }: { data: MyRouteResponse; name: string }) {
+type SetProg = (f: (p: MyProgressResponse | null) => MyProgressResponse | null) => void;
+
+/** Atajos del programa en el teléfono (en computador están en la barra lateral). */
+const ATAJOS = [
+  { to: '/app/reportar', label: 'Me pasó esto', icon: <MessageSquareWarning size={18} aria-hidden="true" /> },
+  { to: '/app/reportes', label: 'Mis reportes', icon: <Inbox size={18} aria-hidden="true" /> },
+  { to: '/app/actividades', label: 'Actividades', icon: <CalendarDays size={18} aria-hidden="true" /> },
+];
+
+function RouteBody({ data, name, prog, setProg }: { data: MyRouteResponse; name: string; prog: MyProgressResponse | null; setProg: SetProg }) {
   const current = data.unidades.find((u) => u.estado === 'ahora') ?? data.unidades[data.unidades.length - 1]!;
   const currentIdx = data.unidades.indexOf(current);
   const done = current.lecciones.filter((l) => l.estado === 'hecha').length;
@@ -70,60 +93,41 @@ function RouteBody({ data, name }: { data: MyRouteResponse; name: string }) {
   const practice = current.lecciones.find((l) => l.tipo === 'practica' && l.estado !== 'hecha' && l.id !== nextLesson?.id);
   const clase = current.lecciones.find((l) => l.tipo === 'clase' && l.estado !== 'bloqueada');
 
-  return (
-    <div className="route-grid">
-      <section className="route-main">
-        <p className="route-hello">Hola, {name}</p>
-        <div className="route-progress">
-          <ProgressBar value={unitPct} label={`Unidad ${currentIdx + 1}: ${done} de ${total} pasos`} hideLabel tone="ok" />
-          <span className="sg-t-s sg-muted sg-num">
-            Unidad {currentIdx + 1} · {done} de {total}
-          </span>
-        </div>
+  // Unidades agrupadas por habilidad (Técnicas, Socioemocionales, Estratégicas); sin habilidad, una sola lista.
+  const conHabilidad = data.unidades.some((u) => u.unidad.habilidad);
+  const items = data.unidades.map((u, ui) => ({ u, ui }));
+  const groups: Array<{ skill: Skill | null; progress: MyProgressResponse['habilidades'][number] | null; items: typeof items }> = conHabilidad
+    ? [
+        ...SKILLS.map((skill) => ({
+          skill,
+          progress: prog?.habilidades.find((h) => h.habilidad === skill) ?? null,
+          items: items.filter(({ u }) => u.unidad.habilidad === skill),
+        })),
+        { skill: null, progress: null, items: items.filter(({ u }) => !u.unidad.habilidad) },
+      ].filter((g) => g.skill !== null || g.items.length > 0)
+    : [{ skill: null, progress: null, items }];
 
-        <div className="route-next-wrap">
-          <p className="sg-eyebrow route-next-eyebrow">Tu siguiente paso</p>
-          <article className="route-next" aria-labelledby="next-title">
-            <div className="route-next__thumb" aria-hidden="true">
-              <span className="route-next__cap">{next?.titulo ?? 'Ruta completa'}</span>
-              <span className="route-next__tut">
-                <SofiaAvatar size={64} decorative />
-              </span>
-              <PlayCircle size={56} className="route-next__play" />
+  const renderUnit = (u: MyRouteResponse['unidades'][number], ui: number) => {
+    // Unidad dominada: franja colapsada «Dominada»; solo vuelve como repaso.
+    if (u.estado === 'hecha' && ui !== currentIdx) {
+      return (
+        <section key={u.unidad.id} className="route-unit" aria-labelledby={`unit-${u.unidad.id}`}>
+          <div className="unit-done">
+            <CheckCircle2 size={22} aria-hidden="true" className="unit-done__ico" />
+            <div className="stack-tight unit-done__text">
+              <span className="sg-t-xs sg-muted">Unidad {ui + 1}</span>
+              <h3 id={`unit-${u.unidad.id}`} className="unit-done__title">
+                {u.unidad.titulo}
+              </h3>
             </div>
-            <div className="route-next__body">
-              <h2 id="next-title" className="route-next__title">
-                {next ? next.titulo : 'Terminaste tu ruta'}
-              </h2>
-              <p className="route-next__lead">
-                {nextLesson?.tipo === 'clase' ? 'Clase en vivo de 3 minutos con Sofía y luego una práctica corta.' : 'Un paso corto para seguir tu ruta.'}
-              </p>
-              <div className="chip-wrap">
-                {nextLesson ? <Badge tone={nextLesson.tipo === 'clase' ? 'ai' : 'now'}>{SUBTITLE[nextLesson.tipo]}</Badge> : null}
-                {practice ? <Badge tone="ask">Luego: práctica</Badge> : null}
-              </div>
-              <Link to={nextHref} className={buttonClass({ block: true })}>
-                {cta}
-              </Link>
-              <div className="route-next__progress">
-                <div className="route-next__progress-head sg-t-s">
-                  <span>
-                    Unidad {currentIdx + 1} · {current.unidad.titulo}
-                  </span>
-                  <b className="sg-num">
-                    {done} de {total} pasos
-                  </b>
-                </div>
-                <ProgressBar value={unitPct} label={`Avance de la unidad ${current.unidad.titulo}`} hideLabel />
-              </div>
-            </div>
-          </article>
-        </div>
-
-        {data.unidades.map((u, ui) => {
-          // Solo la unidad en curso despliega sus pasos; las demás quedan como franja.
-          const open = ui === currentIdx && u.estado !== 'bloqueada';
-          return (
+            <Badge tone="ok">Dominada</Badge>
+          </div>
+        </section>
+      );
+    }
+    // Solo la unidad en curso despliega sus pasos; las demás quedan como franja.
+    const open = ui === currentIdx && u.estado !== 'bloqueada';
+    return (
             <section key={u.unidad.id} className="route-unit" aria-labelledby={`unit-${u.unidad.id}`}>
               <div className={`unit-banner ${u.estado === 'bloqueada' ? 'unit-banner--lock' : 'unit-banner--on'}`}>
                 <div>
@@ -181,8 +185,90 @@ function RouteBody({ data, name }: { data: MyRouteResponse; name: string }) {
                 </>
               ) : null}
             </section>
-          );
-        })}
+    );
+  };
+
+  return (
+    <div className="route-grid">
+      <section className="route-main">
+        <p className="route-hello">Hola, {name}</p>
+        {prog ? <ProgresoChips p={prog} /> : null}
+        <div className="route-progress">
+          <ProgressBar value={unitPct} label={`Unidad ${currentIdx + 1}: ${done} de ${total} pasos`} hideLabel tone="ok" />
+          <span className="sg-t-s sg-muted sg-num">
+            Unidad {currentIdx + 1} · {done} de {total}
+          </span>
+        </div>
+
+        <div className="route-next-wrap">
+          <p className="sg-eyebrow route-next-eyebrow">Tu siguiente paso</p>
+          <article className="route-next" aria-labelledby="next-title">
+            <div className="route-next__thumb" aria-hidden="true">
+              <span className="route-next__cap">{next?.titulo ?? 'Ruta completa'}</span>
+              <span className="route-next__tut">
+                <SofiaAvatar size={64} decorative />
+              </span>
+              <PlayCircle size={56} className="route-next__play" />
+            </div>
+            <div className="route-next__body">
+              <h2 id="next-title" className="route-next__title">
+                {next ? next.titulo : 'Terminaste tu ruta'}
+              </h2>
+              <p className="route-next__lead">
+                {nextLesson?.tipo === 'clase' ? 'Clase en vivo de 3 minutos con Sofía y luego una práctica corta.' : 'Un paso corto para seguir tu ruta.'}
+              </p>
+              <div className="chip-wrap">
+                {nextLesson ? <Badge tone={nextLesson.tipo === 'clase' ? 'ai' : 'now'}>{SUBTITLE[nextLesson.tipo]}</Badge> : null}
+                {practice ? <Badge tone="ask">Luego: práctica</Badge> : null}
+              </div>
+              <Link to={nextHref} className={buttonClass({ block: true })}>
+                {cta}
+              </Link>
+              <div className="route-next__progress">
+                <div className="route-next__progress-head sg-t-s">
+                  <span>
+                    Unidad {currentIdx + 1} · {current.unidad.titulo}
+                  </span>
+                  <b className="sg-num">
+                    {done} de {total} pasos
+                  </b>
+                </div>
+                <ProgressBar value={unitPct} label={`Avance de la unidad ${current.unidad.titulo}`} hideLabel />
+              </div>
+            </div>
+          </article>
+        </div>
+
+        {prog?.repasosHoy[0] ? <RepasoHoy repaso={prog.repasosHoy[0]} onHecho={(r) => setProg((p) => p && conRepaso(p, r))} /> : null}
+        {prog?.insignia ? (
+          <div className="solo-movil">
+            <InsigniaCard insignia={prog.insignia} compact />
+          </div>
+        ) : null}
+        <nav className="atajos solo-movil" aria-label="Programa">
+          {ATAJOS.map((a) => (
+            <Link key={a.to} to={a.to} className="sg-chip atajo">
+              {a.icon}
+              {a.label}
+            </Link>
+          ))}
+        </nav>
+
+        {groups.map((g) => (
+          <section key={g.skill ?? 'otras'} className="skill-group" aria-labelledby={g.skill ? `skill-${g.skill}` : undefined}>
+            {g.skill ? (
+              g.progress ? (
+                <HabilidadHead s={g.progress} id={`skill-${g.skill}`} />
+              ) : (
+                <h2 id={`skill-${g.skill}`} className="sg-t-m skill-head__title">
+                  {SKILL_LABEL[g.skill]}
+                </h2>
+              )
+            ) : null}
+            {g.skill && g.items.length === 0 ? <p className="sg-t-s sg-muted">Aún sin unidades en tu ruta.</p> : null}
+            {g.items.map(({ u, ui }) => renderUnit(u, ui))}
+          </section>
+        ))}
       </section>
 
       <aside className="route-aside" aria-label="Atajos">
@@ -212,6 +298,8 @@ function RouteBody({ data, name }: { data: MyRouteResponse; name: string }) {
             {unitPct} % · faltan {total - done} pasos
           </p>
         </Card>
+        {prog?.insignia ? <InsigniaCard insignia={prog.insignia} /> : null}
+        {prog ? <RachaCard p={prog} /> : null}
         <p className="sg-t-s sg-muted">Contenido de ejemplo. Las unidades y los casos los define el equipo de Cuidadores de la Confianza.</p>
       </aside>
     </div>
