@@ -65,39 +65,39 @@ Conteo: 390 → 7 ✅, 7 ⚠️, 1 ❌. 1440 → 8 ✅, 6 ⚠️, 1 ❌.
 ### Prioridad baja
 
 **H-06 · M13 / D04: controles de la llamada.**
-> ⏳ **Pendiente.** Botón de colgar, pastilla «En vivo» y pasos con estado en D04 quedan para la siguiente tanda.
+> ✅ **Corregido en 4ec6e35.** Colgar rojo («Salir de la clase» → `/app`), «Pedir una pista» (muestra la idea clave), pastilla «En vivo» con el reloj, mosaico «Tú · micrófono…» en 1440 y pasos como `<ol>` numerada con ✓ / número y `aria-current="step"`. La flecha atrás vuelve a la clase por chat, como el tablero.
 - Se ve: sin botón rojo de colgar ni de pista, sin pastilla «En vivo» ni mosaico «Tú · micrófono»; la lista de pasos del panel (D04) se ve como tres campos de texto con borde y sin marca de hecho/ahora/pendiente numerada.
 - Tablero: controles mic · subtítulos · pausa · «Tengo una pregunta» · colgar; pastilla roja «En vivo 01:24 / 03:00»; pasos con ✓ / 2 / 3.
 - Arreglo: añadir un botón de colgar (`aria-label="Salir de la clase"`, enlaza a `/app`) en `.call__ctls`; pastilla «En vivo» con token de error; pasos como `<ol>` con estado (`aria-current="step"`).
 
 **H-07 · D08 certificado.**
-> ◐ **Parcial en cb33720.** «Seguir mi ruta» ya es botón secundario de ancho completo. Pendiente: encabezado oscuro «¡Felicitaciones!» con medalla.
+> ✅ **Corregido en d56148e** (y cb33720). Bloque oscuro «¡Felicitaciones, <nombre>! Ganaste tu certificado» con la placa y la medalla, solo cuando el certificado está emitido (sin certificado no aparece). Sin «primer»: no sabemos si es el primero.
 - Se ve: tarjeta blanca simple con «Atención a la ciudadanía · Nivel 1»; «Seguir mi ruta» es solo enlace.
 - Tablero: bloque oscuro «¡FELICITACIONES, ANDREA! Ganaste tu primer certificado», placa con medalla, y «Seguir mi ruta» como botón de relleno.
 - Arreglo: encabezado con degradado `--hero` y la medalla del sistema de iconos; «Seguir mi ruta» como `buttonClass({variant:'secondary', block:true})` (el único primario sigue siendo «Agregar a mi hoja de vida»).
 
 **H-08 · M14 quiz.**
-> ◐ **Parcial en 3af71c1.** Título de la pestaña solo «Comprobar lo aprendido». Pendiente: tres segmentos de progreso y marcar la opción elegida (`aria-pressed`).
+> ✅ **Corregido en cdefe08** (y 3af71c1). Segmentos de progreso (`role="progressbar"`, verde lo respondido, turquesa la actual) y la opción elegida queda marcada (`aria-pressed`, verde si la API la califica correcta, roja si no, neutra si no califica) junto a «Siguiente pregunta».
 - Se ve: «Pregunta 1 de 3» como texto; sin las tres barras de progreso; `<title>` «Comprobar lo aprendido · Comprueba lo aprendido» (repite); las opciones son botones sin `aria-pressed` ni estado tras elegir (la respuesta de Sofía va en el registro, pero la opción elegida no se marca).
 - Arreglo: tres segmentos con `aria-label`; `docTitle` solo «Comprobar lo aprendido»; marcar la opción elegida (`aria-pressed` + clase correcta/incorrecta).
 
 **H-09 · Detalles de a11y y marcas.**
-> ◐ **Parcial en 4d9fc19.** M13/M18 ya tienen un solo `<main>` (la llamada es `<section>` dentro del portal) y la clase sin micrófono dice «Sofía te responde igual». Pendiente: barra del video como `slider` y los 401 esperados de `authMe` en modo http.
+> ✅ **Corregido en bbcd48b** (y 4d9fc19). El avance del video es un `<input type="range">` «Avance del video» con `aria-valuetext` («0:50 de 4:12»). `authMe` solo se pide si hay persona guardada o el indicio `sg.sesion` (se pone al entrar, se quita al salir o con un 401): la primera visita ya no deja 401 en la consola.
 - M13 tiene dos `<main>` (`.sg-shell__content` y `.call`): usar `<section>` en la llamada.
 - M11: la barra de progreso es `aria-hidden` y no hay forma de buscar por teclado salvo los capítulos; añadir `role="slider"` o un `<input type="range">` con etiqueta.
 - En clase por voz con mic negado el aviso dice «la evaluación es la misma» (en la clase no hay evaluación): texto propio para `proposito: 'clase'`.
 - Modo http: la primera carga sin sesión deja dos errores 401 en consola (`authMe`); tratar el 401 esperado sin que salga como error (p. ej. pedir `authMe` solo si hay indicio de sesión).
 
 **H-10 · D09.**
-> ◐ **Parcial en 301e06a.** CTA en verde (`variant="ok"`). Pendiente: chip «Según la entidad». CTA «Agregar en 2 lugares» en azul; el tablero lo trae verde (`variant="ok"`, como D08). Falta el chip «Según la entidad» en «Hoja de vida…» y el texto de conectores seguros (ya en `cambios.md` como P1: solo el chip falta).
+> ✅ **Corregido en 358a5b5** (y 301e06a). Chip «Según la entidad» en la hoja de vida pública y «si tu entidad lo habilita» en su descripción. CTA «Agregar en 2 lugares» en azul; el tablero lo trae verde (`variant="ok"`, como D08). Falta el chip «Según la entidad» en «Hoja de vida…» y el texto de conectores seguros (ya en `cambios.md` como P1: solo el chip falta).
 
 **H-11 · M23 / D10.**
-> ◐ **Parcial en 4ef8889.** Semana de lunes a domingo, competencias solo con el nombre de la unidad y «Volver a mi ruta» a lo ancho en 390. Pendiente: layout de cuatro tarjetas en 1440.
+> ✅ **Corregido en ccf167b** (y 4ef8889). Cuatro tarjetas arriba (Prácticas, Clases con Sofía, Validadas, Unidades logradas; 2×2 en 390), competencias a la izquierda y a la derecha semana, mejora, Sofía y «Volver a mi ruta» a lo ancho.
 - La gráfica «Esta semana» arranca en D (tablero L-M-M-J-V-S-D); las competencias salen como «Escucha activa · Empatía» (el criterio sobra); el botón «Volver a mi ruta» no es de ancho completo en 390 y en 1440 queda suelto a la izquierda; el layout 1440 mezcla tres tarjetas en lugar de las cuatro del tablero (racha/XP ya aceptado).
 - Arreglo: ordenar L→D; mostrar solo el nombre de la unidad y el criterio como chip secundario; botón `block` en 390.
 
 **H-12 · Menores.**
-> ⏳ **Pendiente.** Sin cambios en esta tanda (M08 «Siguiente caso», encabezado del chat de reserva de M17, pliegue de M12/M14 en 1440, valores en px de `voz.css`/`lesson.css`). Las pantallas inmersivas nuevas usan solo tokens.
+> ✅ **Corregido en 48d1331.** Chat de reserva: nombre + IA en una línea y el caso con `text-overflow` (el rol queda para el lector de pantalla); M08 sin nombre propio muestra una figura en vez de la «C»; M12/M14 a 1440×900 sin scroll al terminar (el chat ocupa el alto disponible y un texto oculto ya no se sale de la lista); espacios, radios y tamaños de letra sueltos de `voz.css`/`lesson.css` pasados a tokens (quedan solo medidas de elementos, como avatares y el botón de hablar). M08 «Siguiente caso» no se agrega: avanza solo tras cada turno y el h1 anuncia el caso.
 - M08: sin «Siguiente caso» (avanza solo tras cada turno; ok, pero el estado se anuncia solo con el h1 diminuto); avatar «C» frente al nombre «Gloria Benítez» que dice la burbuja en modo http.
 - M17 chat de reserva (390): el encabezado del chat se parte en 4 líneas con nombre largo («Rosa Amaya · ciudadana simulada», chip IA y caso); acortar a nombre + chip y mover el caso a una línea con `text-overflow`.
 - 1440x900: en M12 y M14 el último botón de acción queda ~7 px debajo del pliegue y la página hace scroll.
@@ -106,3 +106,6 @@ Conteo: 390 → 7 ✅, 7 ⚠️, 1 ❌. 1440 → 8 ✅, 6 ⚠️, 1 ❌.
 ## Después de las correcciones (12-dic)
 Cuarta tanda del frente web: H-01 a H-05 corregidos; H-07 a H-11 parciales (lo trivial); H-06 y H-12 pendientes. Además, tras unir `main` (8fa3107): D14 abre la ruta con `GET /admin/routes` (sin el 403 de respaldo), D13 nombra las unidades con `AdminCasesResponse.unidades` y los rechazos del PUT de ruta (`unidades_incompletas`, `sin_obligatorias`…) tienen texto claro (ed7f857), probado en modo http con PGlite temporal (borrada al terminar).
 
+
+## Quinta tanda (12-dic)
+H-06 a H-12 corregidos, un commit por hallazgo (4ec6e35, d56148e, cdefe08, bbcd48b, 358a5b5, ccf167b, 48d1331). Ninguno pedía algo contra las reglas: la cabecera de felicitación solo aparece con el certificado emitido (validado por una persona) y la marca del quiz no cuenta para el certificado. Revisado en 390 y 1440 con el cliente simulado y consola limpia.

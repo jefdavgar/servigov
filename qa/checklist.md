@@ -31,12 +31,12 @@ Criterios por pantalla: mismo contenido y jerarquía · un paso principal y un s
 | 7 | M17 | Movil-Voz-Caso | ✅ | ✅ | ✅ |
 | 7 | M18 | Movil-Voz-Vivo | ✅ | ✅ | ✅ |
 | 8 | M11 | Movil-Video | ✅ | ✅ | ✅ |
-| 8 | M12 / D04 | Movil-Clase · App-Clase | ✅ | ✅ | ⚠️ H-06 |
-| 8 | M13 | Movil-Llamada | ✅ | ✅ | ⚠️ H-06 |
-| 8 | M14 | Movil-Quiz | ✅ | ✅ | ⚠️ H-08 |
-| 8 | M22 / D08 | Movil-Certificado · App-Certificado | ✅ | ✅ | ⚠️ H-07 |
-| 8 | D09 | App-HojaVida | ✅ | ✅ | ⚠️ H-10 |
-| 8 | M23 / D10 | Movil-Avance · App-Avance | ✅ | ✅ | ⚠️ H-11 |
+| 8 | M12 / D04 | Movil-Clase · App-Clase | ✅ | ✅ | ✅ |
+| 8 | M13 | Movil-Llamada | ✅ | ✅ | ✅ |
+| 8 | M14 | Movil-Quiz | ✅ | ✅ | ✅ |
+| 8 | M22 / D08 | Movil-Certificado · App-Certificado | ✅ | ✅ | ✅ |
+| 8 | D09 | App-HojaVida | ✅ | ✅ | ✅ |
+| 8 | M23 / D10 | Movil-Avance · App-Avance | ✅ | ✅ | ✅ |
 | 9 | D14 | Panel-Rutas | Diseñar una ruta (P1) | ✅ | ✅ |
 | 9 | D11 | Panel-Tablero | Tablero del líder (P1) | ✅ | ✅ |
 | 9 | D13 | Panel-Casos | Lecciones y casos | ✅ | ✅ |
@@ -81,3 +81,7 @@ Detalle y commit de cada hallazgo en `qa/pasada-7-8.md`. Revisado otra vez en 39
 - M11, M17 y M19 inmersivos en teléfono (sin cabecera ni barra del portal, flecha atrás, CTA fijo abajo en M11 y M17).
 - ⚠️ = queda un detalle de prioridad baja anotado en la pasada.
 
+
+## Pendientes bajos de la pasada 7-8 y voz real (12-dic, quinta tanda)
+H-06 a H-12 corregidos (commit de cada uno en `qa/pasada-7-8.md`). Revisado en 390 y 1440 con el cliente simulado: M13/D04, M14, M11, M22/D08, D09, M23/D10, chat de reserva de M17 y M08; sin scroll horizontal en 390, M12 y M14 sin scroll a 1440×900 al terminar, consola sin errores ni avisos.
+- Voz real: `apps/web/src/voz/real.ts` ya transcribe en vivo con ElevenLabs Scribe Realtime (WebSocket, credencial de un solo uso por turno); probado sin red con un WebSocket simulado (`apps/web/test/voz.test.tsx`). No se probó con una llave real de ElevenLabs. La nota de arriba sobre el TODO de voz queda superada.
