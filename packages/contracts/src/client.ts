@@ -36,12 +36,8 @@ export interface ApiClient {
   submitReview(attemptId: Id, body: A.ReviewSubmitRequest): Promise<A.ReviewSubmitResponse>;
 
   myFeedback(attemptId: Id): Promise<A.FeedbackResponse>;
-  /** Aditivo (frente web). */
-  myAttempts(): Promise<A.MyAttemptsResponse>;
 
   issueCertificate(routeId: Id): Promise<A.CertificateResponse>;
-  /** Aditivo (frente web): pública. */
-  verifyCertificate(codigo: string): Promise<A.CertificateVerifyResponse>;
 
   /** P1 */
   adminGetRoute(id: Id): Promise<A.AdminRouteResponse>;
@@ -53,6 +49,15 @@ export interface ApiClient {
   adminLearnerRoute?(userId: Id): Promise<A.AdminLearnerRouteResponse>;
   adminUpdateLearnerRoute?(userId: Id, body: A.AdminLearnerRouteUpdateRequest): Promise<A.AdminLearnerRouteResponse>;
   adminPendingRoutes?(): Promise<A.AdminPendingRoutesResponse>;
+  /** Público, sin sesión. */
+  verifyCertificate?(code: string): Promise<A.CertificateVerifyResponse>;
+  meActivate?(body: A.MeActivateRequest): Promise<A.MeActivateResponse>;
+  myAttempts?(): Promise<A.MyAttemptsResponse>;
+  adminResendInvitation?(userId: Id): Promise<A.AdminResendInvitationResponse>;
+  adminTramites?(query?: A.AdminTramitesQuery): Promise<A.AdminTramitesResponse>;
+  adminCases?(query?: A.AdminCasesQuery): Promise<A.AdminCasesResponse>;
+  adminCaseFromTramite?(body: A.AdminCaseFromTramiteRequest): Promise<A.AdminCaseDraftResponse>;
+  adminApproveCase?(caseId: Id): Promise<A.AdminCaseDraftResponse>;
 }
 
 /** Error que lanzan ambas implementaciones del cliente. */

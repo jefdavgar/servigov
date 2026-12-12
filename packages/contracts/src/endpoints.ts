@@ -46,12 +46,8 @@ export const endpoints = {
   submitReview: { method: 'POST', path: '/api/reviews/:attemptId', body: A.ReviewSubmitRequest, response: A.ReviewSubmitResponse },
 
   myFeedback: { method: 'GET', path: '/api/me/feedback/:attemptId', response: A.FeedbackResponse },
-  /** Aditivo (frente web). */
-  myAttempts: { method: 'GET', path: '/api/me/attempts', response: A.MyAttemptsResponse },
 
   issueCertificate: { method: 'POST', path: '/api/certificates/:routeId', response: A.CertificateResponse },
-  /** Aditivo (frente web): pública, sin sesión. */
-  verifyCertificate: { method: 'GET', path: '/api/certificates/verify/:codigo', response: A.CertificateVerifyResponse },
 
   adminGetRoute: { method: 'GET', path: '/api/admin/routes/:id', response: A.AdminRouteResponse },
   adminUpdateRoute: { method: 'PUT', path: '/api/admin/routes/:id', body: A.AdminRouteUpdateRequest, response: A.AdminRouteResponse },
@@ -61,6 +57,14 @@ export const endpoints = {
   adminLearnerRoute: { method: 'GET', path: '/api/admin/servidores/:userId/ruta', response: A.AdminLearnerRouteResponse },
   adminUpdateLearnerRoute: { method: 'PUT', path: '/api/admin/servidores/:userId/ruta', body: A.AdminLearnerRouteUpdateRequest, response: A.AdminLearnerRouteResponse },
   adminPendingRoutes: { method: 'GET', path: '/api/admin/rutas/pendientes', response: A.AdminPendingRoutesResponse },
+  verifyCertificate: { method: 'GET', path: '/api/certificates/:code/verificar', response: A.CertificateVerifyResponse },
+  meActivate: { method: 'POST', path: '/api/me/activar', body: A.MeActivateRequest, response: A.MeActivateResponse },
+  myAttempts: { method: 'GET', path: '/api/me/attempts', response: A.MyAttemptsResponse },
+  adminResendInvitation: { method: 'POST', path: '/api/admin/users/:id/reenviar', response: A.AdminResendInvitationResponse },
+  adminTramites: { method: 'GET', path: '/api/admin/tramites', query: A.AdminTramitesQuery, response: A.AdminTramitesResponse },
+  adminCases: { method: 'GET', path: '/api/admin/cases', query: A.AdminCasesQuery, response: A.AdminCasesResponse },
+  adminCaseFromTramite: { method: 'POST', path: '/api/admin/cases/desde-tramite', body: A.AdminCaseFromTramiteRequest, response: A.AdminCaseDraftResponse },
+  adminApproveCase: { method: 'POST', path: '/api/admin/cases/:id/aprobar', response: A.AdminCaseDraftResponse },
 } as const satisfies Record<string, EndpointDef>;
 
 export type EndpointName = keyof typeof endpoints;

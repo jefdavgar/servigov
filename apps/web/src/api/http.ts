@@ -19,12 +19,14 @@ export function createHttpClient(baseUrl = '', fetchImpl: typeof fetch = (...a) 
       for (const [k, v] of Object.entries(opts.query)) if (v !== undefined && v !== null) qs.set(k, String(v));
       if (qs.size > 0) url += `?${qs.toString()}`;
     }
-    const hasBody = opts.body !== undefined;
+    // La API responde 400 a un POST/PUT con JSON vacío: sin cuerpo se manda `{}`.
+    const body = opts.body ?? (def.method === 'POST' || def.method === 'PUT' ? {} : undefined);
+    const hasBody = body !== undefined;
     const res = await fetchImpl(url, {
       method: def.method,
       credentials: 'include',
       headers: hasBody ? { 'content-type': 'application/json' } : {},
-      body: hasBody ? JSON.stringify(opts.body) : null,
+      body: hasBody ? JSON.stringify(body) : null,
     });
     const data: unknown = res.status === 204 ? null : await res.json().catch(() => null);
     if (!res.ok) {
@@ -60,7 +62,13 @@ export function createHttpClient(baseUrl = '', fetchImpl: typeof fetch = (...a) 
     myFeedback: (attemptId) => call('myFeedback', { params: { attemptId } }),
     myAttempts: () => call('myAttempts'),
     issueCertificate: (routeId) => call('issueCertificate', { params: { routeId } }),
-    verifyCertificate: (codigo) => call('verifyCertificate', { params: { codigo } }),
+    verifyCertificate: (code) => call('verifyCertificate', { params: { code } }),
+    meActivate: (body) => call('meActivate', { body }),
+    adminResendInvitation: (id) => call('adminResendInvitation', { params: { id } }),
+    adminTramites: (query) => call('adminTramites', { query }),
+    adminCases: (query) => call('adminCases', { query }),
+    adminCaseFromTramite: (body) => call('adminCaseFromTramite', { body }),
+    adminApproveCase: (id) => call('adminApproveCase', { params: { id } }),
     adminGetRoute: (id) => call('adminGetRoute', { params: { id } }),
     adminUpdateRoute: (id, body) => call('adminUpdateRoute', { params: { id }, body }),
     adminDashboard: (query) => call('adminDashboard', { query }),

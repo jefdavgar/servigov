@@ -32,7 +32,43 @@ const ORDER = ReviewPriorityReason.options;
 const rank = (reasons: readonly ReviewPriorityReason[]) =>
   reasons.length === 0 ? ORDER.length : Math.min(...reasons.map((r) => ORDER.indexOf(r)));
 
-/** Orden de specs §3 regla 3; a igual prioridad, el más antiguo primero. */
-export function sortReviewQueue<T extends { prioridad: readonly ReviewPriorityReason[]; creadoEn: string }>(items: readonly T[]): T[] {
-  return [...items].sort((a, b) => rank(a.prioridad) - rank(b.prioridad) || a.creadoEn.localeCompare(b.creadoEn));
+/** Resultado de Jev (track A de `packages/decisiones`). */
+export type JevPriority = 'revision_prioritaria' | 'revision_normal' | 'persona';
+/** Lo dudoso (persona) va antes que lo normal; sin sugerencia (Jev caído) al final del empate. */
+const JEV_ORDER: readonly JevPriority[] = ['revision_prioritaria', 'persona', 'revision_normal'];
+const jevRank = (p: JevPriority | undefined) => (p ? JEV_ORDER.indexOf(p) : JEV_ORDER.length);
+
+/**
+ * Orden de specs §3 regla 3 (manda siempre). Jev solo desempata dentro del mismo nivel;
+ * luego, el más antiguo primero. Ordenar no cambia el estado de ningún intento.
+ */
+export function sortReviewQueue<
+  T extends { prioridad: readonly ReviewPriorityReason[]; creadoEn: string; sugerencia?: { prioridad: JevPriority } | undefined },
+>(items: readonly T[]): T[] {
+  return [...items].sort(
+    (a, b) =>
+      rank(a.prioridad) - rank(b.prioridad) ||
+      jevRank(a.sugerencia?.prioridad) - jevRank(b.sugerencia?.prioridad) ||
+      a.creadoEn.localeCompare(b.creadoEn),
+  );
+}
+
+type Reading = 'yes' | 'no' | 'open';
+const FLAG_REASONS = ['baja_confianza', 'certificado_solicitado', 'salto_grande'] as const;
+const JUDGMENT_REASONS: Record<string, Partial<Record<Reading, string>>> = {
+  intento_manipulacion: { yes: 'intento_manipulacion', open: 'intento_manipulacion_abierto' },
+  info_coincide: { no: 'info_no_coincide', open: 'info_abierta' },
+  siguiente_paso_claro: { no: 'siguiente_paso_no_claro', open: 'siguiente_paso_abierto' },
+};
+
+/** Señales de Jev como códigos estables para chips (banderas, juicios que preocupan, abiertos, Jev caído). */
+export function jevReasons(s: { lecturas: Record<string, Reading>; error: string | null }): string[] {
+  const out: string[] = FLAG_REASONS.filter((f) => s.lecturas[f] === 'yes');
+  for (const [id, map] of Object.entries(JUDGMENT_REASONS)) {
+    const r = s.lecturas[id];
+    const code = r ? map[r] : undefined;
+    if (code) out.push(code);
+  }
+  if (s.error) out.push('jev_no_disponible');
+  return out;
 }

@@ -20,6 +20,7 @@ import {
 import type { AppDeps } from '../deps';
 import { HttpError, parseInput } from '../http';
 import { currentUser, requireRole } from '../plugins/session';
+import { emitEvent } from '../services/eventos';
 import { loginCodeMail } from '../services/mailer';
 
 const CODE_ERRORS: Record<Exclude<CodeCheck, 'ok'>, [number, string, string]> = {
@@ -46,7 +47,12 @@ export async function authRoutes(app: FastifyInstance, deps: AppDeps, secret: st
       if (canIssueNewCode(last, now)) {
         const code = generateLoginCode();
         await repos.createLoginCode(user.id, hashLoginCode(code, user.id, secret), venceEn, now);
-        await deps.mailer.send(loginCodeMail(user.email, user.nombre, code));
+        // El Mensajero no lanza; si aun así falla, la respuesta no cambia (no revela si el correo existe).
+        await deps.mailer.send(loginCodeMail(user.email, user.nombre, code)).catch((err: unknown) => {
+          req.log.error({ err }, 'No salió el código de acceso');
+          return false;
+        });
+        await emitEvent(deps, req.log, { userId: user.id, entityId: user.entityId, tipo: 'codigo_pedido' });
       } else if (last) {
         venceEn = last.venceEn;
       }
@@ -70,14 +76,18 @@ export async function authRoutes(app: FastifyInstance, deps: AppDeps, secret: st
     // Consumo atómico: si dos peticiones llegan a la vez, solo una entra.
     if (!(await repos.consumeLoginCode(record.id, now))) throw codeError('usado');
     const primeraVez = await repos.markLogin(user.id, now);
+    await emitEvent(deps, req.log, { userId: user.id, entityId: user.entityId, tipo: 'codigo_verificado', payload: { primeraVez } });
     reply.startSession(user.id);
     const { ultimoIngresoEn: _omit, ...usuario } = user;
-    return { usuario, primeraVez };
+    const access = await repos.userAccess(user.id);
+    return { usuario, primeraVez, cuentaActivada: Boolean(access?.datosAutorizadosEn) };
   });
 
-  app.get(endpoints.authMe.path, { preHandler: requireRole() }, async (req): Promise<AuthMeResponse> => ({
-    usuario: currentUser(req),
-  }));
+  app.get(endpoints.authMe.path, { preHandler: requireRole() }, async (req): Promise<AuthMeResponse> => {
+    const usuario = currentUser(req);
+    const access = await repos.userAccess(usuario.id);
+    return { usuario, cuentaActivada: Boolean(access?.datosAutorizadosEn) };
+  });
 
   app.post(endpoints.authLogout.path, async (_req, reply): Promise<AuthLogoutResponse> => {
     reply.endSession();

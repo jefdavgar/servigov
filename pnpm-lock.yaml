@@ -203,12 +203,21 @@ importers:
       '@servigov/ai':
         specifier: workspace:*
         version: link:../../packages/ai
+      '@servigov/analitica':
+        specifier: workspace:*
+        version: link:../../packages/analitica
       '@servigov/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
       '@servigov/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@servigov/decisiones':
+        specifier: workspace:*
+        version: link:../../packages/decisiones
+      '@servigov/fuentes':
+        specifier: workspace:*
+        version: link:../../packages/fuentes
       fastify:
         specifier: ^5.12.9
         version: 5.12.9

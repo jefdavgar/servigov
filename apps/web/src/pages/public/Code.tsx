@@ -4,6 +4,7 @@ import { MailCheck } from 'lucide-react';
 import type { User } from '@servigov/contracts';
 import { Button, CodeInput } from '@servigov/ui';
 import { api } from '../../api';
+import { activatePending } from '../../lib/activation';
 import { AuthFrame } from '../../components/AuthFrame';
 import { useDocTitle } from '../../components/PageHeader';
 import { errorText } from '../../lib/useLoad';
@@ -44,7 +45,8 @@ export function CodePage() {
     setError(undefined);
     try {
       const res = await api.authVerify({ email: pendingEmail, codigo: value });
-      signIn(res.usuario);
+      const activated = await activatePending();
+      signIn(activated ?? res.usuario);
       navigate(homeFor(res.usuario, res.primeraVez), { replace: true });
     } catch (err) {
       setError(errorText(err));

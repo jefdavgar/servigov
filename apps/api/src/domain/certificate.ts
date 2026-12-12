@@ -30,3 +30,38 @@ export function certificateEligibility({ units, umbral, practices }: Certificate
   const anyAchieved = units.some((u) => unitAchieved(u.unitId, practices, umbral));
   return { ok: unidadesPendientes.length === 0 && anyAchieved, unidadesPendientes };
 }
+
+export interface CertifiedPractice {
+  unitId: string;
+  attempt: Pick<Attempt, 'estado' | 'id'>;
+  revision: Pick<HumanReview, 'totalFinal' | 'mentorId' | 'revisadoEn'> | null;
+}
+
+/** Por cada unidad lograda: el último intento validado por una persona con nota ≥ umbral, y quién lo validó. */
+export function certifiedUnits(input: { units: readonly { unitId: string }[]; umbral: number; practices: readonly CertifiedPractice[] }) {
+  return input.units.flatMap((u) => {
+    const best = input.practices
+      .filter((p) => p.unitId === u.unitId && isHumanValidated(p.attempt.estado) && p.revision && p.revision.totalFinal >= input.umbral)
+      .toSorted((a, b) => a.revision!.revisadoEn.localeCompare(b.revision!.revisadoEn))
+      .at(-1);
+    return best ? [{ unitId: u.unitId, attemptId: best.attempt.id, mentorId: best.revision!.mentorId, validadoEn: best.revision!.revisadoEn }] : [];
+  });
+}
+
+/** `validadoPor` del certificado: la persona de la validación más reciente. */
+export const lastValidator = (units: readonly { mentorId: string; validadoEn: string }[]): string | null =>
+  units.toSorted((a, b) => a.validadoEn.localeCompare(b.validadoEn)).at(-1)?.mentorId ?? null;
+
+/** Base32 de Crockford (sin I, L, O, U). */
+const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+/** Código verificable `SG-XXXX-XXXX` (40 bits). `rand(n)` devuelve un entero en [0, n). */
+export function certificateCode(rand: (n: number) => number): string {
+  const part = () => Array.from({ length: 4 }, () => ALPHABET[rand(ALPHABET.length) % ALPHABET.length]).join('');
+  return `SG-${part()}-${part()}`;
+}
+
+export const normalizeCode = (code: string): string => code.trim().toUpperCase();
+
+export const notReadyReason = (r: { ok: boolean; unidadesPendientes: readonly string[] }) =>
+  r.unidadesPendientes.length > 0 ? ('faltan_unidades_validadas' as const) : ('sin_unidades_logradas' as const);

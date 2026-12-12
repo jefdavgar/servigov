@@ -1,9 +1,13 @@
+import { AnaliticaMemoria } from '@servigov/analitica';
+import { DecisionesJev, jevMock } from '@servigov/decisiones';
+import { createFuentes } from '@servigov/fuentes';
 import { createDb, createRepos, seed, type DbHandle } from '@servigov/db';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app';
 import type { AppDeps } from '../src/deps';
 import { EnvSchema } from '../src/env';
 import { createFakeAiServices } from '../src/services/ai';
+import { resyncAnalytics } from '../src/services/eventos';
 import { createMemoryMailer, type MailMessage } from '../src/services/mailer';
 
 export const TEST_SECRET = 'secreto-de-pruebas-0123456789abcdef';
@@ -24,9 +28,10 @@ export async function makeApp(over: Partial<AppDeps> = {}): Promise<TestApp> {
   await seed(db.db);
   const clock = { now: new Date('2026-12-12T15:00:00.000Z') };
   const mailer = createMemoryMailer();
-  const deps: AppDeps = { repos: createRepos(db.db), mailer, ai: createFakeAiServices(), now: () => clock.now, ...over };
+  const deps: AppDeps = { repos: createRepos(db.db), mailer, ai: createFakeAiServices(), analitica: new AnaliticaMemoria(), decisiones: new DecisionesJev(jevMock, 'mock'), fuentes: createFuentes({ env: {}, modo: 'guardada' }), now: () => clock.now, ...over };
   const env = EnvSchema.parse({ NODE_ENV: 'test', SESSION_SECRET: TEST_SECRET });
   const app = await buildApp({ env, deps, logger: false });
+  await resyncAnalytics(deps, app.log);
   return {
     app,
     deps,

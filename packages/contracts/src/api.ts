@@ -41,11 +41,17 @@ export const AuthVerifyResponse = z.object({
   usuario: User,
   /** Primera entrada: el front lleva a `/bienvenida` (diagnóstico). */
   primeraVez: z.boolean(),
+  /** Aditivo (frente API): false = falta activar la cuenta (nombre, canal y autorización de datos, M03/D02). */
+  cuentaActivada: z.boolean().optional(),
 });
 export type AuthVerifyResponse = z.infer<typeof AuthVerifyResponse>;
 
 /** Sesión actual (para que el front sepa quién entró sin leer la cookie httpOnly). */
-export const AuthMeResponse = z.object({ usuario: User });
+export const AuthMeResponse = z.object({
+  usuario: User,
+  /** Aditivo (frente API): false = falta activar la cuenta (M03/D02). */
+  cuentaActivada: z.boolean().optional(),
+});
 export type AuthMeResponse = z.infer<typeof AuthMeResponse>;
 /** Cierre de sesión: borra la cookie. */
 export const AuthLogoutResponse = z.object({ ok: z.literal(true) });
@@ -171,7 +177,12 @@ export const DiagnosticFinishResponse = z.object({
 export type DiagnosticFinishResponse = z.infer<typeof DiagnosticFinishResponse>;
 
 // ---------- lecciones ----------
-export const LessonResponse = z.object({ leccion: Lesson });
+export const LessonResponse = z.object({
+  /** Sin respuestas correctas del quiz ni de las pausas del video. */
+  leccion: Lesson,
+  /** Aditivo (frente API): avance de la persona en la lección (para retomar la clase con Sofía). */
+  progreso: z.object({ completada: z.boolean(), mensajes: z.array(ChatMessage) }).optional(),
+});
 export type LessonResponse = z.infer<typeof LessonResponse>;
 
 export const LessonAnswerRequest = z.object({
@@ -325,67 +336,32 @@ export const FeedbackResponse = z.object({
 });
 export type FeedbackResponse = z.infer<typeof FeedbackResponse>;
 
-/**
- * Aditivo (frente web): intentos de práctica del servidor (M23/D10 «Mi avance»).
- * La nota solo viaja con validación humana; la propuesta de la IA nunca sale aquí.
- */
-export const MyAttemptItem = z.object({
-  attemptId: Id,
-  caso: z.object({ id: Id, titulo: z.string() }).nullable(),
-  unitId: Id.nullable(),
-  modo: Mode,
-  estado: AttemptState,
-  creadoEn: IsoDateTime,
-  validacion: z
-    .object({
-      totalFinal: Score,
-      /** Puntaje final de la mentora por criterio. */
-      puntajes: z.array(z.object({ criterio: CriterionId, puntaje: Score })),
-      validadoPor: PersonRef,
-      revisadoEn: IsoDateTime,
-    })
-    .nullable(),
-});
-export type MyAttemptItem = z.infer<typeof MyAttemptItem>;
-export const MyAttemptsResponse = z.object({ items: z.array(MyAttemptItem) });
-export type MyAttemptsResponse = z.infer<typeof MyAttemptsResponse>;
-
 // ---------- certificados ----------
-/**
- * Aditivo (frente web): lo que se imprime en el certificado y lo que ve quien lo verifica.
- * Solo nombre, entidad, ruta y quién validó: nunca notas ni conversaciones.
- */
-export const CertificateView = z.object({
-  /** Código corto de verificación (`/verificar/:codigo`). */
-  codigo: z.string().min(4),
-  titular: z.string().min(1),
-  entidad: z.string().min(1),
-  ruta: z.string().min(1),
-  /** Títulos de las unidades certificadas. */
-  unidades: z.array(z.string()),
-  emitidoEn: IsoDateTime,
-  validadoPor: PersonRef,
-});
-export type CertificateView = z.infer<typeof CertificateView>;
-
-export const CertificateResponse = z.object({
-  certificado: Certificate,
-  /** Aditivo (frente web): datos para mostrar y verificar. */
-  vista: CertificateView.optional(),
-});
+export const CertificateResponse = z.object({ certificado: Certificate });
 export type CertificateResponse = z.infer<typeof CertificateResponse>;
 /** Cuerpo del 409 cuando aún no se puede certificar. */
 export const CertificateNotReady = z.object({
   error: z.object({
     code: z.literal('certificado_no_disponible'),
     message: z.string(),
-    details: z.object({ unidadesPendientes: z.array(Id) }),
+    details: z.object({
+      unidadesPendientes: z.array(Id),
+      /** Aditivo (frente API): por qué no se puede certificar todavía. */
+      razon: z.enum(['faltan_unidades_validadas', 'sin_unidades_logradas']).optional(),
+    }),
   }),
 });
 export type CertificateNotReady = z.infer<typeof CertificateNotReady>;
 
-/** Aditivo (frente web): verificación pública por código; código desconocido = 404 `certificado_no_encontrado`. */
-export const CertificateVerifyResponse = z.object({ valido: z.literal(true), certificado: CertificateView });
+/** Aditivo (frente API): verificación pública. Sin datos personales salvo el nombre y la ruta. */
+export const CertificateVerifyResponse = z.object({
+  valido: z.literal(true),
+  codigo: z.string(),
+  nombre: z.string(),
+  ruta: z.string(),
+  entidad: z.string(),
+  emitidoEn: IsoDateTime,
+});
 export type CertificateVerifyResponse = z.infer<typeof CertificateVerifyResponse>;
 
 // ---------- admin: rutas (P1) ----------
@@ -485,3 +461,85 @@ export const AdminPendingRoutesResponse = z.object({
   items: z.array(z.object({ servidor: PersonRef, terminadoEn: IsoDateTime, sugerencia: DiagnosticRouteSuggestion })),
 });
 export type AdminPendingRoutesResponse = z.infer<typeof AdminPendingRoutesResponse>;
+
+// ---------- cuenta e intentos propios (aditivo, frente API) ----------
+/** Activar la cuenta del invitado (M03/D02): confirma nombre y canal y autoriza el tratamiento de datos. */
+export const MeActivateRequest = z.object({
+  nombre: z.string().trim().min(1).max(120),
+  canal: Channel,
+  /** Debe ser true: sin autorización no se activa la cuenta. */
+  autorizaDatos: z.literal(true),
+});
+export type MeActivateRequest = z.input<typeof MeActivateRequest>;
+export const MeActivateResponse = z.object({ usuario: User, activadaEn: IsoDateTime });
+export type MeActivateResponse = z.infer<typeof MeActivateResponse>;
+
+/** Prácticas propias con su estado. La nota solo aparece si una persona la validó. */
+export const MyAttemptsResponse = z.object({
+  intentos: z.array(
+    z.object({
+      attemptId: Id,
+      caso: z.object({ id: Id, titulo: z.string() }).nullable(),
+      modo: Mode,
+      estado: AttemptState,
+      creadoEn: IsoDateTime,
+      validado: z.boolean(),
+      /** null mientras no la valide una persona. */
+      totalFinal: Score.nullable(),
+      validadoPor: PersonRef.nullable(),
+      /** Ruta de la API con la devolución completa (`GET /api/me/feedback/:attemptId`). */
+      devolucion: z.string(),
+    }),
+  ),
+});
+export type MyAttemptsResponse = z.infer<typeof MyAttemptsResponse>;
+
+/** Reenvío de la invitación a quien aún no ha entrado. */
+export const AdminResendInvitationResponse = z.object({ usuario: User, invitacionEnviada: z.boolean(), estadoAcceso: AccessState });
+export type AdminResendInvitationResponse = z.infer<typeof AdminResendInvitationResponse>;
+
+// ---------- admin: casos desde trámites reales (aditivo, frente API) ----------
+/** Trámites SUIT (Croma o fichas guardadas) para elegir de dónde sale un caso. */
+export const AdminTramitesQuery = z.object({ texto: z.string().trim().max(300).default('') });
+export type AdminTramitesQuery = z.input<typeof AdminTramitesQuery>;
+export const AdminTramitesResponse = z.object({
+  asOf: z.string().nullable(),
+  resultados: z.array(z.object({ id: z.string(), nombre: z.string(), entidad: z.string(), ejemplo: z.boolean() })),
+});
+export type AdminTramitesResponse = z.infer<typeof AdminTramitesResponse>;
+
+export const AdminCaseFromTramiteRequest = z.object({
+  tramiteId: z.string().trim().min(1),
+  /** Unidad de la ruta a la que pertenece el caso. */
+  unitId: Id,
+  canal: Channel.optional(),
+});
+export type AdminCaseFromTramiteRequest = z.input<typeof AdminCaseFromTramiteRequest>;
+
+/** Caso propuesto desde una ficha SUIT. Nace en `borrador`: no aparece en la práctica hasta que una persona lo aprueba. */
+export const AdminCaseDraft = z.object({
+  caso: Case,
+  estado: z.enum(['borrador', 'aprobado']),
+  canal: Channel,
+  /** Lo que el servidor debería decir; sale solo de la ficha y termina con la fuente citada. */
+  datosCorrectos: z.array(z.string()),
+  fuente: z.object({
+    tramite: z.string(),
+    entidad: z.string(),
+    enlace: z.url(),
+    asOf: z.string().nullable(),
+    ejemplo: z.boolean(),
+  }),
+  advertencias: z.array(z.string()),
+  propuestoPor: z.enum(['generador', 'ia']),
+  creadoPor: PersonRef.nullable(),
+  aprobadoPor: PersonRef.nullable(),
+  aprobadoEn: IsoDateTime.nullable(),
+});
+export type AdminCaseDraft = z.infer<typeof AdminCaseDraft>;
+export const AdminCaseDraftResponse = z.object({ caso: AdminCaseDraft });
+export type AdminCaseDraftResponse = z.infer<typeof AdminCaseDraftResponse>;
+export const AdminCasesQuery = z.object({ estado: z.enum(['borrador', 'aprobado']).optional() });
+export type AdminCasesQuery = z.input<typeof AdminCasesQuery>;
+export const AdminCasesResponse = z.object({ casos: z.array(AdminCaseDraft) });
+export type AdminCasesResponse = z.infer<typeof AdminCasesResponse>;

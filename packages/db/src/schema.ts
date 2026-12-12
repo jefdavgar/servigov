@@ -61,6 +61,10 @@ export const users = pgTable(
     mentorId: uuid('mentor_id').references((): AnyPgColumn => users.id),
     /** null hasta el primer ingreso (primeraVez). */
     ultimoIngresoEn: ts('ultimo_ingreso_en'),
+    /** Última invitación enviada (vence a los 7 días si no entra). */
+    invitadoEn: ts('invitado_en').notNull().defaultNow(),
+    /** Activación de la cuenta (M03/D02): confirmó nombre y canal y autorizó el tratamiento de datos. */
+    datosAutorizadosEn: ts('datos_autorizados_en'),
     creadoEn: creadoEn(),
   },
   (t) => [uniqueIndex('users_email_uq').on(t.email), index('users_entity_idx').on(t.entityId)],
@@ -145,6 +149,16 @@ export const cases = pgTable(
     situacion: text('situacion').notNull(),
     objetivo: text('objetivo').notNull(),
     vozId: text('voz_id'),
+    /**
+     * `borrador` = propuesto desde una ficha SUIT, aún sin persona que lo valide: nunca aparece
+     * en la práctica. Los casos de `content/casos` entran `aprobado`.
+     */
+    estado: text('estado').$type<'borrador' | 'aprobado'>().notNull().default('aprobado'),
+    /** Borrador completo de `generarCasoDesdeFicha` (datos correctos, guion, fuente, advertencias). */
+    borrador: jsonb('borrador_json').$type<Record<string, unknown>>(),
+    creadoPor: uuid('creado_por').references((): AnyPgColumn => users.id),
+    aprobadoPor: uuid('aprobado_por').references((): AnyPgColumn => users.id),
+    aprobadoEn: ts('aprobado_en'),
   },
   (t) => [index('cases_unit_idx').on(t.unitId)],
 );
@@ -223,20 +237,55 @@ export const humanReviews = pgTable('human_reviews', {
   revisadoEn: ts('revisado_en').notNull().defaultNow(),
 });
 
-export const certificates = pgTable('certificates', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  userId: uuid('user_id')
-    .notNull()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  routeId: uuid('route_id')
-    .notNull()
-    .references(() => routes.id),
-  emitidoEn: ts('emitido_en').notNull().defaultNow(),
-  pdfUrl: text('pdf_url'),
-  validadoPor: uuid('validado_por')
-    .notNull()
-    .references(() => users.id),
-});
+export const certificates = pgTable(
+  'certificates',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    routeId: uuid('route_id')
+      .notNull()
+      .references(() => routes.id),
+    emitidoEn: ts('emitido_en').notNull().defaultNow(),
+    pdfUrl: text('pdf_url'),
+    validadoPor: uuid('validado_por')
+      .notNull()
+      .references(() => users.id),
+    /** Código público verificable (`SG-XXXX-XXXX`). */
+    codigo: text('codigo'),
+    /** Quién validó cada unidad lograda: `{ unitId, attemptId, mentorId, validadoEn }`. */
+    unidades: jsonb('unidades_json').$type<CertificateUnitRecord[]>().notNull().default([]),
+  },
+  (t) => [uniqueIndex('certificates_codigo_uq').on(t.codigo), uniqueIndex('certificates_user_route_uq').on(t.userId, t.routeId)],
+);
+
+export interface CertificateUnitRecord {
+  unitId: string;
+  attemptId: string;
+  mentorId: string;
+  validadoEn: string;
+}
+
+/** Avance de una persona en una lección que no es práctica (video, clase, quiz). */
+export const lessonProgress = pgTable(
+  'lesson_progress',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    lessonId: uuid('lesson_id')
+      .notNull()
+      .references(() => lessons.id),
+    transcripcion: jsonb('transcripcion').$type<ChatMessage[]>().notNull().default([]),
+    /** preguntaId → alguna vez respondida bien. */
+    respuestas: jsonb('respuestas').$type<Record<string, boolean>>().notNull().default({}),
+    completadaEn: ts('completada_en'),
+    creadoEn: creadoEn(),
+    actualizadoEn: ts('actualizado_en').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.lessonId] })],
+);
 
 export const events = pgTable(
   'events',
@@ -250,4 +299,44 @@ export const events = pgTable(
     creadoEn: creadoEn(),
   },
   (t) => [index('events_user_tipo_idx').on(t.userId, t.tipo)],
+);
+
+/** Sugerencia de ruta guardada (Jev, track B) y su confirmación humana. */
+export interface StoredRouteSuggestion {
+  sugeridas: string[];
+  saltables: string[];
+  paraPersona: string[];
+}
+
+/**
+ * Diagnóstico de 3 casos (specs §3). Una transcripción por caso. Nunca guarda una nota:
+ * solo fortalezas, focos y la ruta sugerida, que se aplica de inmediato y queda pendiente
+ * de que la mentora (o el admin) la confirme o la ajuste.
+ */
+export const diagnostics = pgTable(
+  'diagnostics',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    routeId: uuid('route_id')
+      .notNull()
+      .references(() => routes.id),
+    modo: text('modo').$type<Mode>().notNull(),
+    /** Ids de `content/casos` (tipo diagnóstico), en orden. */
+    casos: jsonb('casos').$type<string[]>().notNull(),
+    casoActual: integer('caso_actual').notNull().default(0),
+    transcripciones: jsonb('transcripciones').$type<ChatMessage[][]>().notNull(),
+    estado: text('estado').$type<'en_curso' | 'terminado'>().notNull().default('en_curso'),
+    fortalezas: jsonb('fortalezas').$type<string[]>().notNull().default([]),
+    focos: jsonb('focos').$type<string[]>().notNull().default([]),
+    sugerencia: jsonb('sugerencia_json').$type<StoredRouteSuggestion>(),
+    rutaEstado: text('ruta_estado').$type<'pendiente' | 'confirmada' | 'ajustada'>(),
+    rutaRevisadaPor: uuid('ruta_revisada_por').references(() => users.id),
+    rutaRevisadaEn: ts('ruta_revisada_en'),
+    creadoEn: creadoEn(),
+    terminadoEn: ts('terminado_en'),
+  },
+  (t) => [index('diagnostics_user_idx').on(t.userId, t.creadoEn)],
 );

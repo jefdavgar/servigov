@@ -455,7 +455,14 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     getLesson: async (id) => {
       const leccion = LESSONS.find((l) => l.id === id);
       if (!leccion) throw notFound('leccion_no_encontrada', 'esa lección');
-      return { leccion };
+      // Como la API: nunca salen las respuestas correctas del quiz ni de las pausas.
+      const hide = (list: unknown) =>
+        Array.isArray(list) ? list.map(({ correcta: _c, bien: _b, mal: _m, ...q }: Record<string, unknown>) => q) : list;
+      const contenido = { ...leccion.contenido };
+      if ('preguntas' in contenido) contenido.preguntas = hide(contenido.preguntas);
+      if ('pausas' in contenido) contenido.pausas = hide(contenido.pausas);
+      const user = me();
+      return { leccion: { ...leccion, contenido }, progreso: { completada: db().doneLessons.get(user.id)?.has(id) ?? false, mensajes: [] } };
     },
     answerLesson: async (id, { preguntaId, respuesta }) => {
       const l = LESSONS.find((x) => x.id === id);
@@ -635,72 +642,97 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
 
     myAttempts: async () => {
       const user = me();
-      const items = [...db().attempts.values()]
+      const intentos = [...db().attempts.values()]
         .filter((a) => a.userId === user.id)
         .sort((x, y) => Date.parse(y.creadoEn) - Date.parse(x.creadoEn))
         .map((a) => {
           const c = a.caseId ? CASES.find((x) => x.id === a.caseId) : undefined;
           const r = db().reviews.get(a.id);
+          // Solo lo validado por una persona: la propuesta de la IA no sale aquí.
+          const validado = Boolean(r && isHumanValidated(a.estado));
           return {
             attemptId: a.id,
             caso: c ? { id: c.id, titulo: c.titulo } : null,
-            unitId: c?.unitId ?? null,
             modo: a.modo,
             estado: a.estado,
             creadoEn: a.creadoEn,
-            // Solo lo validado por una persona: la propuesta de la IA no sale aquí.
-            validacion:
-              r && isHumanValidated(a.estado)
-                ? {
-                    totalFinal: r.totalFinal,
-                    puntajes: r.puntajesFinales.map((p) => ({ criterio: p.criterio, puntaje: p.puntajeMentora })),
-                    validadoPor: person(r.mentorId),
-                    revisadoEn: r.revisadoEn,
-                  }
-                : null,
+            validado,
+            totalFinal: validado ? r!.totalFinal : null,
+            validadoPor: validado ? person(r!.mentorId) : null,
+            devolucion: `/api/me/feedback/${a.id}`,
           };
         });
-      return { items };
+      return { intentos };
     },
 
     issueCertificate: async (routeId) => {
       const user = me();
       if (routeId !== ROUTE.id) throw notFound('ruta_no_encontrada', 'esa ruta');
       const existing = db().certificates.get(user.id);
-      if (existing) return structuredClone(existing);
+      if (existing) return { certificado: structuredClone(existing) };
       const route = buildRoute(user);
       const pendientes = route.unidades.filter((u) => u.obligatoria && u.estado !== 'hecha').map((u) => u.unidad.id);
-      if (pendientes.length > 0 || !route.unidades.some((u) => u.estado === 'hecha')) {
-        throw new ApiError(409, 'certificado_no_disponible', 'Aún no puedes recibir el certificado', { unidadesPendientes: pendientes });
+      const logradas = route.unidades.filter((u) => u.estado === 'hecha');
+      if (pendientes.length > 0 || logradas.length === 0) {
+        throw new ApiError(409, 'certificado_no_disponible', 'Aún no puedes recibir el certificado', {
+          unidadesPendientes: pendientes,
+          razon: logradas.length === 0 ? 'sin_unidades_logradas' : 'faltan_unidades_validadas',
+        });
       }
-      const last = [...db().attempts.values()]
-        .filter((a) => a.userId === user.id && isHumanValidated(a.estado) && db().reviews.has(a.id))
-        .map((a) => db().reviews.get(a.id)!)
-        .sort((x, y) => Date.parse(y.revisadoEn) - Date.parse(x.revisadoEn))[0]!;
-      const emitidoEn = new Date().toISOString();
-      const certificado = { id: nextId('cert'), userId: user.id, routeId, emitidoEn, pdfUrl: null, validadoPor: last.mentorId };
-      const codigo = `SG-26-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-      const vista = {
-        codigo,
-        titular: user.nombre,
-        entidad: ENTITY.nombre,
-        ruta: ROUTE.nombre,
-        unidades: route.unidades.filter((u) => u.obligatoria).map((u) => u.unidad.titulo),
-        emitidoEn,
-        validadoPor: person(last.mentorId),
+      // Por unidad: la práctica validada más reciente y quién la validó.
+      const unidades = logradas.map((u) => {
+        const best = [...db().attempts.values()]
+          .filter((a) => a.userId === user.id && isHumanValidated(a.estado) && CASES.find((c) => c.id === a.caseId)?.unitId === u.unidad.id)
+          .map((a) => ({ a, r: db().reviews.get(a.id)! }))
+          .filter((x) => x.r)
+          .sort((x, y) => Date.parse(y.r.revisadoEn) - Date.parse(x.r.revisadoEn))[0]!;
+        return { unitId: u.unidad.id, titulo: u.unidad.titulo, attemptId: best.a.id, validadoPor: person(best.r.mentorId), validadoEn: best.r.revisadoEn };
+      });
+      const block = () => Math.random().toString(36).slice(2, 6).toUpperCase().padEnd(4, 'X');
+      const certificado = {
+        id: nextId('cert'),
+        userId: user.id,
+        routeId,
+        emitidoEn: new Date().toISOString(),
+        pdfUrl: null,
+        validadoPor: unidades[0]!.validadoPor.id,
+        codigo: `SG-${block()}-${block()}`,
+        unidades,
       };
-      db().certificates.set(user.id, { certificado, vista });
-      return { certificado, vista };
+      db().certificates.set(user.id, certificado);
+      return { certificado: structuredClone(certificado) };
     },
 
-    verifyCertificate: async (codigo) => {
-      const found = [...db().certificates.values()].find((c) => c.vista.codigo.toLowerCase() === codigo.trim().toLowerCase());
-      if (!found) throw notFound('certificado_no_encontrado', 'un certificado con ese código');
-      return { valido: true as const, certificado: structuredClone(found.vista) };
+    verifyCertificate: async (code) => {
+      const found = [...db().certificates.values()].find((c) => c.codigo?.toLowerCase() === code.trim().toLowerCase());
+      if (!found?.codigo) throw notFound('certificado_no_encontrado', 'un certificado con ese código');
+      const owner = db().users.get(found.userId);
+      return { valido: true as const, codigo: found.codigo, nombre: owner?.nombre ?? '', ruta: ROUTE.nombre, entidad: ENTITY.nombre, emitidoEn: found.emitidoEn };
     },
     adminGetRoute: pendiente('adminGetRoute'),
     adminUpdateRoute: pendiente('adminUpdateRoute'),
     adminDashboard: pendiente('adminDashboard'),
+    meActivate: async ({ nombre, canal, autorizaDatos }) => {
+      const user = db().users.get(me().id)!;
+      if (autorizaDatos !== true) throw rule('autorizacion_requerida', 'Autoriza el tratamiento de datos para activar tu cuenta');
+      user.nombre = nombre.trim();
+      user.canal = canal;
+      user.estadoAcceso = 'activo';
+      return { usuario: toUser(user), activadaEn: new Date().toISOString() };
+    },
+    adminResendInvitation: async (userId) => {
+      if (me().rol === 'servidor') throw new ApiError(403, 'sin_permiso', 'Solo el administrador reenvía invitaciones');
+      const user = db().users.get(userId);
+      if (!user) throw notFound('usuario_no_encontrado', 'esa persona');
+      if (user.estadoAcceso === 'activo') throw rule('ya_activo', 'Esta persona ya entró; no necesita invitación');
+      user.estadoAcceso = 'por_activar';
+      return { usuario: toUser(user), invitacionEnviada: true, estadoAcceso: user.estadoAcceso };
+    },
+    // D13 (casos desde trámites) es de otra pantalla.
+    adminTramites: pendiente('adminTramites'),
+    adminCases: pendiente('adminCases'),
+    adminCaseFromTramite: pendiente('adminCaseFromTramite'),
+    adminApproveCase: pendiente('adminApproveCase'),
     adminLearnerRoute: pendiente('adminLearnerRoute'),
     adminUpdateLearnerRoute: pendiente('adminUpdateLearnerRoute'),
     adminPendingRoutes: pendiente('adminPendingRoutes'),

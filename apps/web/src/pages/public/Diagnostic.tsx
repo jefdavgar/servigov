@@ -102,7 +102,7 @@ function DiagnosticInvite({ onStart, busy, error }: { onStart: (m: Mode) => void
               <RouteIcon size={20} />
             </span>
             <p className="sg-t-s grow">
-              <b>Te saltas lo que dominas.</b> La ruta queda sugerida y tu mentora la confirma.
+              <b>Te saltas lo que dominas.</b> La ruta queda sugerida y tu mentora la confirmará.
             </p>
           </div>
         </Card>
@@ -318,7 +318,9 @@ function DiagnosticResult({ result }: { result: DiagnosticFinishResponse }) {
               ? `Ya muestras ${fortalezas.join(', ')}. Vamos directo a lo que te falta.`
               : 'Empezamos por lo básico y avanzas a tu ritmo.'}
           </p>
-          <span className="badge-glass">Sugerida · la confirma tu mentora</span>
+          <span className="badge-glass">
+            {sugerencia && sugerencia.estado !== 'pendiente' ? 'Confirmada por tu mentora' : 'Sugerida · tu mentora la confirmará'}
+          </span>
         </section>
 
         {shown.length > 0 ? (

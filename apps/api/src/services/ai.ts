@@ -9,8 +9,10 @@ import type {
   EvaluationInput,
   EvaluationOutcome,
   Evaluator,
+  TutorAgent,
+  VoiceSessionIssuer,
 } from '@servigov/contracts';
-import { createAi, RUBRICA, type EnvLike } from '@servigov/ai';
+import { createAi, MockTutor, MockVoiceSessionIssuer, RUBRICA, type EnvLike } from '@servigov/ai';
 
 /*
  * Fábrica de IA de la API. Por defecto usa `createAi` de `@servigov/ai` (modo `mock` sin
@@ -24,22 +26,34 @@ export const RUBRIC_VERSION = RUBRICA.version;
 export interface AiServices {
   citizen: CitizenSimulator;
   evaluator: Evaluator;
+  /** Sofía: clase, quiz y bienvenida del diagnóstico. */
+  tutor: TutorAgent;
+  /** Credenciales de voz de corta duración (nunca la llave). */
+  voiceSession: VoiceSessionIssuer;
+  /** `mock` = credenciales de voz falsas (se marcan como `simulada`). */
+  modoVoz: 'mock' | 'real';
   versionRubrica: string;
 }
 
 export interface AiImplementations {
   citizen?: CitizenSimulator | undefined;
   evaluator?: Evaluator | undefined;
+  tutor?: TutorAgent | undefined;
+  voiceSession?: VoiceSessionIssuer | undefined;
+  modoVoz?: 'mock' | 'real' | undefined;
   versionRubrica?: string | undefined;
 }
 
 /** `env` = variables crudas (AI_MODE, ANTHROPIC_API_KEY, CLAUDE_MODEL_*…). */
 export function createAiServices(env: EnvLike, impl: AiImplementations = {}): AiServices {
-  const needsDefault = !impl.citizen || !impl.evaluator;
+  const needsDefault = !impl.citizen || !impl.evaluator || !impl.tutor || !impl.voiceSession;
   const ai = needsDefault ? createAi({ env }) : null;
   return {
     citizen: impl.citizen ?? ai!.citizen,
     evaluator: impl.evaluator ?? ai!.evaluator,
+    tutor: impl.tutor ?? ai!.tutor,
+    voiceSession: impl.voiceSession ?? ai!.voiceSession,
+    modoVoz: impl.modoVoz ?? (impl.voiceSession ? 'real' : ai!.modo.voz),
     versionRubrica: impl.versionRubrica ?? ai?.rubrica.version ?? RUBRIC_VERSION,
   };
 }
@@ -48,6 +62,9 @@ export function createAiServices(env: EnvLike, impl: AiImplementations = {}): Ai
 export const createFakeAiServices = (impl: AiImplementations = {}): AiServices => ({
   citizen: impl.citizen ?? createFakeCitizen(),
   evaluator: impl.evaluator ?? createFakeEvaluator(),
+  tutor: impl.tutor ?? new MockTutor(),
+  voiceSession: impl.voiceSession ?? new MockVoiceSessionIssuer({ vozTutora: null, vozCiudadano: null }),
+  modoVoz: impl.modoVoz ?? (impl.voiceSession ? 'real' : 'mock'),
   versionRubrica: impl.versionRubrica ?? RUBRIC_VERSION,
 });
 

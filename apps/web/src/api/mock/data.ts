@@ -1,7 +1,6 @@
 import type {
   AccessState,
   Certificate,
-  CertificateView,
   DiagnosticRouteSuggestion,
   AiEvaluation,
   AiFlag,
@@ -73,7 +72,7 @@ export const DEMO_MENTOR_ID = 'u-marta';
 export const DEMO_ADMIN_ID = 'u-carlos';
 /** Servidora con la ruta validada y el certificado emitido (demo de M22 y /verificar). */
 export const DEMO_CERT_USER_ID = 'u-andrea';
-export const DEMO_CERT_CODE = 'SG-26-AR7Q';
+export const DEMO_CERT_CODE = 'SG-7Q2K-AR41';
 /** Invitada que aún no entra: su primera vez lleva a la bienvenida. */
 export const DEMO_NEW_USER_ID = 'u-jorge';
 
@@ -564,7 +563,8 @@ export interface MockDb {
   /** Unidades saltadas por el diagnóstico (inscripción). */
   skipped: Map<string, string[]>;
   suggestions: Map<string, DiagnosticRouteSuggestion>;
-  certificates: Map<string, { certificado: Certificate; vista: CertificateView }>;
+  /** Certificado emitido por persona (con código y quién validó cada unidad). */
+  certificates: Map<string, Certificate>;
 }
 
 export interface MockDiagnostic {
@@ -608,18 +608,19 @@ export function createDb(): MockDb {
     pdfUrl: null,
     validadoPor: DEMO_MENTOR_ID,
   };
-  db.certificates.set(DEMO_CERT_USER_ID, {
-    certificado: andreaCert,
-    vista: {
-      codigo: DEMO_CERT_CODE,
-      titular: 'Andrea Rincón',
-      entidad: ENTITY.nombre,
-      ruta: ROUTE.nombre,
-      unidades: UNITS.filter((u) => u.id !== 'un-5').map((u) => u.titulo),
-      emitidoEn: andreaCert.emitidoEn,
+  const unitOfCase = Object.fromEntries(CASES.map((c) => [c.id, c.unitId]));
+  andreaCert.codigo = DEMO_CERT_CODE;
+  andreaCert.unidades = andreaAttempts().map(({ attempt, revision }) => {
+    const unitId = unitOfCase[attempt.caseId ?? ''] ?? '';
+    return {
+      unitId,
+      titulo: UNITS.find((u) => u.id === unitId)?.titulo ?? '',
+      attemptId: attempt.id,
       validadoPor: { id: DEMO_MENTOR_ID, nombre: 'Marta Peña' },
-    },
+      validadoEn: revision!.revisadoEn,
+    };
   });
+  db.certificates.set(DEMO_CERT_USER_ID, andreaCert);
   db.doneLessons.set(DEMO_CERT_USER_ID, new Set(LESSONS.filter((l) => l.tipo !== 'practica' && l.unitId !== 'un-5').map((l) => l.id)));
   for (const s of seedAttempts()) {
     db.attempts.set(s.attempt.id, s.attempt);

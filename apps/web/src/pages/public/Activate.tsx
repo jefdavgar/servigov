@@ -4,6 +4,7 @@ import { ChevronLeft, MailOpen } from 'lucide-react';
 import { WorkEmail, type Channel } from '@servigov/contracts';
 import { Brand, Button, buttonClass, Card, Checkbox, Segmented, TextField } from '@servigov/ui';
 import { api } from '../../api';
+import { savePendingActivation } from '../../lib/activation';
 import { useDocTitle } from '../../components/PageHeader';
 import { CHANNEL_LABEL } from '../../lib/format';
 import { errorText } from '../../lib/useLoad';
@@ -40,6 +41,8 @@ export function ActivatePage() {
     setError(undefined);
     try {
       await api.authCode({ email: email.trim() });
+      // Se activa con la sesión, apenas valide el código (POST /me/activar).
+      savePendingActivation({ nombre: name.trim(), canal: channel, autorizaDatos: true });
       setPendingEmail(email.trim());
       navigate('/entrar/codigo');
     } catch (err) {

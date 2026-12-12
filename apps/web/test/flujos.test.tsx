@@ -63,7 +63,7 @@ describe('M07–M09 · diagnóstico hasta la ruta sugerida', () => {
 
     // M09: ruta sugerida que confirma la mentora; fortalezas y focos, nunca un número.
     expect(await screen.findByRole('heading', { level: 1, name: /De 5 unidades pasas a 4/ })).toBeTruthy();
-    expect(screen.getByText('Sugerida · la confirma tu mentora')).toBeTruthy();
+    expect(screen.getByText('Sugerida · tu mentora la confirmará')).toBeTruthy();
     expect(screen.getByText('Sugerida para saltar')).toBeTruthy();
     expect(screen.getAllByText('Lo dominas').length).toBeGreaterThan(0);
     expect(screen.queryByText(/\d+\s*\/\s*100|puntaje|nota final/i)).toBeNull();

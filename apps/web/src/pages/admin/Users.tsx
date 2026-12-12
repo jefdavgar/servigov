@@ -63,7 +63,8 @@ export function UsersPage() {
 
   const resend = async (u: AdminUserRow) => {
     try {
-      await api.adminCreateUser({ email: u.email, nombre: u.nombre, rol: u.rol, canal: u.canal, mentorId: u.mentorId });
+      if (api.adminResendInvitation) await api.adminResendInvitation(u.id);
+      else await api.adminCreateUser({ email: u.email, nombre: u.nombre, rol: u.rol, canal: u.canal, mentorId: u.mentorId });
       notify(`Reenviamos la invitación a ${u.nombre}.`);
       reload();
     } catch (err) {
