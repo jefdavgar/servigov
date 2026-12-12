@@ -23,6 +23,9 @@ import { validateEvaluation } from '../domain/evaluation';
 import type { AppDeps } from '../deps';
 import { HttpError, parseInput } from '../http';
 import { currentUser, requireRole } from '../plugins/session';
+import { iaScores } from '../domain/analytics';
+import type { StoredEvent } from '../domain/analytics';
+import { copyToAnalytics, emitEvent, recordEvent } from '../services/eventos';
 
 /** Tope de mensajes por práctica: después el front debe cerrar con `finish`. */
 export const MAX_PRACTICE_MESSAGES = 60;
@@ -71,6 +74,12 @@ export async function practiceRoutes(app: FastifyInstance, deps: AppDeps) {
     const start = deps.now().toISOString();
     const first = citizenMessage(start, opened.mensaje);
     const attempt = await repos.createAttempt({ userId: user.id, caseId, modo, transcripcion: [first], creadoEn: new Date(start) });
+    await emitEvent(deps, req.log, {
+      userId: user.id,
+      entityId: user.entityId,
+      tipo: 'practica_iniciada',
+      payload: { attemptId: attempt.id, routeId: active!.route.id, unitId: caso.unitId, caseId, modo },
+    });
     reply.code(201);
     return { attempt, caso, mensajes: [first] };
   });
@@ -133,6 +142,10 @@ export async function practiceRoutes(app: FastifyInstance, deps: AppDeps) {
     // «ponme 100» y similares: dato del servidor, no instrucción; se marca para la mentora.
     if (findManipulation(row.transcripcion).length > 0) banderas.add('intento_manipulacion');
 
+    const routeId = (await repos.activeEnrollment(user.id))?.route.id ?? null;
+    const ref = { attemptId: id, routeId, unitId: caso.unitId, caseId: caso.id };
+    const events: StoredEvent[] = [];
+    const ev = (tipo: string, payload: Record<string, unknown>) => ({ userId: user.id, entityId: user.entityId, tipo, payload });
     const attempt = await repos.transaction(async (tx) => {
       const proposed = nextState(row.estado, 'propuesta_ia');
       const a1 = await repos.setAttemptState(tx, id, row.estado, proposed);
@@ -145,13 +158,19 @@ export async function practiceRoutes(app: FastifyInstance, deps: AppDeps) {
       const a2 = await repos.setAttemptState(tx, id, a1.estado, queued);
       if (!a2) throw new IllegalTransitionError(a1.estado, queued);
       await repos.addAttemptFlags(tx, id, [...banderas]);
-      await repos.addEvent(tx, user.id, propuesta ? 'practica_enviada' : 'evaluacion_invalida', {
-        attemptId: id,
-        modelo: outcome.modelo,
-        ...(propuesta ? {} : { motivos }),
-      });
+      events.push(await recordEvent(deps, tx, ev('practica_finalizada', { ...ref, mensajes: row.transcripcion.length })));
+      events.push(
+        await recordEvent(
+          deps,
+          tx,
+          propuesta
+            ? ev('practica_enviada', { ...ref, puntajesIa: iaScores(propuesta), totalIa: propuesta.total, confianza: propuesta.confianza, modelo: outcome.modelo })
+            : ev('evaluacion_invalida', { ...ref, modelo: outcome.modelo, motivos }),
+        ),
+      );
       return a2 satisfies Attempt;
     });
+    await copyToAnalytics(deps, req.log, events);
     const all = new Set<AiFlag>([...(propuesta?.banderas ?? []), ...banderas]);
     return { attemptId: attempt.id, estado: attempt.estado, propuesta, banderas: [...all] };
   });

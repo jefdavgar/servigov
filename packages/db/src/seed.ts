@@ -221,4 +221,9 @@ export async function seed(db: Db): Promise<void> {
     { userId: u.laura, routeId: SEED.route },
     { userId: u.andres, routeId: SEED.route },
   ]);
+  // Inscripción = evento `ruta_asignada` (denominador del avance en el tablero).
+  await db.insert(s.events).values([
+    { userId: u.laura, tipo: 'ruta_asignada', payload: { routeId: SEED.route } },
+    { userId: u.andres, tipo: 'ruta_asignada', payload: { routeId: SEED.route } },
+  ]);
 }

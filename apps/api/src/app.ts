@@ -6,6 +6,7 @@ import { registerErrorHandler } from './http';
 import { registerSession, sessionSecret } from './plugins/session';
 import { adminUserRoutes } from './routes/admin-users';
 import { authRoutes } from './routes/auth';
+import { dashboardRoutes } from './routes/dashboard';
 import { healthRoutes } from './routes/health';
 import { meRoutes } from './routes/me';
 import { practiceRoutes } from './routes/practice';
@@ -35,5 +36,6 @@ export async function buildApp({ env, deps, logger = env.NODE_ENV === 'developme
   await app.register(async (i) => meRoutes(i, deps));
   await app.register(async (i) => practiceRoutes(i, deps));
   await app.register(async (i) => reviewRoutes(i, deps));
+  await app.register(async (i) => dashboardRoutes(i, deps));
   return app;
 }

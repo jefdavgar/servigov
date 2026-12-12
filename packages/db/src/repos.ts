@@ -421,8 +421,31 @@ export function createRepos(db: Db) {
     },
 
     // ---------- eventos ----------
-    async addEvent(ex: Executor, userId: string, tipo: string, payload: Record<string, unknown> = {}) {
-      await ex.insert(s.events).values({ userId, tipo, payload });
+    /** Guarda el evento (fuente de verdad) y devuelve su id y fecha para copiarlo a la analítica. */
+    async addEvent(ex: Executor, userId: string, tipo: string, payload: Record<string, unknown> = {}, creadoEn?: Date) {
+      const [r] = await ex
+        .insert(s.events)
+        .values({ userId, tipo, payload, ...(creadoEn ? { creadoEn } : {}) })
+        .returning({ id: s.events.id, creadoEn: s.events.creadoEn });
+      return { id: r!.id, creadoEn: iso(r!.creadoEn) };
+    },
+
+    /** Eventos con la entidad de la persona (para volver a copiar a la analítica). */
+    async eventsWithEntity(filter: { tipos?: string[] } = {}) {
+      const rows = await db
+        .select({ e: s.events, entityId: s.users.entityId })
+        .from(s.events)
+        .innerJoin(s.users, eq(s.users.id, s.events.userId))
+        .where(filter.tipos?.length ? inArray(s.events.tipo, filter.tipos) : undefined)
+        .orderBy(asc(s.events.creadoEn));
+      return rows.map((r) => ({
+        id: r.e.id,
+        userId: r.e.userId,
+        entityId: r.entityId,
+        tipo: r.e.tipo,
+        payload: r.e.payload,
+        creadoEn: iso(r.e.creadoEn),
+      }));
     },
 
     async userIdsWithEvent(userIds: string[], tipo: string): Promise<Set<string>> {

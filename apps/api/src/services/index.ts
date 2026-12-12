@@ -1,4 +1,5 @@
 // Servicios con E/S (base de datos, correo, IA, voz). Se arman aquí y se inyectan en buildApp.
+import { createAnalitica } from '@servigov/analitica';
 import { createDb, createRepos, DEFAULT_PGLITE_DIR, type DbHandle } from '@servigov/db';
 import type { AppDeps } from '../deps';
 import type { Env } from '../env';
@@ -14,6 +15,12 @@ export interface Services {
 export async function createServices(env: Env, ai: AiImplementations = {}): Promise<Services> {
   const db = createDb({ databaseUrl: env.DATABASE_URL, dataDir: env.PGLITE_DIR ?? DEFAULT_PGLITE_DIR });
   await db.migrate();
-  const deps: AppDeps = { repos: createRepos(db.db), mailer: createMailer(env), ai: createAiServices(process.env, ai), now: () => new Date() };
+  const deps: AppDeps = {
+    repos: createRepos(db.db),
+    mailer: createMailer(env),
+    ai: createAiServices(process.env, ai),
+    analitica: await createAnalitica({ env: process.env }),
+    now: () => new Date(),
+  };
   return { deps, db };
 }

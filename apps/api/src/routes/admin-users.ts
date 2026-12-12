@@ -10,6 +10,7 @@ import type { AppDeps } from '../deps';
 import type { Env } from '../env';
 import { HttpError, parseInput } from '../http';
 import { currentUser, requireRole } from '../plugins/session';
+import { emitEvent } from '../services/eventos';
 import { invitationMail } from '../services/mailer';
 import { loadMyRoute } from './me';
 
@@ -30,9 +31,12 @@ export async function adminUserRoutes(app: FastifyInstance, deps: AppDeps, env: 
     const usuario = await repos.createUser({ ...body, entityId: admin.entityId });
     if (usuario.rol === 'servidor') {
       const route = await repos.defaultRouteForEntity(admin.entityId, usuario.canal);
-      if (route) await repos.createEnrollment(usuario.id, route.id);
+      if (route) {
+        await repos.createEnrollment(usuario.id, route.id);
+        await emitEvent(deps, req.log, { userId: usuario.id, entityId: usuario.entityId, tipo: 'ruta_asignada', payload: { routeId: route.id } });
+      }
     }
-    await repos.addEvent(repos.db, admin.id, 'usuario_invitado', { userId: usuario.id });
+    await emitEvent(deps, req.log, { userId: admin.id, entityId: admin.entityId, tipo: 'usuario_invitado', payload: { userId: usuario.id } });
     const invitacionEnviada = await deps.mailer.send(invitationMail(usuario.email, usuario.nombre, env.APP_URL));
     reply.code(201);
     return { usuario, invitacionEnviada };

@@ -17,6 +17,8 @@ import { buildHumanReview, canReview } from '../domain/review';
 import type { AppDeps } from '../deps';
 import { HttpError, parseInput } from '../http';
 import { currentUser, requireRole } from '../plugins/session';
+import { validatedScores, type StoredEvent } from '../domain/analytics';
+import { copyToAnalytics, recordEvent } from '../services/eventos';
 
 /** Revisión humana (mentora) y devolución al servidor. */
 export async function reviewRoutes(app: FastifyInstance, deps: AppDeps) {
@@ -76,13 +78,32 @@ export async function reviewRoutes(app: FastifyInstance, deps: AppDeps) {
       request: body,
       now: deps.now(),
     });
+    const [caso, enrollment] = await Promise.all([row.caseId ? repos.getCase(row.caseId) : null, repos.activeEnrollment(owner.id)]);
+    const events: StoredEvent[] = [];
     const attempt = await repos.transaction(async (tx) => {
       const a = await repos.setAttemptState(tx, attemptId, row.estado, to);
       if (!a) throw new IllegalTransitionError(row.estado, to);
       await repos.saveReview(tx, revision);
-      await repos.addEvent(tx, owner.id, 'practica_validada', { attemptId, mentorId: mentora.id, decision: revision.decision });
+      events.push(
+        await recordEvent(deps, tx, {
+          userId: owner.id,
+          entityId: owner.entityId,
+          tipo: 'practica_validada',
+          payload: {
+            attemptId,
+            routeId: enrollment?.route.id ?? null,
+            unitId: caso?.unitId ?? null,
+            mentorId: mentora.id,
+            decision: revision.decision,
+            puntajes: validatedScores(revision),
+            totalIa: stored?.evaluacion.total ?? null,
+            totalFinal: revision.totalFinal,
+          },
+        }),
+      );
       return a;
     });
+    await copyToAnalytics(deps, req.log, events);
     return { revision, attempt };
   });
 
