@@ -43,6 +43,9 @@ export interface ApiClient {
   adminGetRoute(id: Id): Promise<A.AdminRouteResponse>;
   /** P1 */
   adminUpdateRoute(id: Id, body: A.AdminRouteUpdateRequest): Promise<A.AdminRouteResponse>;
+
+  // Aditivos (frente API, segunda tanda): opcionales hasta que el front los implemente.
+  adminDashboard?(query?: A.AdminDashboardQuery): Promise<A.AdminDashboardResponse>;
 }
 
 /** Error que lanzan ambas implementaciones del cliente. */

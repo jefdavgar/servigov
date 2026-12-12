@@ -51,6 +51,9 @@ export const endpoints = {
 
   adminGetRoute: { method: 'GET', path: '/api/admin/routes/:id', response: A.AdminRouteResponse },
   adminUpdateRoute: { method: 'PUT', path: '/api/admin/routes/:id', body: A.AdminRouteUpdateRequest, response: A.AdminRouteResponse },
+
+  // Aditivos (frente API, segunda tanda).
+  adminDashboard: { method: 'GET', path: '/api/admin/dashboard', query: A.AdminDashboardQuery, response: A.AdminDashboardResponse },
 } as const satisfies Record<string, EndpointDef>;
 
 export type EndpointName = keyof typeof endpoints;
