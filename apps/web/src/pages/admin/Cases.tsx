@@ -154,7 +154,8 @@ export function CasesPage() {
               c={current}
               titleRef={detailTitle}
               unit={unitName(current.caso.unitId)}
-              canApprove={canApprove}
+              // Cuatro ojos: un caso que sale de un reporte lo aprueba alguien distinto a quien lo creó.
+              canApprove={canApprove && !(current.advertencias.includes('desde_reporte') && current.creadoPor?.id === user?.id)}
               approving={approving}
               approveError={approveError}
               onApprove={() => void approve(current)}

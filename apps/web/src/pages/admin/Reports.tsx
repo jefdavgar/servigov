@@ -15,7 +15,7 @@ import { errorText, useLoad } from '../../lib/useLoad';
  * convierte en un caso en borrador (que abre en Lecciones y casos para revisarlo y aprobarlo).
  */
 
-export const CATEGORY_LABEL: Record<ReportCategory, string> = {
+const CATEGORY_LABEL: Record<ReportCategory, string> = {
   fuera_de_protocolo: 'Fuera de protocolo',
   ciudadano_agresivo: 'Ciudadano agresivo',
   tramite_confuso: 'Trámite confuso',
@@ -294,7 +294,9 @@ function ReportDetail({
         ) : null}
         {open && !answering ? (
           <div className="action-row">
-            <Button onClick={() => setAnswering(true)}>Responder</Button>
+            <Button onClick={() => setAnswering(true)} disabled={busy !== null}>
+              Responder
+            </Button>
             <Button variant="secondary" onClick={() => void run('caso')} disabled={busy !== null}>
               {busy === 'caso' ? 'Creando caso…' : 'Convertir en caso'}
             </Button>

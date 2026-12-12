@@ -14,9 +14,10 @@
 .text-risk { color: var(--r700); }
 
 .prog-controls { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
-.prog-table .prog-table__goal { grid-column: 1 / -1; display: flex; flex-direction: column; gap: var(--sp-1); }
+.prog-table .prog-table__goal { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1); }
+.prog-table .prog-table__goal .goal-bar { flex-basis: 100%; }
 .prog-table .prog-table__state { grid-column: 1 / -1; grid-row: 2; }
-.prog-table__sub { white-space: nowrap; }
+.prog-table__sub { display: block; white-space: nowrap; }
 .sort-btn { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--touch); padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: inherit; cursor: pointer; text-align: left; }
 .sort-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--rad-s); }
 th[aria-sort='ascending'] .sort-btn, th[aria-sort='descending'] .sort-btn { color: var(--t700); }
@@ -56,7 +57,7 @@ th[aria-sort='ascending'] .sort-btn, th[aria-sort='descending'] .sort-btn { colo
 
 /* ---------- actividades ---------- */
 .idea-form { display: flex; flex-direction: column; gap: var(--sp-3); }
-.idea-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.idea-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .activity-form { display: flex; flex-direction: column; gap: var(--sp-4); }
 .activity-form__grid { display: grid; gap: var(--sp-3); }
 .activity-steps { margin: 0; padding-left: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-1); }

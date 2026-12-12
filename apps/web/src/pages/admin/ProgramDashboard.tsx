@@ -20,9 +20,9 @@ const sat = (v: number | null) => (v === null ? '—' : nf(v, 1));
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
 
 type Estado = EntityProgramRow['estado'];
-export const ESTADO_LABEL: Record<Estado, string> = { en_meta: 'En meta', en_camino: 'En camino', rezagada: 'Rezagada' };
+const ESTADO_LABEL: Record<Estado, string> = { en_meta: 'En meta', en_camino: 'En camino', rezagada: 'Rezagada' };
 const ESTADO_TONE = { en_meta: 'ok', en_camino: 'now', rezagada: 'ask' } as const;
-export const EstadoBadge = ({ estado }: { estado: Estado }) => <Badge tone={ESTADO_TONE[estado]}>{ESTADO_LABEL[estado]}</Badge>;
+const EstadoBadge = ({ estado }: { estado: Estado }) => <Badge tone={ESTADO_TONE[estado]}>{ESTADO_LABEL[estado]}</Badge>;
 
 /** Barra frente a la meta: decorativa; el «x de y» va en texto al lado. */
 const GoalBar = ({ value, tone }: { value: number | null; tone: Estado }) => (
@@ -269,7 +269,7 @@ function EntitiesTable({ rows, single }: { rows: EntityProgramRow[]; single: boo
               <tr key={r.entityId}>
                 <th scope="row">
                   <b className="text-strong">{r.nombre}</b>
-                  <span className="sg-t-xs sg-muted prog-table__sub"> · {nf(r.servidores)} servidores</span>
+                  <span className="sg-t-xs sg-muted prog-table__sub"> {nf(r.servidores)} servidores</span>
                 </th>
                 <td className="prog-table__state">
                   <EstadoBadge estado={r.estado} />

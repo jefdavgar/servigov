@@ -26,11 +26,7 @@ const EJEMPLO = 'lunes al parque con gestores';
 const STATE_LABEL: Record<ActivityState, string> = { borrador: 'Borrador', en_revision: 'En revisión', aprobada: 'Aprobada', rechazada: 'Rechazada' };
 const STATE_TONE = { borrador: 'lock', en_revision: 'now', aprobada: 'ok', rechazada: 'ask' } as const;
 const StateBadge = ({ estado }: { estado: ActivityState }) => <Badge tone={STATE_TONE[estado]}>{STATE_LABEL[estado]}</Badge>;
-const AiBadge = () => (
-  <Badge tone="ai" className="row-center">
-    <Sparkles size={14} aria-hidden="true" /> Propuesta de IA
-  </Badge>
-);
+const AiBadge = () => <Badge tone="ai">Propuesta de IA</Badge>;
 
 const dateText = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'Sin fecha';
@@ -346,7 +342,7 @@ function ActivityEditor({ a, onSaved, onClose }: { a: Activity; onSaved: (a: Act
           <TextField id="act-fecha" label="Fecha y hora" type="datetime-local" value={d.fecha} onChange={set('fecha')} />
           <TextField id="act-lugar" label="Lugar" value={d.lugar} maxLength={200} onChange={set('lugar')} />
         </div>
-        <TextArea id="act-pasos" label="Pasos" hint="Uno por línea." rows={4} value={d.pasos} error={errors.pasos} onChange={set('pasos')} />
+        <TextArea id="act-pasos" label="Pasos" hint="Uno por línea." rows={5} value={d.pasos} error={errors.pasos} onChange={set('pasos')} />
         <TextArea id="act-materiales" label="Materiales" hint="Uno por línea." rows={2} value={d.materiales} error={errors.materiales} onChange={set('materiales')} />
         <TextArea id="act-comoSeMide" label="Cómo se mide" rows={2} value={d.comoSeMide} maxLength={300} error={errors.comoSeMide} onChange={set('comoSeMide')} />
         <div className="action-row">
