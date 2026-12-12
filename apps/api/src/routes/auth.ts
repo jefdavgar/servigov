@@ -34,7 +34,10 @@ const codeError = (kind: Exclude<CodeCheck, 'ok'>, details?: unknown) => {
   return new HttpError(status, code, message, details);
 };
 
-export async function authRoutes(app: FastifyInstance, deps: AppDeps, secret: string) {
+/** Dominio de las cuentas ficticias del seed: el único al que aplica `DEMO_CODIGO`. */
+export const DEMO_DOMINIO = '@tramites.example';
+
+export async function authRoutes(app: FastifyInstance, deps: AppDeps, secret: string, demoCodigo?: string) {
   const { repos } = deps;
 
   app.post(endpoints.authCode.path, async (req): Promise<AuthCodeResponse> => {
@@ -45,7 +48,7 @@ export async function authRoutes(app: FastifyInstance, deps: AppDeps, secret: st
     if (user) {
       const last = await repos.latestLoginCode(user.id);
       if (canIssueNewCode(last, now)) {
-        const code = generateLoginCode();
+        const code = demoCodigo && user.email.endsWith(DEMO_DOMINIO) ? demoCodigo : generateLoginCode();
         await repos.createLoginCode(user.id, hashLoginCode(code, user.id, secret), venceEn, now);
         // El Mensajero no lanza; si aun así falla, la respuesta no cambia (no revela si el correo existe).
         await deps.mailer.send(loginCodeMail(user.email, user.nombre, code)).catch((err: unknown) => {

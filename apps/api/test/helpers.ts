@@ -23,14 +23,14 @@ export interface TestApp {
 }
 
 /** App completa contra PGlite en memoria con la demo sembrada y reloj controlable. */
-export async function makeApp(over: Partial<AppDeps> = {}): Promise<TestApp> {
+export async function makeApp(over: Partial<AppDeps> = {}, envOver: Record<string, string> = {}): Promise<TestApp> {
   const db = createDb();
   await db.migrate();
   await seed(db.db);
   const clock = { now: new Date('2026-12-12T15:00:00.000Z') };
   const mailer = createMemoryMailer();
   const deps: AppDeps = { repos: createRepos(db.db), mailer, ai: createFakeAiServices(), audios: new AudioCache({ now: () => clock.now }), analitica: new AnaliticaMemoria(), decisiones: new DecisionesJev(jevMock, 'mock'), fuentes: createFuentes({ env: {}, modo: 'guardada' }), now: () => clock.now, ...over };
-  const env = EnvSchema.parse({ NODE_ENV: 'test', SESSION_SECRET: TEST_SECRET });
+  const env = EnvSchema.parse({ NODE_ENV: 'test', SESSION_SECRET: TEST_SECRET, ...envOver });
   const app = await buildApp({ env, deps, logger: false });
   await resyncAnalytics(deps, app.log);
   return {

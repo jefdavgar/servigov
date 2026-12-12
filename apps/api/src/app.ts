@@ -1,4 +1,6 @@
-import Fastify, { type FastifyInstance } from 'fastify';
+import { readFile, stat } from 'node:fs/promises';
+import { extname, join, resolve, sep } from 'node:path';
+import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import type { ApiErrorBody } from '@servigov/contracts';
 import type { AppDeps } from './deps';
 import type { Env } from './env';
@@ -30,11 +32,36 @@ export interface AppOptions {
   logger?: boolean;
 }
 
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon',
+  '.json': 'application/json', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.txt': 'text/plain; charset=utf-8',
+};
+
+/** Archivos de la web construida; cualquier otra ruta GET devuelve `index.html` (SPA). Nunca sale de la carpeta. */
+export function servirWeb(dir: string) {
+  const raiz = resolve(dir);
+  return async (url: string, reply: FastifyReply) => {
+    const ruta = decodeURIComponent(url.split('?')[0] ?? '/');
+    const archivo = resolve(join(raiz, ruta));
+    const dentro = archivo.startsWith(raiz + sep);
+    const existe = dentro && (await stat(archivo).then((s) => s.isFile(), () => false));
+    const final = existe ? archivo : join(raiz, 'index.html');
+    const ext = extname(final);
+    reply.header('content-type', MIME[ext] ?? 'application/octet-stream');
+    reply.header('cache-control', existe && ruta.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache');
+    return reply.code(200).send(await readFile(final));
+  };
+}
+
 export async function buildApp({ env, deps, logger = env.NODE_ENV === 'development' }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger });
   registerErrorHandler(app);
 
+  const web = env.WEB_DIST ? servirWeb(env.WEB_DIST) : null;
   app.setNotFoundHandler((req, reply) => {
+    // Con WEB_DIST la misma API sirve la web (mismo dominio: la cookie de sesión funciona sin CORS).
+    if (web && req.method === 'GET' && !req.url.startsWith('/api/')) return web(req.url, reply);
     const body: ApiErrorBody = { error: { code: 'no_encontrado', message: `No existe ${req.method} ${req.url}` } };
     return reply.code(404).send(body);
   });
@@ -43,7 +70,7 @@ export async function buildApp({ env, deps, logger = env.NODE_ENV === 'developme
   const secret = sessionSecret(env);
   await registerSession(app, secret, env, deps);
   await app.register(healthRoutes);
-  await app.register(async (i) => authRoutes(i, deps, secret));
+  await app.register(async (i) => authRoutes(i, deps, secret, env.DEMO_CODIGO));
   await app.register(async (i) => adminUserRoutes(i, deps, env));
   await app.register(async (i) => meRoutes(i, deps));
   await app.register(async (i) => practiceRoutes(i, deps, env));

@@ -40,10 +40,18 @@ export const EnvSchema = z
     EMAIL_FROM: optional,
     APP_URL: z.preprocess((v) => (v === '' ? undefined : v), z.url().default('http://localhost:5173')),
     SESSION_SECRET: optional,
+    /**
+     * Código fijo de 6 dígitos SOLO para las cuentas ficticias de la demo (`@tramites.example`).
+     * Sirve para entrar a la demo sin correo. Nunca aplica a correos reales.
+     */
+    DEMO_CODIGO: z.preprocess((v) => (v === '' ? undefined : v), z.string().regex(/^\d{6}$/).optional()),
+    /** Carpeta con la web construida (`apps/web/dist`): la API la sirve en el mismo dominio. */
+    WEB_DIST: optional,
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;
-    for (const key of ['DATABASE_URL', 'SESSION_SECRET', 'ANTHROPIC_API_KEY'] as const) {
+    // Sin ANTHROPIC_API_KEY la IA queda simulada (lo dice la API en /health y en la interfaz).
+    for (const key of ['DATABASE_URL', 'SESSION_SECRET'] as const) {
       if (!env[key]) ctx.addIssue({ code: 'custom', message: `${key} es obligatoria en producción`, path: [key] });
     }
   });
