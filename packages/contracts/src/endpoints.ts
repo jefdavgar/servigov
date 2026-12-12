@@ -38,6 +38,7 @@ export const endpoints = {
 
   getLesson: { method: 'GET', path: '/api/lessons/:id', response: A.LessonResponse },
   answerLesson: { method: 'POST', path: '/api/lessons/:id/answer', body: A.LessonAnswerRequest, response: A.LessonAnswerResponse },
+  lessonOpen: { method: 'POST', path: '/api/lessons/:id/open', body: A.LessonOpenRequest, response: A.LessonOpenResponse },
 
   practiceStart: { method: 'POST', path: '/api/practice/start', body: A.PracticeStartRequest, response: A.PracticeStartResponse },
   practiceTurn: { method: 'POST', path: '/api/practice/:id/turn', body: A.PracticeTurnRequest, response: A.PracticeTurnResponse },

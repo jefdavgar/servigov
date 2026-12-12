@@ -28,6 +28,8 @@ export interface ApiClient {
 
   getLesson(id: Id): Promise<A.LessonResponse>;
   answerLesson(id: Id, body: A.LessonAnswerRequest): Promise<A.LessonAnswerResponse>;
+  /** Aditivo (voz en vivo): lo que dice Sofía al empezar la clase en vivo (con audio por voz). Opcional: el simulador no lo tiene. */
+  lessonOpen?(id: Id, body: A.LessonOpenRequest): Promise<A.LessonOpenResponse>;
 
   practiceStart(body: A.PracticeStartRequest): Promise<A.PracticeStartResponse>;
   practiceTurn(id: Id, body: A.PracticeTurnRequest): Promise<A.PracticeTurnResponse>;

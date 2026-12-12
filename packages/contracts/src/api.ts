@@ -202,13 +202,22 @@ export const LessonAnswerResponse = z.object({
 });
 export type LessonAnswerResponse = z.infer<typeof LessonAnswerResponse>;
 
+/**
+ * Aditivo (voz en vivo): lo que dice Sofía al empezar la clase en vivo, para oírlo apenas la
+ * persona toca «Empezar». Con `voz`, cada mensaje trae `audioUrl`. No guarda nada.
+ */
+export const LessonOpenRequest = z.object({ modo: Mode.default('voz') });
+export type LessonOpenRequest = z.input<typeof LessonOpenRequest>;
+export const LessonOpenResponse = z.object({ mensajes: z.array(ChatMessage) });
+export type LessonOpenResponse = z.infer<typeof LessonOpenResponse>;
+
 // ---------- práctica con ciudadano simulado ----------
 export const PracticeStartRequest = z.object({ caseId: Id, modo: Mode.default('chat') });
 export type PracticeStartRequest = z.input<typeof PracticeStartRequest>;
 export const PracticeStartResponse = z.object({
   attempt: Attempt,
   caso: Case,
-  /** Primer mensaje del ciudadano simulado (isAi: true). */
+  /** Primer mensaje del ciudadano simulado (isAi: true). Con `modo: 'voz'` trae `audioUrl`. */
   mensajes: z.array(ChatMessage),
 });
 export type PracticeStartResponse = z.infer<typeof PracticeStartResponse>;

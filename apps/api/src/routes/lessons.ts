@@ -3,10 +3,12 @@ import type { FastifyInstance } from 'fastify';
 import {
   endpoints,
   LessonAnswerRequest,
+  LessonOpenRequest,
   type ChatMessage,
   type ChatRole,
   type Lesson,
   type LessonAnswerResponse,
+  type LessonOpenResponse,
   type LessonResponse,
   type User,
 } from '@servigov/contracts';
@@ -50,6 +52,27 @@ export async function lessonRoutes(app: FastifyInstance, deps: AppDeps) {
     const { lesson } = await lessonInRoute(user, id);
     const p = await repos.getLessonProgress(user.id, id);
     return { leccion: publicLesson(lesson), progreso: { completada: Boolean(p?.completadaEn), mensajes: p?.transcripcion ?? [] } };
+  });
+
+  /**
+   * Clase en vivo: lo que dice Sofía al empezar, con su voz si el modo es `voz`. Sin avance es el
+   * guion de apertura de la lección (lo mismo que muestra la pantalla); al retomar, su último
+   * mensaje. No guarda nada: el avance solo cambia al responder.
+   */
+  app.post(endpoints.lessonOpen.path, { preHandler: requireRole('servidor') }, async (req): Promise<LessonOpenResponse> => {
+    const user = currentUser(req);
+    const { id } = req.params as { id: string };
+    const { modo } = parseInput(LessonOpenRequest, req.body ?? {});
+    const { lesson } = await lessonInRoute(user, id);
+    if (lesson.tipo !== 'clase') throw new HttpError(400, 'no_es_clase', 'Solo la clase con Sofía se abre en vivo');
+    const prev = await repos.getLessonProgress(user.id, id);
+    const ultima = prev?.transcripcion.filter((m) => m.role === 'sofia').at(-1);
+    const guion = (lesson.contenido as { guion?: unknown }).guion;
+    const start = deps.now().toISOString();
+    const apertura: ChatMessage[] = ultima
+      ? [ultima]
+      : (Array.isArray(guion) ? guion : []).filter((t): t is string => typeof t === 'string' && t.trim() !== '').map((t) => msg(start, 'sofia', t));
+    return { mensajes: await conVoz(deps, req.log, { userId: user.id, modo, mensajes: apertura }) };
   });
 
   app.post(endpoints.answerLesson.path, { preHandler: requireRole('servidor') }, async (req): Promise<LessonAnswerResponse> => {

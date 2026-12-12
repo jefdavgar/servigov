@@ -85,7 +85,8 @@ export async function practiceRoutes(app: FastifyInstance, deps: AppDeps, env: P
       payload: { attemptId: attempt.id, routeId: active!.route.id, unitId: caso.unitId, caseId, modo },
     });
     reply.code(201);
-    return { attempt, caso, mensajes: [first] };
+    // Por voz, el ciudadano abre la llamada hablando (se oye al contestar).
+    return { attempt, caso, mensajes: await conVoz(deps, req.log, { userId: user.id, modo, mensajes: [first], caso }) };
   });
 
   app.post(endpoints.practiceTurn.path, { preHandler: requireRole('servidor') }, async (req): Promise<PracticeTurnResponse> => {

@@ -84,7 +84,8 @@ export async function diagnosticRoutes(app: FastifyInstance, deps: AppDeps) {
     });
     await emitEvent(deps, req.log, { userId: user.id, entityId: user.entityId, tipo: 'diagnostico_iniciado', payload: { diagnosticoId: d.id, routeId: active.route.id, modo } });
     reply.code(201);
-    return { diagnosticoId: d.id, totalCasos: d.casos.length, casoActual: 1, mensajes };
+    // Por voz, Sofía saluda y el primer ciudadano abre hablando, cada uno con su voz.
+    return { diagnosticoId: d.id, totalCasos: d.casos.length, casoActual: 1, mensajes: await conVoz(deps, req.log, { userId: user.id, modo, mensajes, caso: first }) };
   });
 
   app.post(endpoints.diagnosticTurn.path, { preHandler: requireRole('servidor') }, async (req): Promise<DiagnosticTurnResponse> => {

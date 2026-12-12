@@ -53,6 +53,7 @@ export function createHttpClient(baseUrl = '', fetchImpl: typeof fetch = (...a) 
     myRoute: () => call('myRoute'),
     getLesson: (id) => call('getLesson', { params: { id } }),
     answerLesson: (id, body) => call('answerLesson', { params: { id }, body }),
+    lessonOpen: (id, body) => call('lessonOpen', { params: { id }, body }),
     practiceStart: (body) => call('practiceStart', { body }),
     practiceTurn: (id, body) => call('practiceTurn', { params: { id }, body }),
     practiceFinish: (id) => call('practiceFinish', { params: { id } }),

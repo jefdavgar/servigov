@@ -3,6 +3,7 @@ import {
   DiagnosticStartResponse,
   DiagnosticTurnResponse,
   LessonAnswerResponse,
+  LessonOpenResponse,
   PracticeStartResponse,
   PracticeTurnResponse,
   VoiceSessionResponse,
@@ -40,8 +41,8 @@ async function setup(tts?: TextToSpeech) {
   const laura = await login(t, SEED.emails.laura);
   const call = (method: 'POST' | 'GET', url: string, payload?: object, cookie = laura) =>
     t.app.inject({ method, url, headers: { cookie }, ...(payload ? { payload } : {}) });
-  const startPractice = async () => {
-    const s = await call('POST', '/api/practice/start', { caseId: SEED.cases.empatia, modo: 'voz' });
+  const startPractice = async (modo: 'voz' | 'chat' = 'voz') => {
+    const s = await call('POST', '/api/practice/start', { caseId: SEED.cases.empatia, modo });
     expect(s.statusCode, s.body).toBe(201);
     return PracticeStartResponse.parse(s.json());
   };
@@ -74,7 +75,8 @@ describe('respuestas habladas', () => {
   it('por chat nunca sintetiza', async () => {
     const tts = fakeTts();
     const { call, startPractice } = await setup(tts);
-    const { attempt } = await startPractice();
+    const { attempt, mensajes } = await startPractice('chat');
+    expect(mensajes.every((m) => m.audioUrl === undefined)).toBe(true);
     const r = await call('POST', `/api/practice/${attempt.id}/turn`, { texto: 'Buenos días.', modo: 'chat' });
     const sinModo = await call('POST', `/api/practice/${attempt.id}/turn`, { texto: 'Le explico el paso a paso.' });
     for (const res of [r, sinModo]) {
@@ -90,6 +92,7 @@ describe('respuestas habladas', () => {
     });
     const { call, startPractice } = await setup(tts);
     const { attempt } = await startPractice();
+    tts.synthesize.mockClear();
     const texto = 'Mi cédula es 1020304050, entiendo su molestia.';
     const r = await call('POST', `/api/practice/${attempt.id}/turn`, { texto, modo: 'voz' });
     expect(r.statusCode, r.body).toBe(200);
@@ -146,6 +149,48 @@ describe('respuestas habladas', () => {
     expect(sofia.length).toBeGreaterThan(0);
     expect(sofia.every((m) => m.audioUrl)).toBe(true);
     expect(tts.synthesize.mock.calls.every(([i]) => i.vozId === 'voz-sofia')).toBe(true);
+  });
+
+  it('aperturas por voz: el ciudadano al contestar, Sofía y el primer caso del diagnóstico, Sofía al empezar la clase', async () => {
+    const tts = fakeTts();
+    const { call, startPractice } = await setup(tts);
+    const p = await startPractice();
+    expect(p.mensajes).toHaveLength(1);
+    expect(p.mensajes[0]!.audioUrl).toMatch(/^\/api\/voice\/audio\//);
+    expect(tts.synthesize).toHaveBeenCalledWith({ texto: p.mensajes[0]!.texto, vozId: p.caso.vozId ?? 'voz-ciudadano' });
+    expect((await call('GET', p.mensajes[0]!.audioUrl!)).statusCode).toBe(200);
+    // La transcripción guardada no lleva audio.
+    expect((await t.deps.repos.getAttemptRow(p.attempt.id))!.transcripcion.every((m) => m.audioUrl === undefined)).toBe(true);
+
+    tts.synthesize.mockClear();
+    const d = DiagnosticStartResponse.parse((await call('POST', '/api/diagnostic/start', { modo: 'voz' })).json());
+    for (const m of d.mensajes) expect(Boolean(m.audioUrl)).toBe(m.isAi);
+    expect(d.mensajes.filter((m) => m.audioUrl).map((m) => m.role)).toEqual(['sofia', 'ciudadano']);
+    expect(tts.synthesize.mock.calls.map(([i]) => i.vozId)[0]).toBe('voz-sofia');
+
+    tts.synthesize.mockClear();
+    const clase = lessonId(1, 2);
+    const o = await call('POST', `/api/lessons/${clase}/open`, { modo: 'voz' });
+    expect(o.statusCode, o.body).toBe(200);
+    const abre = LessonOpenResponse.parse(o.json()).mensajes;
+    expect(abre.length).toBeGreaterThan(0);
+    expect(abre.every((m) => m.role === 'sofia' && m.audioUrl)).toBe(true);
+    expect(tts.synthesize.mock.calls.every(([i]) => i.vozId === 'voz-sofia')).toBe(true);
+    // Abrir no guarda avance.
+    const userId = (await t.deps.repos.getAttemptRow(p.attempt.id))!.userId;
+    expect(await t.deps.repos.getLessonProgress(userId, clase)).toBeFalsy();
+  });
+
+  it('aperturas por chat: sin audio y sin sintetizar; abrir algo que no es clase da 400', async () => {
+    const tts = fakeTts();
+    const { call, startPractice } = await setup(tts);
+    const p = await startPractice('chat');
+    const d = DiagnosticStartResponse.parse((await call('POST', '/api/diagnostic/start', { modo: 'chat' })).json());
+    const o = LessonOpenResponse.parse((await call('POST', `/api/lessons/${lessonId(1, 2)}/open`, { modo: 'chat' })).json());
+    for (const m of [...p.mensajes, ...d.mensajes, ...o.mensajes]) expect(m.audioUrl).toBeUndefined();
+    expect(o.mensajes.length).toBeGreaterThan(0);
+    expect(tts.synthesize).not.toHaveBeenCalled();
+    expect((await call('POST', `/api/lessons/${lessonId(1, 1)}/open`, { modo: 'voz' })).statusCode).toBe(400);
   });
 
   it('sin TTS (voz simulada) los turnos por voz salen sin audio', async () => {
