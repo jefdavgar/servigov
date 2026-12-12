@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ClipboardList } from 'lucide-react';
 import type { CriterionId, PlanItem, ReviewQueueItem, ReviewSubmitRequest } from '@servigov/contracts';
-import { AiTag, Avatar, Badge, Bubble, Button, buttonClass, Card, Checkbox, Moment, Segmented, TextArea } from '@servigov/ui';
+import { AiTag, Avatar, Badge, Bubble, Button, buttonClass, Card, Checkbox, Moment, Segmented, TextArea, Chip } from '@servigov/ui';
 import { api, apiMode } from '../../api';
 import { LoadState } from '../../components/LoadState';
 import { PageHeader } from '../../components/PageHeader';
@@ -17,6 +17,14 @@ const PLAN_OPTIONS: PlanItem[] = [
   { texto: 'Agendar una sesión 1 a 1 de 20 minutos' },
   { texto: 'Repetir un caso parecido la próxima semana' },
 ];
+
+/** Razones de Jev (códigos estables de la API) en palabras de la mentora. */
+const JEV_REASON: Record<string, string> = {
+  baja_confianza: 'la IA tiene poca confianza',
+  intento_manipulacion: 'posible intento de dictar la nota',
+  info_no_coincide: 'lo dicho no coincide con la ficha',
+  sin_propuesta: 'no hay propuesta de la IA',
+};
 
 /** Por qué está en la bandeja: primera razón de prioridad o la primera bandera. */
 const reasonOf = (item: ReviewQueueItem) =>
@@ -251,6 +259,15 @@ function ReviewDetail({
             {reasons.length > 0 ? reasons.map((r) => <li key={r}>{r}.</li>) : <li>Revisión de rutina.</li>}
           </ul>
         </div>
+        {item.sugerencia ? (
+          <div className="jev" role="note" aria-label="Sugerencia de Jev, no es una decisión">
+            <Chip className="jev__chip">Sugerencia de Jev · {item.sugerencia.etiqueta}</Chip>
+            {item.sugerencia.razones.length > 0 ? (
+              <span className="sg-t-s sg-muted">{item.sugerencia.razones.map((r) => JEV_REASON[r] ?? r.replace(/_/g, ' ')).join(' · ')}</span>
+            ) : null}
+            <span className="sg-t-xs sg-muted">Solo ordena la bandeja. Decides tú.</span>
+          </div>
+        ) : null}
       </Card>
 
       {!p ? (

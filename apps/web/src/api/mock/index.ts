@@ -272,7 +272,19 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       banderas: flagsOf(a),
       prioridad: priorityOf(a),
       transcripcion: a.transcripcion,
+      // Sugerencia de Jev simulada: solo ordena y explica; nunca decide (vinculante: false).
+      ...(a.estado === 'en_revision' ? { sugerencia: jevOf(a) } : {}),
     };
+  }
+
+  function jevOf(a: Attempt) {
+    const prio = priorityOf(a);
+    const flags = flagsOf(a) as string[];
+    const ev = db().evaluations.get(a.id)?.evaluacion;
+    const razones = [...new Set([...(prio as string[]), ...flags, ...(ev && ev.confianza < 0.6 ? ['baja_confianza'] : [])])];
+    const prioridad = !ev ? ('persona' as const) : razones.length > 0 ? ('revision_prioritaria' as const) : ('revision_normal' as const);
+    const etiqueta = { persona: 'Lo decide una persona', revision_prioritaria: 'Revisión prioritaria', revision_normal: 'Revisión normal' }[prioridad];
+    return { prioridad, etiqueta, razones, vinculante: false as const };
   }
 
   // ---------- servidores ----------

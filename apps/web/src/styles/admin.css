@@ -75,3 +75,7 @@
   .review-grid { grid-template-columns: 340px minmax(0, 1fr); align-items: start; }
   .review-queue { position: sticky; top: var(--sp-6); }
 }
+
+/* D15 · sugerencia de Jev (nunca una decisión) */
+.jev { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); }
+.jev__chip { background: var(--v100); color: var(--v700); }
