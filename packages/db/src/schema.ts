@@ -498,3 +498,35 @@ export const activityAttendance = pgTable(
   },
   (t) => [primaryKey({ columns: [t.activityId, t.userId] })],
 );
+
+/**
+ * Sesiones de formación agendadas (3 por persona, 1,5 h). Fecha y hora van como texto de Bogotá
+ * («2026-12-15», «08:30»): es lo que se muestra y lo que ordena. Solo las `agendada` ocupan
+ * cupo, número y día; las canceladas quedan de historial. `externo_id` = id del evento en el
+ * sistema de agendamiento externo, si hay uno conectado (docs/agendamiento.md).
+ */
+export const agendaSesiones = pgTable(
+  'agenda_sesiones',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    entityId: uuid('entity_id')
+      .notNull()
+      .references(() => entities.id),
+    numero: integer('numero').notNull(),
+    fecha: text('fecha').notNull(),
+    hora: text('hora').notNull(),
+    estado: text('estado').$type<'agendada' | 'cancelada'>().notNull().default('agendada'),
+    externoId: text('externo_id'),
+    creadoEn: creadoEn(),
+  },
+  (t) => [
+    uniqueIndex('agenda_user_numero_uq').on(t.userId, t.numero).where(sql`${t.estado} = 'agendada'`),
+    uniqueIndex('agenda_user_fecha_uq').on(t.userId, t.fecha).where(sql`${t.estado} = 'agendada'`),
+    index('agenda_slot_idx').on(t.fecha, t.hora),
+    index('agenda_entity_idx').on(t.entityId, t.fecha),
+    check('agenda_numero_ck', sql`${t.numero} between 1 and 3`),
+  ],
+);

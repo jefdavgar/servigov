@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { sql } from 'drizzle-orm';
 import type { Db } from './client';
 import * as s from './schema';
+import { sembrarAgenda } from './seed-agenda';
 import { HABILIDAD_UNIDADES_DEMO, PROGRAMA_SEED, seedPrograma } from './seed-programa';
 
 /*
@@ -234,4 +235,13 @@ export async function seed(db: Db, opts: { demo?: boolean } = {}): Promise<void>
     { userId: u.andres, tipo: 'ruta_asignada', payload: { routeId: SEED.route } },
   ]);
   await seedPrograma(db, { entityId: E, baseUnits: unitsData.map((x) => ({ id: x.id, obligatoria: x.obligatoria })), demo: opts.demo ?? false });
+  // Sesiones de ejemplo (3 de 1,5 h): Laura 1, Julián 2 (solo en demo); Andrés sin agendar para ver «quién falta».
+  await sembrarAgenda(db, {
+    entityId: E,
+    ahora: new Date(),
+    personas: [
+      { userId: u.laura, sesiones: 1, franja: 2 },
+      ...(opts.demo ? [{ userId: PROGRAMA_SEED.demo.id, sesiones: 2, franja: 1 }] : []),
+    ],
+  });
 }

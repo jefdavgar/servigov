@@ -7,3 +7,4 @@ export type { ReportRow } from './repos-reportes';
 export * from './repos-programa';
 export { denominadoresPrograma } from './tablero-programa';
 export { seed, SEED, lessonId, loadPracticeCases } from './seed';
+export type { AgendaConflicto, AgendaResultado, ServidorAgenda } from './agenda';

@@ -17,6 +17,7 @@ import type {
   User,
 } from '@servigov/contracts';
 import { createActivityRepos } from './actividades';
+import { createAgendaRepos } from './agenda';
 import type { Db, Executor } from './client';
 import { createProgramaRepos } from './repos-programa';
 import * as s from './schema';
@@ -163,6 +164,8 @@ export function createRepos(db: Db) {
     // Reportes «me pasó esto» (repos-reportes.ts).
     ...createReportRepos(db),
     ...createProgramaRepos(db),
+    // Agenda de las 3 sesiones (agenda.ts).
+    ...createAgendaRepos(db),
 
     // ---------- entidades y personas ----------
     async getEntity(id: string): Promise<Entity | null> {
