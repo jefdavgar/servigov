@@ -6,7 +6,7 @@ Todo el contenido de `content/programa/` está en **borrador** y lo revisa una p
 
 | Archivo | Fuente principal | Estado |
 |---|---|---|
-| `unidades.json` (25 técnicas) | Manual de Servicio a la Ciudadanía del Distrito Capital **v3, nov 2025**, capítulo III (15 protocolos de enfoque diferencial, numerales 1.1 a 1.15, y 10 de situaciones específicas, 2.1 a 2.10). `protocolo` va de 1 a 25 en ese orden. PDF publicado en el sitio de la Secretaría de la Mujer (`sdmujer.gov.co`, marzo 2026) con los tres capítulos. | 16 verificadas, 9 no (ver abajo) |
+| `unidades.json` (25 técnicas) | Manual de Servicio a la Ciudadanía del Distrito Capital **v3, nov 2025**, capítulo III (15 protocolos de enfoque diferencial, numerales 1.1 a 1.15, y 10 de situaciones específicas, 2.1 a 2.10). `protocolo` va de 1 a 25 en ese orden. PDF publicado en el sitio de la Secretaría de la Mujer (`sdmujer.gov.co`, marzo 2026) con los tres capítulos. | 20 verificadas, 5 no (ver abajo) |
 | `unidades.json` (socioemocionales) | Manual v3, 2.5 a 2.7, y la guía de primeros auxilios psicológicos de la OMS (2011) | 5 verificadas, 1 no |
 | `unidades.json` (estratégicas) | Manual v3, 2.2, 2.3, 2.4, 2.8, 2.9 | 3 verificadas, 3 no |
 | `apoyo.json` | Pasos de respiración, desescalar y pedir ayuda del manual v3 (2.5 a 2.7), más la guía de la OMS | Borrador sin revisión de un profesional en salud mental |
