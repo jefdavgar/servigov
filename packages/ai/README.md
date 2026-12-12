@@ -64,7 +64,7 @@ Prompts por rol en `src/prompts/` (`sofia.ts`, `ciudadano.ts`, `evaluador.ts`). 
 | `ELEVENLABS_VOICE_TUTOR` | — | Voz de Sofía |
 | `ELEVENLABS_VOICE_CITIZEN` | — | Voz de los ciudadanos (si el caso no trae `vozId`) |
 | `ELEVENLABS_STT_MODEL` | `scribe_v2` | Modelo de voz a texto |
-| `ELEVENLABS_TTS_MODEL` | `eleven_multilingual_v2` | Modelo de texto a voz |
+| `ELEVENLABS_TTS_MODEL` | `eleven_flash_v2_5` | Modelo de texto a voz (el más rápido; `eleven_multilingual_v2` suena un poco mejor y tarda ~0,5 s más) |
 
 Un valor vacío (`CLAVE=` en `.env`) cuenta como no definido. Los modelos Fable o Mythos se rechazan al crear la fábrica.
 
@@ -72,7 +72,7 @@ Un valor vacío (`CLAVE=` en `.env`) cuenta como no definido. Los modelos Fable 
 
 - Credencial para el navegador: [`POST /v1/single-use-token/{token_type}`](https://elevenlabs.io/docs/api-reference/tokens/create) con `token_type=realtime_scribe` y encabezado `xi-api-key` (solo en el servidor). Responde `{ "token": "..." }`; el token «expires after 15 minutes» y se consume al usarlo. Por eso `expiraEn` = emisión + 15 min. Tipos disponibles: `realtime_scribe`, `batch_scribe`, `tts_websocket`.
 - Voz a texto: [`POST /v1/speech-to-text`](https://elevenlabs.io/docs/api-reference/speech-to-text/convert), `multipart/form-data` con `model_id`, `file` y `language_code` (ISO 639-1, `es`). Se lee `text` y el `end` de la última palabra.
-- Texto a voz: [`POST /v1/text-to-speech/{voice_id}`](https://elevenlabs.io/docs/api-reference/text-to-speech/convert)`?output_format=mp3_44100_128` con `{ text, model_id }`; devuelve el audio (MP3).
+- Texto a voz: [`POST /v1/text-to-speech/{voice_id}`](https://elevenlabs.io/docs/api-reference/text-to-speech/convert)`?output_format=mp3_44100_64` (voz, la mitad de bytes) con `{ text, model_id }`; devuelve el audio (MP3).
 
 ## Pruebas
 

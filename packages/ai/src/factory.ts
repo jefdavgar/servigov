@@ -31,7 +31,7 @@ import type { VoiceConfig } from './voice-config';
 export const DEFAULT_MODEL_FAST = 'claude-haiku-5-5';
 export const DEFAULT_MODEL_EVAL = 'claude-sonnet-5-5';
 export const DEFAULT_STT_MODEL = 'scribe_v2';
-export const DEFAULT_TTS_MODEL = 'eleven_multilingual_v2';
+export const DEFAULT_TTS_MODEL = 'eleven_flash_v2_5';
 
 export type AiMode = 'mock' | 'real';
 

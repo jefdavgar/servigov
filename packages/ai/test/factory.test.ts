@@ -103,6 +103,9 @@ describe('ElevenLabs real (fetch simulado)', () => {
     const tts = await ai.tts.synthesize({ texto: 'Hola', vozId: 'voz-sofia' });
     expect(tts.mimeType).toBe('audio/mpeg');
     expect(llamadas.at(-1)!.url).toContain('/v1/text-to-speech/voz-sofia');
+    // Por defecto, el modelo rápido y MP3 de 64 kb/s (menos espera antes de que hable).
+    expect(llamadas.at(-1)!.url).toContain('output_format=mp3_44100_64');
+    expect(JSON.parse(String(llamadas.at(-1)!.init!.body))).toEqual({ text: 'Hola', model_id: 'eleven_flash_v2_5' });
   });
 
   it('error del proveedor se propaga (la API cae a chat)', async () => {

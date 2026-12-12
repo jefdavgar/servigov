@@ -16,6 +16,8 @@ import { resolveVoiceId, VOICE_TOKEN_TTL_MS, type VoiceConfig } from '../voice-c
  */
 
 export const ELEVENLABS_BASE_URL = 'https://api.elevenlabs.io';
+/** MP3 de 64 kb/s: la mitad de bytes que el de 128 (por defecto) y suficiente para voz. */
+export const TTS_FORMATO = 'mp3_44100_64';
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -23,7 +25,7 @@ export interface ElevenLabsConfig extends VoiceConfig {
   apiKey: string;
   /** `ELEVENLABS_STT_MODEL`, por defecto `scribe_v2`. */
   modeloStt: string;
-  /** `ELEVENLABS_TTS_MODEL`, por defecto `eleven_multilingual_v2`. */
+  /** `ELEVENLABS_TTS_MODEL`, por defecto `eleven_flash_v2_5` (≈0,75 s contra ≈1,2 s de multilingual_v2). */
   modeloTts: string;
   fetch?: FetchLike;
   now?: () => Date;
@@ -71,7 +73,7 @@ export class ElevenLabsTextToSpeech implements TextToSpeech {
   constructor(private readonly config: ElevenLabsConfig) {}
 
   async synthesize(input: TextToSpeechInput): Promise<TextToSpeechResult> {
-    const url = `${ELEVENLABS_BASE_URL}/v1/text-to-speech/${encodeURIComponent(input.vozId)}?output_format=mp3_44100_128`;
+    const url = `${ELEVENLABS_BASE_URL}/v1/text-to-speech/${encodeURIComponent(input.vozId)}?output_format=${TTS_FORMATO}`;
     const res = await fetchOf(this.config)(url, {
       method: 'POST',
       headers: { 'xi-api-key': this.config.apiKey, 'content-type': 'application/json' },
