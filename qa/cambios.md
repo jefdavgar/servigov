@@ -28,3 +28,4 @@
 | 2026-12-12 | M23 / D10 | Sin racha ni XP; la mejora compara la primera y la última práctica validada por la mentora. | La API no tiene racha ni XP; solo cuenta lo validado por una persona. |
 | 2026-12-12 | D15 | Chip «Sugerencia de Jev» con sus razones, debajo de «Por qué está aquí». | Jev solo ordena (`vinculante: false`); la decisión es de la mentora. |
 | 2026-12-12 | /verificar/:codigo | Página pública nueva, sin tablero. | Pedida en el paso 8; muestra solo nombre, ruta, entidad y fecha. |
+| 2026-12-12 | M22 / D08 · D09 | Abrir la pantalla solo consulta el estado (`GET /certificates/:routeId`); el certificado se emite con el botón primario «Solicitar certificado» cuando la ruta está lista. Reemplaza la fila «se pide al abrir la pantalla». | Abrir no debe emitir ni subir la solicitud en la bandeja de la mentora. Sin el GET en la API, lo que falta sale de la ruta. |

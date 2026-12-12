@@ -81,6 +81,9 @@ const freshDb = (): MockDb => {
 
 let defaultDb: MockDb = freshDb();
 
+/** Estado compartido del mock (pruebas: preparar un caso sin pasar por toda la interfaz). */
+export const sharedMockDb = (): MockDb => defaultDb;
+
 /** Vuelve a los datos sembrados y cierra la sesión (botón y atajo de desarrollo). */
 export function resetMockData(): void {
   storeSession(null);
@@ -675,6 +678,23 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
           };
         });
       return { intentos };
+    },
+
+    certificateStatus: async (routeId) => {
+      const user = me();
+      if (routeId !== ROUTE.id) throw notFound('ruta_no_encontrada', 'esa ruta');
+      const existing = db().certificates.get(user.id);
+      // Solo consulta: no emite ni registra la solicitud (eso es `issueCertificate`).
+      const route = buildRoute(user);
+      const unidadesPendientes = route.unidades.filter((u) => u.obligatoria && u.estado !== 'hecha').map((u) => u.unidad.id);
+      const logradas = route.unidades.some((u) => u.estado === 'hecha');
+      const razon = existing ? null : !logradas ? ('sin_unidades_logradas' as const) : unidadesPendientes.length > 0 ? ('faltan_unidades_validadas' as const) : null;
+      return {
+        certificado: existing ? structuredClone(existing) : null,
+        puedeSolicitar: !existing && razon === null,
+        unidadesPendientes: existing ? [] : unidadesPendientes,
+        razon,
+      };
     },
 
     issueCertificate: async (routeId) => {

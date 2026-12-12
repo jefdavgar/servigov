@@ -62,6 +62,7 @@ export function createHttpClient(baseUrl = '', fetchImpl: typeof fetch = (...a) 
     myFeedback: (attemptId) => call('myFeedback', { params: { attemptId } }),
     myAttempts: () => call('myAttempts'),
     issueCertificate: (routeId) => call('issueCertificate', { params: { routeId } }),
+    certificateStatus: (routeId) => call('certificateStatus', { params: { routeId } }),
     verifyCertificate: (code) => call('verifyCertificate', { params: { code } }),
     meActivate: (body) => call('meActivate', { body }),
     adminResendInvitation: (id) => call('adminResendInvitation', { params: { id } }),

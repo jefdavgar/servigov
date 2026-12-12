@@ -1,36 +1,55 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Award, BriefcaseBusiness, Copy, FileDown, Lock, Share2, Mail, ShieldCheck } from 'lucide-react';
-import { ApiError, type Certificate, type CertificateVerifyResponse, type MyRouteResponse } from '@servigov/contracts';
+import { ApiError, type Certificate, type CertificateStatusResponse, type CertificateVerifyResponse, type MyRouteResponse } from '@servigov/contracts';
 import { Badge, Button, buttonClass, Card, Switch } from '@servigov/ui';
 import { api } from '../../api';
 import { LoadState } from '../../components/LoadState';
 import { PageHeader } from '../../components/PageHeader';
-import { useLoad } from '../../lib/useLoad';
+import { errorText, useLoad } from '../../lib/useLoad';
 
 /*
- * M22/D08 certificado y D09 hoja de vida. El certificado solo existe si la API lo emite
- * (`POST /certificates/:routeId`); si falta algo, la API responde 409 y se muestra qué falta.
+ * M22/D08 certificado y D09 hoja de vida. Abrir la pantalla solo CONSULTA el estado
+ * (`GET /certificates/:routeId`); emitir es `POST` y lo pide la persona con «Solicitar
+ * certificado». Si la API aún no tiene el GET, lo que falta sale de la ruta (mismas reglas).
  */
 
+type Razon = CertificateStatusResponse['razon'];
 type Loaded =
   | { kind: 'ok'; cert: Certificate; publico: CertificateVerifyResponse | null; route: MyRouteResponse }
-  | { kind: 'falta'; message: string; pendientes: string[]; razon: string | null; route: MyRouteResponse };
+  | { kind: 'estado'; puedeSolicitar: boolean; pendientes: string[]; razon: Razon; message: string | null; route: MyRouteResponse };
+
+/** Lo que falta según la ruta: obligatorias sin práctica validada (regla 5) y al menos una lograda. */
+export function statusFromRoute(route: MyRouteResponse): CertificateStatusResponse {
+  const unidadesPendientes = route.unidades.filter((u) => u.obligatoria && u.estado !== 'hecha').map((u) => u.unidad.id);
+  const logradas = route.unidades.some((u) => u.estado === 'hecha');
+  const razon: Razon = !logradas ? 'sin_unidades_logradas' : unidadesPendientes.length > 0 ? 'faltan_unidades_validadas' : null;
+  return { certificado: null, puedeSolicitar: razon === null, unidadesPendientes, razon };
+}
+
+async function certificateStatus(route: MyRouteResponse): Promise<CertificateStatusResponse> {
+  if (api.certificateStatus) {
+    try {
+      return await api.certificateStatus(route.ruta.id);
+    } catch (e) {
+      // Sin el GET en la API (404/405/501) se usa la ruta; cualquier otro error se muestra.
+      if (!(e instanceof ApiError && [404, 405, 501].includes(e.status))) throw e;
+    }
+  }
+  return statusFromRoute(route);
+}
+
+const withPublic = async (cert: Certificate, route: MyRouteResponse): Promise<Loaded> => {
+  // La vista pública trae entidad y nombre tal como los verá un tercero.
+  const publico = cert.codigo && api.verifyCertificate ? await api.verifyCertificate(cert.codigo).catch(() => null) : null;
+  return { kind: 'ok', cert, publico, route };
+};
 
 async function loadCertificate(): Promise<Loaded> {
   const route = await api.myRoute();
-  try {
-    const { certificado } = await api.issueCertificate(route.ruta.id);
-    // La vista pública trae entidad y nombre tal como los verá un tercero.
-    const publico = certificado.codigo && api.verifyCertificate ? await api.verifyCertificate(certificado.codigo).catch(() => null) : null;
-    return { kind: 'ok', cert: certificado, publico, route };
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 409 && e.code === 'certificado_no_disponible') {
-      const d = (e.details ?? {}) as { unidadesPendientes?: string[]; razon?: string };
-      return { kind: 'falta', message: e.message, pendientes: d.unidadesPendientes ?? [], razon: d.razon ?? null, route };
-    }
-    throw e;
-  }
+  const st = await certificateStatus(route);
+  if (st.certificado) return withPublic(st.certificado, route);
+  return { kind: 'estado', puedeSolicitar: st.puedeSolicitar, pendientes: st.unidadesPendientes, razon: st.razon, message: null, route };
 }
 
 const longDate = (iso: string) => new Date(iso).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -41,18 +60,81 @@ const RAZON: Record<string, string> = {
   sin_unidades_logradas: 'Aún no tienes prácticas validadas por tu mentora.',
 };
 
-export function CertificatePage() {
-  const { data, error, loading, reload } = useLoad(loadCertificate, []);
-  if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
-  return data.kind === 'ok' ? <CertificateView data={data} /> : <CertificateMissing data={data} />;
+/** Carga el estado y, si la persona lo pide, emite (POST). Compartido por M22/D08 y D09. */
+function useCertificate() {
+  const load = useLoad(loadCertificate, []);
+  const [issued, setIssued] = useState<Loaded | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [fail, setFail] = useState<string | null>(null);
+  const request = async (route: MyRouteResponse) => {
+    setBusy(true);
+    setFail(null);
+    try {
+      const { certificado } = await api.issueCertificate(route.ruta.id);
+      setIssued(await withPublic(certificado, route));
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409 && e.code === 'certificado_no_disponible') {
+        const d = (e.details ?? {}) as { unidadesPendientes?: string[]; razon?: Razon };
+        setIssued({ kind: 'estado', puedeSolicitar: false, pendientes: d.unidadesPendientes ?? [], razon: d.razon ?? null, message: e.message, route });
+      } else setFail(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { ...load, data: issued ?? load.data, request, busy, fail };
 }
 
-function CertificateMissing({ data }: { data: Extract<Loaded, { kind: 'falta' }> }) {
+export function CertificatePage() {
+  const { data, error, loading, reload, request, busy, fail } = useCertificate();
+  if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
+  return data.kind === 'ok' ? <CertificateView data={data} /> : <CertificateStatus data={data} onRequest={() => void request(data.route)} busy={busy} fail={fail} />;
+}
+
+function CertificateStatus({
+  data,
+  onRequest,
+  busy,
+  fail,
+}: {
+  data: Extract<Loaded, { kind: 'estado' }>;
+  onRequest: () => void;
+  busy: boolean;
+  fail: string | null;
+}) {
   const byId = new Map(data.route.unidades.map((u) => [u.unidad.id, u]));
   const pend = data.pendientes.map((id) => byId.get(id)).filter((u) => u !== undefined);
+  const subtitle = 'Se emite cuando tu mentora valida una práctica de cada unidad obligatoria.';
+  if (data.puedeSolicitar) {
+    return (
+      <div className="cert-page">
+        <PageHeader title="Certificados" subtitle={subtitle} />
+        <Card className="stack-card" role="status">
+          <span className="row-center">
+            <span className="tile-icon tile-icon--g" aria-hidden="true">
+              <Award size={22} />
+            </span>
+            <b>Tu ruta está lista para certificar</b>
+          </span>
+          <p className="sg-muted">Tu mentora validó todas las unidades obligatorias de «{data.route.ruta.nombre}». Pide tu certificado cuando quieras.</p>
+          <p className="sg-t-s sg-muted">La IA no emite certificados: cada práctica la validó una persona.</p>
+        </Card>
+        {fail ? (
+          <p className="sg-t-s notice" role="alert">
+            {fail}
+          </p>
+        ) : null}
+        <Button onClick={onRequest} disabled={busy}>
+          {busy ? 'Solicitando…' : 'Solicitar certificado'}
+        </Button>
+        <Link to="/app" className="link-strong">
+          Seguir mi ruta
+        </Link>
+      </div>
+    );
+  }
   return (
     <div className="cert-page">
-      <PageHeader title="Certificados" subtitle="Se emite cuando tu mentora valida una práctica de cada unidad obligatoria." />
+      <PageHeader title="Certificados" subtitle={subtitle} />
       <Card className="stack-card cert-missing" role="status">
         <span className="row-center">
           <span className="tile-icon tile-icon--a" aria-hidden="true">
@@ -60,7 +142,7 @@ function CertificateMissing({ data }: { data: Extract<Loaded, { kind: 'falta' }>
           </span>
           <b>Aún no puedes recibir el certificado</b>
         </span>
-        <p className="sg-muted">{data.razon ? RAZON[data.razon] ?? data.message : data.message}</p>
+        <p className="sg-muted">{data.razon ? (RAZON[data.razon] ?? data.message) : data.message}</p>
         {pend.length > 0 ? (
           <>
             <h2 className="sg-eyebrow">Te falta</h2>
@@ -181,11 +263,11 @@ const DESTINOS = [
 ] as const;
 
 export function ResumePage() {
-  const { data, error, loading, reload } = useLoad(loadCertificate, []);
+  const { data, error, loading, reload, request, busy, fail } = useCertificate();
   const [on, setOn] = useState<Record<string, boolean>>({ sigep: true, linkedin: false, correo: true, pdf: false });
   const [done, setDone] = useState<string | null>(null);
   if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
-  if (data.kind === 'falta') return <CertificateMissing data={data} />;
+  if (data.kind === 'estado') return <CertificateStatus data={data} onRequest={() => void request(data.route)} busy={busy} fail={fail} />;
   const n = Object.values(on).filter(Boolean).length;
   const apply = () => {
     if (on.pdf) window.print();

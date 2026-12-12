@@ -2,7 +2,8 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetMockData } from '../src/api/mock';
+import { api } from '../src/api';
+import { MOCK_LOGIN_CODE, resetMockData, sharedMockDb } from '../src/api/mock';
 import { routes } from '../src/routes';
 import { crearVozSimulada, VozProvider, type CrearVoz } from '../src/voz';
 
@@ -101,16 +102,47 @@ describe('M14 · quiz con Sofía', () => {
   });
 });
 
+const loginAs = async (email: string) => {
+  await api.authCode({ email });
+  await api.authVerify({ email, codigo: MOCK_LOGIN_CODE });
+};
+
 describe('M22/D08 · certificado y verificación', () => {
-  it('sin unidades validadas la API responde 409 y se muestra qué falta, sin certificado', async () => {
+  it('abrir la pantalla solo consulta: sin unidades validadas muestra qué falta y no emite', async () => {
+    const issue = vi.spyOn(api, 'issueCertificate');
     renderAt('/app/certificado');
     expect(await screen.findByText('Aún no puedes recibir el certificado')).toBeTruthy();
     expect(screen.getByText(/Faltan unidades con una práctica validada/)).toBeTruthy();
     const falta = screen.getByRole('list');
     expect(within(falta).getByText('Empatía en ventanilla')).toBeTruthy();
     expect(within(falta).getByText('Cerrar con claridad')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Solicitar certificado' })).toBeNull();
+    expect(issue).not.toHaveBeenCalled();
     expect(screen.queryByText(/Código de verificación/)).toBeNull();
     expect(screen.queryByRole('link', { name: 'Agregar a mi hoja de vida' })).toBeNull();
+  });
+
+  it('con la ruta validada, el certificado se emite solo al tocar «Solicitar certificado»', async () => {
+    const user = userEvent.setup();
+    await loginAs('andrea.rincon@tramites.example');
+    sharedMockDb().certificates.delete('u-andrea');
+    const issue = vi.spyOn(api, 'issueCertificate');
+    renderAt('/app/certificado');
+    const pedir = await screen.findByRole('button', { name: 'Solicitar certificado' });
+    expect(screen.getByText('Tu ruta está lista para certificar')).toBeTruthy();
+    expect(issue).not.toHaveBeenCalled();
+    await user.click(pedir);
+    expect(await screen.findByText('Código de verificación')).toBeTruthy();
+    expect(issue).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('link', { name: 'Agregar a mi hoja de vida' })).toBeTruthy();
+  });
+
+  it('un certificado ya emitido se muestra al abrir, sin volver a pedirlo', async () => {
+    await loginAs('andrea.rincon@tramites.example');
+    const issue = vi.spyOn(api, 'issueCertificate');
+    renderAt('/app/certificado');
+    expect(await screen.findByText('SG-7Q2K-AR41')).toBeTruthy();
+    expect(issue).not.toHaveBeenCalled();
   });
 
   it('la verificación pública muestra solo nombre, ruta, entidad y fecha; un código falso no existe', async () => {
