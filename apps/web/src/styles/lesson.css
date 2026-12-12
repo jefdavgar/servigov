@@ -24,6 +24,19 @@
 .opt:hover { border-color: var(--t300); }
 .opt:disabled { opacity: 0.6; cursor: progress; }
 .opt__l { flex: none; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--t50); color: var(--t700); font-weight: 800; font-size: var(--fs-s); }
+.opt[aria-disabled='true'] { cursor: default; }
+.opt--ok { border-color: var(--g600); background: var(--g50); }
+.opt--ok .opt__l { background: var(--g600); color: var(--white); }
+.opt--bad { border-color: var(--r600); background: var(--r50); }
+.opt--bad .opt__l { background: var(--r600); color: var(--white); }
+.opt--sel { border-color: var(--t500); background: var(--t50); }
+.opt--dim { opacity: 0.5; }
+.quiz-prog { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4); background: var(--white); border-bottom: 1px solid var(--line); }
+.qprog { flex: 1; display: flex; gap: var(--sp-2); }
+.qprog i { flex: 1; height: 6px; border-radius: var(--rad-pill); background: var(--track); }
+.qprog i[data-s='on'] { background: var(--t500); }
+.qprog i[data-s='ok'] { background: var(--g500); }
+.quiz-prog__txt { font-weight: 700; white-space: nowrap; }
 
 .chapters { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
 .chapters__btn { display: flex; gap: var(--sp-3); align-items: center; width: 100%; min-height: var(--touch); padding: 0 var(--sp-3); border: 0; border-radius: var(--rad-s); background: var(--white); color: var(--text); font: inherit; text-align: left; cursor: pointer; }

@@ -138,8 +138,13 @@ describe('M14 · quiz con Sofía', () => {
     expect(await screen.findByText(/no afectan tu certificado/)).toBeTruthy();
     expect(screen.getByText('Pregunta 1 de 3')).toBeTruthy();
     // Primera: la buena. Las otras dos: una errada.
+    expect(screen.getByRole('progressbar', { name: 'Preguntas respondidas' }).getAttribute('aria-valuenow')).toBe('0');
     await user.click(screen.getByRole('button', { name: /Lamento que le haya pasado dos veces/ }));
     expect(await screen.findByText(/Correcto\. Nombras lo que le pasó/)).toBeTruthy();
+    // H-08: la opción elegida queda marcada y la barra avanza.
+    const elegida = screen.getByRole('button', { name: /Lamento que le haya pasado dos veces/, pressed: true });
+    expect(elegida.className).toMatch(/opt--ok/);
+    expect(screen.getByRole('progressbar', { name: 'Preguntas respondidas' }).getAttribute('aria-valuenow')).toBe('1');
     await user.click(screen.getByRole('button', { name: 'Siguiente pregunta' }));
     await user.click(await screen.findByRole('button', { name: /Ofrecer una solución concreta/ }));
     await user.click(await screen.findByRole('button', { name: 'Siguiente pregunta' }));

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Captions, Check, ChevronLeft, Hand, Keyboard, Lightbulb, Mic, Pause, PhoneOff, Play, SendHorizontal } from 'lucide-react';
 import type { ChatMessage, Lesson, MyRouteResponse } from '@servigov/contracts';
-import { AiTag, Badge, Bubble, Button, buttonClass, Card, Chip, IconButton, SofiaAvatar } from '@servigov/ui';
+import { AiTag, Badge, Bubble, Button, buttonClass, Card, Chip, cx, IconButton, SofiaAvatar } from '@servigov/ui';
 import { api } from '../../api';
 import { CallScreen, CallTop, CallWho, PttButton } from '../../components/Call';
 import { LoadState } from '../../components/LoadState';
@@ -645,6 +645,7 @@ function QuizLesson({ ctx }: { ctx: Ctx }) {
   const navigate = useNavigate();
   const q = preguntas[i];
   const answeredCurrent = log.length > i;
+  const chosen = answeredCurrent ? log[i] : undefined;
   const finished = preguntas.length > 0 && log.length >= preguntas.length;
   const aciertos = log.filter((l) => l.correcta).length;
 
@@ -682,10 +683,27 @@ function QuizLesson({ ctx }: { ctx: Ctx }) {
             </b>
             <span className="sg-t-s chat__case">Comprobar lo aprendido</span>
           </div>
-          <span className="sg-t-s sg-muted" aria-live="polite">
-            {finished ? 'Listo' : `Pregunta ${Math.min(i + 1, preguntas.length)} de ${preguntas.length}`}
-          </span>
         </header>
+        {preguntas.length > 0 ? (
+          <div className="quiz-prog">
+            <div
+              className="qprog"
+              role="progressbar"
+              aria-label="Preguntas respondidas"
+              aria-valuemin={0}
+              aria-valuemax={preguntas.length}
+              aria-valuenow={log.length}
+              aria-valuetext={`${log.length} de ${preguntas.length}`}
+            >
+              {preguntas.map((p, k) => (
+                <i key={p.id} data-s={k < log.length ? 'ok' : k === i ? 'on' : ''} />
+              ))}
+            </div>
+            <span className="sg-t-xs sg-muted quiz-prog__txt" aria-live="polite">
+              {finished ? 'Listo' : `Pregunta ${Math.min(i + 1, preguntas.length)} de ${preguntas.length}`}
+            </span>
+          </div>
+        ) : null}
         <div className="chat__scroll" ref={list}>
           <div className="chat__list" role="log" aria-live="polite" aria-label="Preguntas de Sofía">
             <p className="chat__sys">Sofía es una tutora con IA. Estas preguntas no afectan tu certificado; te ayudan a repasar.</p>
@@ -737,21 +755,36 @@ function QuizLesson({ ctx }: { ctx: Ctx }) {
                 </Link>
               ) : null}
             </div>
-          ) : answeredCurrent ? (
-            <Button variant="secondary" block onClick={() => setI((n) => n + 1)}>
-              Siguiente pregunta
-            </Button>
           ) : q ? (
-            <div className="quiz-opts" role="group" aria-label="Opciones">
-              {q.opciones.map((o, k) => (
-                <button key={o} type="button" className="opt" onClick={() => void choose(o)} disabled={busy}>
-                  <span className="opt__l" aria-hidden="true">
-                    {LETTERS[k]}
-                  </span>
-                  {o}
-                </button>
-              ))}
-            </div>
+            <>
+              <div className="quiz-opts" role="group" aria-label="Opciones">
+                {q.opciones.map((o, k) => {
+                  const sel = chosen?.opcion === o;
+                  const tone = !chosen ? null : !sel ? 'opt--dim' : chosen.correcta === true ? 'opt--ok' : chosen.correcta === false ? 'opt--bad' : 'opt--sel';
+                  return (
+                    <button
+                      key={o}
+                      type="button"
+                      className={cx('opt', tone)}
+                      aria-pressed={sel}
+                      aria-disabled={chosen ? true : undefined}
+                      onClick={() => void choose(o)}
+                      disabled={busy}
+                    >
+                      <span className="opt__l" aria-hidden="true">
+                        {LETTERS[k]}
+                      </span>
+                      {o}
+                    </button>
+                  );
+                })}
+              </div>
+              {answeredCurrent ? (
+                <Button variant="secondary" block onClick={() => setI((n) => n + 1)}>
+                  Siguiente pregunta
+                </Button>
+              ) : null}
+            </>
           ) : (
             <p className="sg-muted">Esta lección aún no tiene preguntas.</p>
           )}
