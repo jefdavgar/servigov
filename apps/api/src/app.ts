@@ -54,7 +54,7 @@ export function servirWeb(dir: string) {
   };
 }
 
-export async function buildApp({ env, deps, logger = env.NODE_ENV === 'development' }: AppOptions): Promise<FastifyInstance> {
+export async function buildApp({ env, deps, logger = env.NODE_ENV !== 'test' }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger });
   registerErrorHandler(app);
 
