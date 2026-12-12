@@ -4,6 +4,9 @@ import { ChatMessage } from './chat';
 import { Channel, Id, IsoDateTime, Mode, Role, WorkEmail } from './common';
 import { AiEvaluation, CRITERIA, CriterionId, Score } from './evaluation';
 
+// Ojo: `programa.ts` importa de aquí; aquí solo se repiten los enums para no crear un ciclo.
+const SkillRef = z.enum(['tecnica', 'socioemocional', 'estrategica']);
+
 /*
  * Entidades de specs §5 en camelCase. Los nombres de campo siguen la spec (español
  * donde la spec está en español). Son la forma en que viajan por la API; la capa de
@@ -25,6 +28,8 @@ export const User = z.object({
   rol: Role,
   canal: Channel,
   mentorId: Id.nullable(),
+  /** Aditivo (programa): punto de la red CADE donde atiende. */
+  puntoId: Id.nullable().optional(),
 });
 export type User = z.infer<typeof User>;
 
@@ -53,6 +58,9 @@ export const Unit = z.object({
   titulo: z.string().min(1),
   criterioPrincipal: CriterionId,
   orden: z.number().int().min(0),
+  /** Aditivo (programa): habilidad y nivel (1-3) de la unidad. */
+  habilidad: SkillRef.optional(),
+  nivel: z.number().int().min(1).max(3).optional(),
 });
 export type Unit = z.infer<typeof Unit>;
 
@@ -86,6 +94,8 @@ export const Case = z.object({
   situacion: z.string().min(1),
   objetivo: z.string().min(1),
   vozId: z.string().nullable(),
+  /** Aditivo (programa): ficha oficial en bogota.gov.co (Croma solo complementa). */
+  tramite: z.object({ nombre: z.string().min(1), url: z.url(), fuente: z.enum(['bogota.gov.co', 'croma']) }).nullable().optional(),
 });
 export type Case = z.infer<typeof Case>;
 
@@ -175,6 +185,9 @@ export const Certificate = z.object({
   unidades: z
     .array(z.object({ unitId: Id, titulo: z.string(), attemptId: Id, validadoPor: PersonRef, validadoEn: IsoDateTime }))
     .optional(),
+  /** Aditivo (programa): vigencia anual; al vencer se renueva con repasos y una práctica validada. */
+  venceEn: IsoDateTime.optional(),
+  vigente: z.boolean().optional(),
 });
 export type Certificate = z.infer<typeof Certificate>;
 

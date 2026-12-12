@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ReviewDecision } from './attempt';
 import { Id, IsoDateTime } from './common';
 import { CRITERIA, CriterionId, Score } from './evaluation';
+import { Device, RegulationExerciseId, ReportCategory, SessionKind, Skill, SkillLevel } from './programa';
 
 /*
  * Eventos que la API copia a la analítica (`packages/analitica`: ClickHouse / MotherDuck).
@@ -52,6 +53,22 @@ export const AnalyticsPayloads = {
   }),
   certificado_solicitado: z.strictObject({ routeId: Id }),
   certificado_emitido: z.strictObject({ certificateId: Id, routeId: Id, validadoPor: Id }),
+
+  // ---- programa «Cuidadores de la Confianza» (aditivos) ----
+  /** Primera activación de la cuenta (numerador del % de acceso). */
+  acceso_activado: z.strictObject({}),
+  /** Abrió una actividad corta (uso y recurrencia). */
+  sesion_iniciada: z.strictObject({ sesionId: Id, tipo: SessionKind, dispositivo: Device }),
+  /** Calificación 1-5 al cerrar una sesión (satisfacción). */
+  sesion_calificada: z.strictObject({ sesionId: Id, tipo: SessionKind, puntaje: z.number().int().min(1).max(5) }),
+  nivel_subido: z.strictObject({ habilidad: Skill, nivel: SkillLevel }),
+  repaso_completado: z.strictObject({ unitId: Id, aciertos: z.number().int().min(0), total: z.number().int().min(1) }),
+  /** Apoyo en vivo: solo uso, nunca el contenido de lo que pasó. */
+  apoyo_usado: z.strictObject({ ejercicio: RegulationExerciseId.nullable(), completado: z.boolean(), ayudo: z.number().int().min(1).max(3).nullable() }),
+  reporte_enviado: z.strictObject({ reportId: Id, categoria: ReportCategory.nullable(), riesgo: z.boolean() }),
+  reporte_convertido: z.strictObject({ reportId: Id, caseId: Id }),
+  actividad_aprobada: z.strictObject({ activityId: Id }),
+  actividad_asistida: z.strictObject({ activityId: Id }),
 } as const;
 
 export type AnalyticsEventType = keyof typeof AnalyticsPayloads;
@@ -69,6 +86,16 @@ export const AnalyticsEvent = z.discriminatedUnion('tipo', [
   evento('practica_validada'),
   evento('certificado_solicitado'),
   evento('certificado_emitido'),
+  evento('acceso_activado'),
+  evento('sesion_iniciada'),
+  evento('sesion_calificada'),
+  evento('nivel_subido'),
+  evento('repaso_completado'),
+  evento('apoyo_usado'),
+  evento('reporte_enviado'),
+  evento('reporte_convertido'),
+  evento('actividad_aprobada'),
+  evento('actividad_asistida'),
 ]);
 export type AnalyticsEvent = z.infer<typeof AnalyticsEvent>;
 export type AnalyticsEventOf<T extends AnalyticsEventType> = Extract<AnalyticsEvent, { tipo: T }>;

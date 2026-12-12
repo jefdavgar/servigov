@@ -50,7 +50,7 @@ export const aFila = (e: AnalyticsEvent): FilaEvento => {
     creado_en: new Date(e.creadoEn).toISOString(),
     user_id: e.userId,
     entity_id: e.entityId,
-    route_id: e.payload.routeId,
+    route_id: 'routeId' in e.payload ? e.payload.routeId : '',
     unit_id: 'unitId' in e.payload ? e.payload.unitId : '',
     attempt_id: 'attemptId' in e.payload ? e.payload.attemptId : '',
     decision: '',

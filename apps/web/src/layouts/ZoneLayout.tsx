@@ -89,7 +89,7 @@ function ZoneLayout({
 /** Entidad mostrada bajo el nombre (dato ficticio del cliente simulado). */
 export const ENTITY_NAME = apiMode === 'mock' ? ENTITY.nombre : 'Tu entidad';
 
-const ROLE_LABEL = { servidor: 'Servidor', mentora: 'Mentora', admin: 'Líder de atención', contenido: 'Contenido' } as const;
+const ROLE_LABEL = { servidor: 'Servidor', mentora: 'Mentora', admin: 'Equipo del programa', contenido: 'Contenido', enlace: 'Enlace de entidad' } as const;
 
 export function AppLayout() {
   const { user } = useSession();

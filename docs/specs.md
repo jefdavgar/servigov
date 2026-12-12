@@ -8,7 +8,7 @@ Landing · onboarding con código al correo e invitación desde admin · diagnó
 P1: diseñador de rutas · certificado a SIGEP/LinkedIn/correo con Composio · tablero del líder (ClickHouse o vistas de Postgres) · trámites y entidades reales con Croma.
 
 ## Roles
-servidor · mentora (revisa y ajusta evaluaciones) · líder/admin de entidad (invita, asigna mentoras, rutas, tablero) · contenido (lecciones, casos, rúbrica).
+servidor · mentora (revisa y ajusta evaluaciones) · enlace de entidad (invita a sus servidores, ve el tablero de su entidad y arma actividades propias con IA) · admin = equipo del programa en la Secretaría General (todas las entidades, meta anual) · contenido (lecciones, casos, rúbrica, bandeja de reportes, aprueba actividades).
 
 ## Reglas de validación humana
 1. Toda evaluación de la IA nace como propuesta; cuenta solo si la mentora la confirma o ajusta.
@@ -20,6 +20,21 @@ servidor · mentora (revisa y ajusta evaluaciones) · líder/admin de entidad (i
 7. Sofía y los ciudadanos simulados siempre dicen que son IA.
 
 Estados de un intento: en curso → propuesta IA → en revisión → validado (confirmado o ajustado) → certificado emitido.
+
+## Programa «Cuidadores de la Confianza» (ajustes del 12-dic)
+Contexto: ~2.000 servidores, 61 entidades, 20 puntos de la red CADE, horario 7:00–16:30, celular Android y PC. Sesiones de 5 minutos o menos que no saquen a la gente del servicio. Contratos en `packages/contracts/src/programa.ts`.
+
+1. **Gamificación (se revierte «sin racha ni XP»).** XP por lección, práctica enviada y validada, repaso, actividad asistida y reporte (máx. 1 al día). Nivel general por XP. Racha = días hábiles seguidos (lunes a sábado) con una lección, práctica o repaso; domingo y festivos no la rompen. Insignia digital «Cuidador de la Confianza» (equivale al PIN) = certificado validado por una persona; vence con él. Repasos a los 3, 10 y 30 días hábiles de lograr una unidad, con recordatorio en el horario 7:00–16:30 por app o correo. XP, racha y niveles miden práctica: nunca son la nota. El apoyo en vivo no da XP. Sin ranking público entre personas.
+2. **Ruta por 3 habilidades**, cada una con niveles 1-3 (Básico, Intermedio, Avanzado):
+   - Técnicas: los 25 protocolos del Manual de servicio a la ciudadanía v3.
+   - Socioemocionales: primeros auxilios emocionales y desescalar al ciudadano inconforme.
+   - Estratégicas: coordinador de punto (picos de demanda, disculpas, redistribuir).
+   Dominio = unidades logradas del nivel / unidades del nivel; unidad lograda = práctica validada por la mentora ≥ umbral, o quiz ≥ 80 % si la unidad no tiene práctica. Al llegar a 80 % sube de nivel y las unidades dominadas salen de las recomendaciones (solo vuelven como repaso).
+3. **Apoyo en vivo en el puesto**: botón «Tengo un ciudadano exaltado» a un toque desde cualquier pantalla de /app. Primero un ejercicio de regulación de ≤ 90 s (respiración, anclaje 5-4-3-2-1, agua fría en las manos), luego pasos para desescalar y cuándo pedir ayuda. Contenido estático, sin IA, carga sin red tras la primera visita. Aviso fijo: es primer auxilio emocional y no reemplaza apoyo psicológico. Solo se mide el uso, nunca lo que pasó.
+4. **Autogestión por entidad**: el enlace escribe una idea («lunes al parque con gestores»), la IA arma la actividad (objetivo, habilidad, pasos, materiales, cómo se mide) en borrador, el enlace la edita y la envía; la aprueba una persona de contenido o del programa distinta al autor. Los servidores de la entidad la ven y marcan asistencia.
+5. **«Me pasó esto»**: reporte de situaciones fuera de protocolo (texto o voz). Se tapan datos del ciudadano (cédulas, teléfonos, correos, nombres) antes de guardarlo; por defecto sin el nombre del servidor. La IA sugiere categoría, habilidad y si sirve como caso; con riesgo va primero. Llega a la bandeja de contenido, que responde, descarta o lo convierte en caso de práctica en borrador.
+6. **Tablero del programa** (admin, por entidad y total): % de acceso (activaron / registrados), % de uso (sesión en 30 días / con acceso), recurrencia (activos que volvieron en 2+ semanas del último mes), satisfacción 1-5 por sesión, graduados vigentes frente a la meta anual (10 % de los servidores de cada entidad), uso del apoyo en vivo y reportes. El enlace ve solo su entidad. Certificado e insignia con vigencia anual.
+7. **Trámites**: la fuente es bogota.gov.co (Guía de trámites y servicios); los casos enlazan su ficha allí. Las fichas de Croma quedan como apoyo secundario para el equipo de contenido.
 
 ## Datos (PostgreSQL)
 | Tabla | Campos clave |
@@ -38,6 +53,16 @@ Estados de un intento: en curso → propuesta IA → en revisión → validado (
 | human_reviews | attempt_id, mentor_id, decisión (confirma, ajusta), puntajes_finales_json, motivo, comentario, plan_json, revisado_en |
 | certificates | id, user_id, route_id, emitido_en, pdf_url, validado_por |
 | events | user_id, tipo, payload_json, creado_en |
+| (programa) units + | habilidad, nivel |
+| xp_ledger | user_id, motivo, xp, ref_id, creado_en |
+| repasos | id, user_id, unit_id, vence_en, hecho_en, aciertos |
+| reminder_prefs | user_id, activo, hora, canal, dias |
+| sessions | id, user_id, tipo, dispositivo, ref_id, iniciada_en, puntaje |
+| reports | id, entity_id, user_id, mostrar_nombre, texto_redactado, canal, punto_id, triage_json, estado, respuesta, atendido_por, case_id |
+| activities | id, entity_id, autor_id, idea, campos, estado, propuesta_ia, revisada_por, motivo_rechazo |
+| activity_attendance | activity_id, user_id, creado_en |
+| puntos | id, nombre, tipo, localidad · users.punto_id |
+| certificates + | vence_en (emitido + 12 meses) |
 
 ## API (REST bajo /api)
 - `POST /auth/code`, `POST /auth/verify`

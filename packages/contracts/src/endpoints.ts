@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import * as A from './api';
+import * as P from './programa';
 
 /**
  * Registro de endpoints (specs §6). La API registra sus rutas con estos esquemas y el
@@ -71,6 +72,34 @@ export const endpoints = {
 
   // Aditivo (frente API, tercera tanda): rutas de la entidad.
   adminListRoutes: { method: 'GET', path: '/api/admin/routes', response: A.AdminRoutesResponse },
+
+  // ---- programa «Cuidadores de la Confianza» (12-dic) ----
+  myProgress: { method: 'GET', path: '/api/me/progreso', response: P.MyProgressResponse },
+  updateReminder: { method: 'PUT', path: '/api/me/recordatorio', body: P.ReminderPrefs, response: P.ReminderPrefs },
+  answerRepaso: { method: 'POST', path: '/api/me/repasos/:id', body: P.RepasoAnswerRequest, response: P.RepasoAnswerResponse },
+  startSession: { method: 'POST', path: '/api/me/sesiones', body: P.SessionStartRequest, response: P.OkResponse },
+  rateSession: { method: 'POST', path: '/api/me/sesiones/:id/calificar', body: P.SessionRateRequest, response: P.OkResponse },
+
+  apoyoContent: { method: 'GET', path: '/api/apoyo', response: P.ApoyoContentResponse },
+  apoyoUso: { method: 'POST', path: '/api/apoyo/uso', body: P.ApoyoUsoRequest, response: P.OkResponse },
+
+  createReport: { method: 'POST', path: '/api/reportes', body: P.ReportCreateRequest, response: P.ReportResponse },
+  myReports: { method: 'GET', path: '/api/me/reportes', response: P.ReportsResponse },
+  contentReports: { method: 'GET', path: '/api/contenido/reportes', query: P.ReportsQuery, response: P.ReportsResponse },
+  updateReport: { method: 'POST', path: '/api/contenido/reportes/:id', body: P.ReportUpdateRequest, response: P.ReportResponse },
+  reportToCase: { method: 'POST', path: '/api/contenido/reportes/:id/caso', response: A.AdminCaseDraftResponse },
+
+  proposeActivity: { method: 'POST', path: '/api/entidad/actividades/propuesta', body: P.ActivityProposalRequest, response: P.ActivityResponse },
+  entityActivities: { method: 'GET', path: '/api/entidad/actividades', response: P.ActivitiesResponse },
+  updateActivity: { method: 'PUT', path: '/api/entidad/actividades/:id', body: P.ActivityUpdateRequest, response: P.ActivityResponse },
+  submitActivity: { method: 'POST', path: '/api/entidad/actividades/:id/enviar', response: P.ActivityResponse },
+  pendingActivities: { method: 'GET', path: '/api/revision/actividades', response: P.ActivitiesResponse },
+  reviewActivity: { method: 'POST', path: '/api/revision/actividades/:id', body: P.ActivityReviewRequest, response: P.ActivityResponse },
+  myActivities: { method: 'GET', path: '/api/me/actividades', response: P.ActivitiesResponse },
+  attendActivity: { method: 'POST', path: '/api/me/actividades/:id/asisti', response: P.ActivityResponse },
+
+  puntos: { method: 'GET', path: '/api/puntos', response: P.PuntosResponse },
+  programDashboard: { method: 'GET', path: '/api/programa/tablero', query: P.ProgramDashboardQuery, response: P.ProgramDashboardResponse },
 } as const satisfies Record<string, EndpointDef>;
 
 export type EndpointName = keyof typeof endpoints;

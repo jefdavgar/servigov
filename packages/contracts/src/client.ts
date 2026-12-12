@@ -1,5 +1,6 @@
 import type * as A from './api';
 import type { Id } from './common';
+import type * as P from './programa';
 
 /**
  * Cliente de la API que usa el front. Un método por endpoint de `endpoints`.
@@ -62,6 +63,30 @@ export interface ApiClient {
   certificateStatus?(routeId: Id): Promise<A.CertificateStatusResponse>;
   /** Aditivo (frente API): rutas de la entidad (admin, contenido y mentora). */
   adminListRoutes?(): Promise<A.AdminRoutesResponse>;
+
+  // ---- programa «Cuidadores de la Confianza» (12-dic) ----
+  myProgress?(): Promise<P.MyProgressResponse>;
+  updateReminder?(body: P.ReminderPrefs): Promise<P.ReminderPrefs>;
+  answerRepaso?(repasoId: Id, body: P.RepasoAnswerRequest): Promise<P.RepasoAnswerResponse>;
+  startSession?(body: P.SessionStartRequest): Promise<P.OkResponse>;
+  rateSession?(sesionId: Id, body: P.SessionRateRequest): Promise<P.OkResponse>;
+  apoyoContent?(): Promise<P.ApoyoContentResponse>;
+  apoyoUso?(body: P.ApoyoUsoRequest): Promise<P.OkResponse>;
+  createReport?(body: P.ReportCreateRequest): Promise<{ reporte: P.Report }>;
+  myReports?(): Promise<{ reportes: P.Report[] }>;
+  contentReports?(query?: P.ReportsQuery): Promise<{ reportes: P.Report[] }>;
+  updateReport?(reportId: Id, body: P.ReportUpdateRequest): Promise<{ reporte: P.Report }>;
+  reportToCase?(reportId: Id): Promise<A.AdminCaseDraftResponse>;
+  proposeActivity?(body: P.ActivityProposalRequest): Promise<{ actividad: P.Activity }>;
+  entityActivities?(): Promise<{ actividades: P.Activity[] }>;
+  updateActivity?(activityId: Id, body: P.ActivityUpdateRequest): Promise<{ actividad: P.Activity }>;
+  submitActivity?(activityId: Id): Promise<{ actividad: P.Activity }>;
+  pendingActivities?(): Promise<{ actividades: P.Activity[] }>;
+  reviewActivity?(activityId: Id, body: P.ActivityReviewRequest): Promise<{ actividad: P.Activity }>;
+  myActivities?(): Promise<{ actividades: P.Activity[] }>;
+  attendActivity?(activityId: Id): Promise<{ actividad: P.Activity }>;
+  puntos?(): Promise<P.PuntosResponse>;
+  programDashboard?(query?: P.ProgramDashboardQuery): Promise<P.ProgramDashboardResponse>;
 }
 
 /** Error que lanzan ambas implementaciones del cliente. */

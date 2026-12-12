@@ -8,8 +8,11 @@ export type Id = z.infer<typeof Id>;
 export const IsoDateTime = z.iso.datetime({ offset: true });
 export type IsoDateTime = z.infer<typeof IsoDateTime>;
 
-/** Roles de specs §2. `admin` = líder o administrador de la entidad. */
-export const Role = z.enum(['servidor', 'mentora', 'admin', 'contenido']);
+/**
+ * Roles de specs §2. `admin` = equipo del programa en la Secretaría General (ve todas las entidades);
+ * `enlace` = enlace de una entidad (su tablero, sus servidores y sus actividades propias).
+ */
+export const Role = z.enum(['servidor', 'mentora', 'admin', 'contenido', 'enlace']);
 export type Role = z.infer<typeof Role>;
 
 /**

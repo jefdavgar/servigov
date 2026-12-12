@@ -375,6 +375,9 @@ export const CertificateVerifyResponse = z.object({
   ruta: z.string(),
   entidad: z.string(),
   emitidoEn: IsoDateTime,
+  /** Aditivo (programa). */
+  venceEn: IsoDateTime.optional(),
+  vigente: z.boolean().optional(),
 });
 export type CertificateVerifyResponse = z.infer<typeof CertificateVerifyResponse>;
 

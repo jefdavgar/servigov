@@ -43,3 +43,4 @@
 | 2026-12-12 | M22 / D08 | «¡Felicitaciones, <nombre>! Ganaste tu certificado» sin «primer»; fondo oscuro con el token de llamada. | No sabemos si es el primero; el bloque solo existe con el certificado emitido. |
 | 2026-12-12 | M23 / D10 | Cuarta tarjeta «Unidades logradas» (n de N) en vez de «Racha actual» y «Certificado ganado»; «Prácticas» cuenta todas, no las del mes. | Sin racha en la API; las unidades logradas salen de la ruta y solo cuentan lo validado por la mentora. |
 | 2026-12-12 | M14 | La opción elegida queda marcada y las otras se atenúan; el botón «Siguiente pregunta» va debajo de las opciones. | Así se ve qué respondiste sin repetirlo; la respuesta correcta nunca se muestra (la API no la entrega). |
+| 2026-12-12 | Programa | Se revierten las filas de «sin racha ni XP» de arriba: vuelven racha, XP, niveles e insignia. | Pedido del reto (Cuidadores de la Confianza). |

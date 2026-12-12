@@ -138,3 +138,38 @@ export interface TextToSpeech {
 export interface VoiceSessionIssuer {
   issue(input: { userId: Id; proposito: VoicePurpose; refId?: Id }): Promise<VoiceSessionResponse>;
 }
+
+// ---------- programa «Cuidadores de la Confianza» ----------
+/** Arma una actividad propia de la entidad a partir de la idea del enlace. Queda en borrador. */
+export interface ActivityProposerInput {
+  idea: string;
+  entidad: string;
+  habilidad?: import('./programa').Skill;
+  duracionMin?: number;
+  lugar?: string;
+  fecha?: string;
+}
+export interface ActivityProposer {
+  /** Devuelve campos validados con `ActivityFields`; lanza si la IA no produce algo válido tras un reintento. */
+  propose(input: ActivityProposerInput): Promise<import('./programa').ActivityFields>;
+}
+
+/** Clasifica un reporte «me pasó esto» y tapa datos personales del ciudadano. Solo sugiere. */
+export interface ReportTriageResult {
+  textoRedactado: string;
+  triage: import('./programa').ReportTriage;
+}
+export interface ReportTriager {
+  triage(input: { texto: string }): Promise<ReportTriageResult>;
+}
+
+/** Propone un caso de práctica (borrador) desde un reporte ya redactado; lo aprueba contenido. */
+export interface CaseFromReportDraft {
+  titulo: string;
+  personaSimulada: string;
+  situacion: string;
+  objetivo: string;
+}
+export interface ReportCaseDrafter {
+  draft(input: { textoRedactado: string; triage: import('./programa').ReportTriage }): Promise<CaseFromReportDraft>;
+}
