@@ -7,18 +7,19 @@ import type {
   CitizenTurnInput,
   CriterionScore,
   EvaluationInput,
-  EvaluationResult,
+  EvaluationOutcome,
   Evaluator,
 } from '@servigov/contracts';
-import type { Env } from '../env';
+import { createAi, RUBRICA, type EnvLike } from '@servigov/ai';
 
 /*
- * Fábrica de IA de la API. Recibe las implementaciones reales (las de `packages/ai`,
- * que cumplen las interfaces de `@servigov/contracts`) por inyección; lo que falte se
- * cubre con dobles deterministas locales (desarrollo y pruebas). En producción no hay dobles.
+ * Fábrica de IA de la API. Por defecto usa `createAi` de `@servigov/ai` (modo `mock` sin
+ * llaves, `real` con ANTHROPIC_API_KEY o AI_MODE). Cualquier pieza se puede inyectar
+ * (pruebas: dobles deterministas de abajo). La API vuelve a validar todo lo que devuelve
+ * el evaluador antes de guardar: no confía en la implementación.
  */
 
-export const RUBRIC_VERSION = 'rubrica-v1';
+export const RUBRIC_VERSION = RUBRICA.version;
 
 export interface AiServices {
   citizen: CitizenSimulator;
@@ -32,16 +33,23 @@ export interface AiImplementations {
   versionRubrica?: string | undefined;
 }
 
-export function createAiServices(env: Pick<Env, 'NODE_ENV'>, impl: AiImplementations = {}): AiServices {
-  if (env.NODE_ENV === 'production' && (!impl.citizen || !impl.evaluator)) {
-    throw new Error('En producción la API necesita CitizenSimulator y Evaluator reales (packages/ai)');
-  }
+/** `env` = variables crudas (AI_MODE, ANTHROPIC_API_KEY, CLAUDE_MODEL_*…). */
+export function createAiServices(env: EnvLike, impl: AiImplementations = {}): AiServices {
+  const needsDefault = !impl.citizen || !impl.evaluator;
+  const ai = needsDefault ? createAi({ env }) : null;
   return {
-    citizen: impl.citizen ?? createFakeCitizen(),
-    evaluator: impl.evaluator ?? createFakeEvaluator(),
-    versionRubrica: impl.versionRubrica ?? RUBRIC_VERSION,
+    citizen: impl.citizen ?? ai!.citizen,
+    evaluator: impl.evaluator ?? ai!.evaluator,
+    versionRubrica: impl.versionRubrica ?? ai?.rubrica.version ?? RUBRIC_VERSION,
   };
 }
+
+/** Dobles deterministas para pruebas (no dependen del contenido ni de la red). */
+export const createFakeAiServices = (impl: AiImplementations = {}): AiServices => ({
+  citizen: impl.citizen ?? createFakeCitizen(),
+  evaluator: impl.evaluator ?? createFakeEvaluator(),
+  versionRubrica: impl.versionRubrica ?? RUBRIC_VERSION,
+});
 
 // ---------- dobles deterministas ----------
 
@@ -79,7 +87,7 @@ const CIERRE = /\b(algo m[aá]s|duda|qued[oó] claro|seguimiento|le escribo|me e
  */
 export function createFakeEvaluator(): Evaluator {
   return {
-    async evaluate({ transcripcion, versionRubrica }: EvaluationInput): Promise<EvaluationResult> {
+    async evaluate({ transcripcion, versionRubrica }: EvaluationInput): Promise<EvaluationOutcome> {
       const own = servidorTurns(transcripcion).filter((m) => m.texto.trim().length > 0);
       if (own.length === 0) throw new Error('Sin intervenciones del servidor');
       const find = (re: RegExp) => own.find((m) => re.test(m.texto));
@@ -103,7 +111,7 @@ export function createFakeEvaluator(): Evaluator {
         banderas: confianza < 0.6 ? ['baja_confianza'] : [],
         momentos: emp ? [{ t: emp.t ?? '0:00', tipo: 'bien', frase: emp.texto.trim(), nota: 'Reconoce la emoción de la persona.' }] : [],
       };
-      return { evaluacion, modelo: 'doble-determinista', versionRubrica };
+      return { estado: 'valida', evaluacion, modelo: 'doble-determinista', versionRubrica };
     },
   };
 }

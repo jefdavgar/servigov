@@ -14,6 +14,6 @@ export interface Services {
 export async function createServices(env: Env, ai: AiImplementations = {}): Promise<Services> {
   const db = createDb({ databaseUrl: env.DATABASE_URL, dataDir: env.PGLITE_DIR ?? DEFAULT_PGLITE_DIR });
   await db.migrate();
-  const deps: AppDeps = { repos: createRepos(db.db), mailer: createMailer(env), ai: createAiServices(env, ai), now: () => new Date() };
+  const deps: AppDeps = { repos: createRepos(db.db), mailer: createMailer(env), ai: createAiServices(process.env, ai), now: () => new Date() };
   return { deps, db };
 }

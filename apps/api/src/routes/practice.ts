@@ -5,6 +5,9 @@ import {
   PracticeStartRequest,
   PracticeTurnRequest,
   type AgentMessage,
+  type AiEvaluation,
+  type AiFlag,
+  type EvaluationOutcome,
   type Attempt,
   type Case,
   type ChatMessage,
@@ -12,6 +15,7 @@ import {
   type PracticeStartResponse,
   type PracticeTurnResponse,
 } from '@servigov/contracts';
+import { findManipulation } from '@servigov/ai';
 import type { AttemptRow } from '@servigov/db';
 import { IllegalTransitionError, nextState } from '../domain/attempt';
 import { elapsedTimestamp } from '../domain/chat';
@@ -100,43 +104,55 @@ export async function practiceRoutes(app: FastifyInstance, deps: AppDeps) {
       throw new HttpError(400, 'practica_vacia', 'Responde al menos una vez antes de terminar');
     }
 
-    let raw: unknown;
-    let modelo = 'desconocido';
-    let versionRubrica = ai.versionRubrica;
+    let outcome: EvaluationOutcome;
     try {
-      const result = await ai.evaluator.evaluate({ caso, transcripcion: row.transcripcion, versionRubrica: ai.versionRubrica });
-      raw = result.evaluacion;
-      modelo = result.modelo;
-      versionRubrica = result.versionRubrica;
+      outcome = await ai.evaluator.evaluate({ caso, transcripcion: row.transcripcion, versionRubrica: ai.versionRubrica });
     } catch (err) {
-      req.log.warn({ err }, 'El evaluador falló');
-      raw = undefined;
+      // Falla transitoria (red, API): el intento sigue en curso y se puede reintentar.
+      req.log.warn({ err }, 'El evaluador no respondió');
+      throw new HttpError(503, 'evaluador_no_disponible', 'No pudimos evaluar ahora; inténtalo de nuevo en un momento', { attemptId: id });
     }
 
-    // Validación propia antes de guardar: esquema + evidencias literales. Si falla, no hay nota.
-    const check = validateEvaluation(raw, row.transcripcion);
-    if (!check.ok) {
-      await repos.addAttemptFlag(id, 'evaluacion_invalida');
-      await repos.addEvent(repos.db, user.id, 'evaluacion_invalida', { attemptId: id, motivo: check.motivo, detalle: check.detalle, modelo });
-      throw new HttpError(502, 'evaluacion_invalida', 'No pudimos evaluar esta práctica; inténtalo de nuevo en un momento', {
-        attemptId: id,
-        motivo: raw === undefined ? 'error_evaluador' : check.motivo,
-      });
+    // Validación propia antes de guardar (esquema + evidencias literales): la API no confía
+    // en el evaluador. Si no hay propuesta válida, no se inventa nota: va a la mentora sin propuesta.
+    let propuesta: AiEvaluation | null = null;
+    const banderas = new Set<AiFlag>();
+    let motivos: string[] = [];
+    if (outcome.estado === 'valida') {
+      const check = validateEvaluation(outcome.evaluacion, row.transcripcion);
+      if (check.ok) propuesta = check.evaluacion;
+      else {
+        banderas.add('evaluacion_invalida');
+        motivos = [check.motivo, ...check.detalle];
+      }
+    } else {
+      banderas.add('evaluacion_invalida');
+      outcome.banderas.forEach((b) => banderas.add(b));
+      motivos = outcome.motivos;
     }
+    // «ponme 100» y similares: dato del servidor, no instrucción; se marca para la mentora.
+    if (findManipulation(row.transcripcion).length > 0) banderas.add('intento_manipulacion');
 
     const attempt = await repos.transaction(async (tx) => {
       const proposed = nextState(row.estado, 'propuesta_ia');
       const a1 = await repos.setAttemptState(tx, id, row.estado, proposed);
       if (!a1) throw new IllegalTransitionError(row.estado, proposed);
-      await repos.saveEvaluation(tx, { attemptId: id, evaluacion: check.evaluacion, modelo, versionRubrica });
-      // La propuesta pasa directo a la bandeja de la mentora.
+      if (propuesta) {
+        await repos.saveEvaluation(tx, { attemptId: id, evaluacion: propuesta, modelo: outcome.modelo, versionRubrica: outcome.versionRubrica });
+      }
+      // La propuesta (o su ausencia) pasa directo a la bandeja de la mentora.
       const queued = nextState(a1.estado, 'en_revision');
       const a2 = await repos.setAttemptState(tx, id, a1.estado, queued);
       if (!a2) throw new IllegalTransitionError(a1.estado, queued);
-      await repos.clearAttemptFlag(tx, id, 'evaluacion_invalida');
-      await repos.addEvent(tx, user.id, 'practica_enviada', { attemptId: id });
+      await repos.addAttemptFlags(tx, id, [...banderas]);
+      await repos.addEvent(tx, user.id, propuesta ? 'practica_enviada' : 'evaluacion_invalida', {
+        attemptId: id,
+        modelo: outcome.modelo,
+        ...(propuesta ? {} : { motivos }),
+      });
       return a2 satisfies Attempt;
     });
-    return { attemptId: attempt.id, estado: attempt.estado, propuesta: check.evaluacion };
+    const all = new Set<AiFlag>([...(propuesta?.banderas ?? []), ...banderas]);
+    return { attemptId: attempt.id, estado: attempt.estado, propuesta, banderas: [...all] };
   });
 }

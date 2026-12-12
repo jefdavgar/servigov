@@ -200,6 +200,9 @@ importers:
       '@fastify/cookie':
         specifier: ^11.1.5
         version: 11.1.5
+      '@servigov/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@servigov/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts

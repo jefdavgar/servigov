@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
+    "@servigov/ai": "workspace:*",
     "@servigov/contracts": "workspace:*",
     "@servigov/db": "workspace:*",
     "fastify": "^5.12.9",
