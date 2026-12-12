@@ -221,7 +221,10 @@ button.sg-chip:hover { border-color: var(--t300); }
   z-index: 20;
   background: var(--ink);
   color: var(--white);
-  padding: 10px 14px;
+  padding: 0 14px;
+  min-height: var(--touch);
+  display: inline-flex;
+  align-items: center;
   border-radius: var(--rad-s);
 }
 .sg-skip:focus { top: var(--sp-4); }
