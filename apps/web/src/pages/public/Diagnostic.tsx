@@ -4,7 +4,8 @@ import { Keyboard, Mic, Route as RouteIcon, Sparkles, Video } from 'lucide-react
 import type { ChatMessage, DiagnosticFinishResponse, Mode } from '@servigov/contracts';
 import { Badge, Button, buttonClass, Card, SofiaAvatar } from '@servigov/ui';
 import { api } from '../../api';
-import { CallComposer, CallScreen, CallTop, CallTranscript, CallWho, CitizenFace, estadoLlamada, MicBoton, PTT_STATUS, PttButton, type CallLineData } from '../../components/Call';
+import { AvatarPersonaje } from '../../components/AvatarPersonaje';
+import { ayudaLlamada, CallComposer, CallEstado, CallPersonaje, CallPrivacidad, CallScreen, CallTop, CallTranscript, estadoAvatar, estadoLlamada, MicBoton, PTT_STATUS, PttButton, type CallLineData } from '../../components/Call';
 import { useDocTitle } from '../../components/PageHeader';
 import { errorText } from '../../lib/useLoad';
 import { SilenciarBoton, usePulsarParaHablar, useRespuestaHablada, VOZ_MOTIVO_TEXTO, type VozMotivo } from '../../voz';
@@ -210,10 +211,18 @@ function DiagnosticLive({
   }));
   if (ptt.estado !== 'lista') lines.push({ id: 'live', who: 'yo', label: 'Tú · escuchando', texto: ptt.parcial || '…', live: true });
   const casoN = live.listo ? live.total + 1 : live.caso;
+  const status = ptt.manosLibres
+    ? estadoLlamada({ quien: 'El ciudadano', enviando: sending, hablando: voz.hablando, micApagado: ptt.micApagado, estado: ptt.estado, manosLibres: true })
+    : sending
+      ? 'Enviando…'
+      : voz.hablando
+        ? 'Hablando…'
+        : PTT_STATUS[ptt.estado];
+  const cara = live.listo || mode !== 'voz' ? 'reposo' : estadoAvatar({ enviando: sending, hablando: voz.hablando, estado: ptt.estado });
 
   return (
     <CallScreen label="Diagnóstico en vivo">
-      <CallTop back="/bienvenida/diagnostico" backLabel="Salir del diagnóstico" />
+      <CallTop back="/bienvenida/diagnostico" backLabel="Salir del diagnóstico" title="Ciudadano" subtitle="Diagnóstico · En vivo" />
       <div className="call__progress">
         <ol className="call__dots" aria-label={`Caso ${Math.min(casoN, live.total)} de ${live.total}`}>
           {Array.from({ length: live.total }, (_, k) => (
@@ -224,7 +233,13 @@ function DiagnosticLive({
           {tag}
         </h1>
       </div>
-      <CallWho avatar={<CitizenFace />} name="Ciudadano" role="Práctica" />
+      <CallPersonaje
+        avatar={
+          // Cada caso trae otra persona: otra cara.
+          <AvatarPersonaje nombre="Ciudadano" rol="ciudadano" semilla={`diagnostico-${Math.min(casoN, live.total)}`} estado={cara} nivel={ptt.nivel} nivelVoz={voz.nivelSalida} />
+        }
+        estado={live.listo || mode !== 'voz' ? undefined : status}
+      />
       <CallTranscript lines={lines} />
       {sofia ? (
         <div className="call__card">
@@ -254,36 +269,38 @@ function DiagnosticLive({
           </>
         ) : mode === 'voz' ? (
           <>
-            <div className="call__status-row">
-              <p className="call__status" role="status">
-                {ptt.manosLibres
-                  ? estadoLlamada({ quien: 'El ciudadano', enviando: sending, hablando: voz.hablando, micApagado: ptt.micApagado, estado: ptt.estado, manosLibres: true })
-                  : sending
-                    ? 'Enviando…'
-                    : voz.hablando
-                      ? 'Hablando…'
-                      : PTT_STATUS[ptt.estado]}
-              </p>
-              {ptt.manosLibres ? <MicBoton apagado={ptt.micApagado} onClick={ptt.alternarMic} /> : null}
-              <SilenciarBoton silencio={voz.silencio} onClick={voz.alternarSilencio} />
+            <div className="call__bar">
+              <PttButton
+                estado={ptt.estado}
+                onClick={() => void ptt.alternar()}
+                disabled={sending || voz.hablando || ptt.micApagado}
+                {...(ptt.manosLibres ? { nivel: ptt.nivel } : {})}
+              />
+              <CallEstado
+                texto={status}
+                ayuda={ayudaLlamada({ avatar: cara, micApagado: ptt.micApagado, manosLibres: ptt.manosLibres })}
+                avatar={cara}
+                nivel={ptt.nivel}
+              />
+              <div className="call__mini">
+                {ptt.manosLibres ? <MicBoton apagado={ptt.micApagado} onClick={ptt.alternarMic} /> : null}
+                <SilenciarBoton silencio={voz.silencio} onClick={voz.alternarSilencio} />
+              </div>
             </div>
-            <PttButton
-              estado={ptt.estado}
-              onClick={() => void ptt.alternar()}
-              disabled={sending || voz.hablando || ptt.micApagado}
-              {...(ptt.manosLibres ? { nivel: ptt.nivel } : {})}
-            />
-            <button
-              type="button"
-              className="call__switch"
-              onClick={() => {
-                ptt.cancelar();
-                voz.detener();
-                setMode('chat');
-              }}
-            >
-              <Keyboard size={16} aria-hidden="true" /> Responder escribiendo
-            </button>
+            <div className="call__acciones">
+              <button
+                type="button"
+                className="call__switch"
+                onClick={() => {
+                  ptt.cancelar();
+                  voz.detener();
+                  setMode('chat');
+                }}
+              >
+                <Keyboard size={18} aria-hidden="true" /> Responder escribiendo
+              </button>
+            </div>
+            <CallPrivacidad />
           </>
         ) : (
           <>
@@ -296,7 +313,7 @@ function DiagnosticLive({
                 setMode('voz');
               }}
             >
-              <Mic size={16} aria-hidden="true" /> Responder con voz
+              <Mic size={18} aria-hidden="true" /> Responder con voz
             </button>
           </>
         )}

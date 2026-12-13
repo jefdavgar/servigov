@@ -4,7 +4,8 @@ import { Captions, Check, ChevronLeft, Hand, Keyboard, Lightbulb, Mic, Pause, Ph
 import type { ChatMessage, Lesson, MyRouteResponse } from '@servigov/contracts';
 import { Badge, Bubble, Button, buttonClass, Card, Chip, cx, IconButton, SofiaAvatar } from '@servigov/ui';
 import { api } from '../../api';
-import { CallScreen, CallTop, CallWho, estadoLlamada, MicBoton, PttButton } from '../../components/Call';
+import { ASPECTO_SOFIA, AvatarPersonaje } from '../../components/AvatarPersonaje';
+import { ayudaLlamada, CallEstado, CallPersonaje, CallPrivacidad, CallScreen, CallTop, estadoAvatar, estadoLlamada, MicBoton, PttButton } from '../../components/Call';
 import { CalificaSesion } from '../../components/CalificaSesion';
 import { useSesion } from '../../lib/sesion';
 import { LoadState } from '../../components/LoadState';
@@ -386,7 +387,7 @@ function ClassChat({ ctx }: { ctx: Ctx }) {
             <b id="class-who" className="chat__name">
               Sofía
             </b>
-            <span className="sg-t-s chat__case">Tutora con IA · en línea</span>
+            <span className="sg-t-s chat__case">Tu tutora · en línea</span>
           </div>
           <Link to="/app/clase?modo=voz" className="sg-iconbtn sg-iconbtn--ai" aria-label="Pasar a la clase en vivo por voz">
             <Mic size={22} aria-hidden="true" />
@@ -490,6 +491,18 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
     { onTexto: (t) => say(t, 'voz'), onFallo: (m) => setTyping(m), pausado: busy || voz.hablando || done || !!typing },
   );
   const practiceHref = ctx.practice ? `${lessonHref(ctx.practice)}?modo=voz` : '/app/practicar';
+  const status = done
+    ? 'Clase terminada'
+    : ptt.manosLibres
+      ? estadoLlamada({ quien: 'Sofía', enviando: busy, hablando: voz.hablando, micApagado: ptt.micApagado, estado: ptt.estado, manosLibres: true })
+      : busy
+        ? 'Sofía está pensando…'
+        : voz.hablando
+          ? 'Hablando…'
+          : ptt.estado === 'escuchando'
+            ? 'Te está escuchando'
+            : 'Tu turno: responde en voz alta';
+  const cara = done || typing ? 'reposo' : estadoAvatar({ enviando: busy, hablando: voz.hablando, estado: ptt.estado });
 
   return (
     <div className="class-live">
@@ -499,14 +512,18 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
           <CallTop
             back={`/app/leccion/${ctx.lesson.id}`}
             backLabel="Volver a la clase por chat"
-            badge="Clase en vivo"
+            title="Sofía"
+            subtitle="Tu tutora"
             right={
               <>
                 {done ? null : <span className="call__live">En vivo</span>} {mmss(secs)} / {mmss(dur)}
               </>
             }
           />
-          <CallWho avatar={<SofiaAvatar size={96} />} name="Sofía" role="Tu tutora · clase en vivo" />
+          <CallPersonaje
+            avatar={<AvatarPersonaje nombre="Sofía" etiqueta="Sofía, tu tutora" aspecto={ASPECTO_SOFIA} estado={cara} nivel={ptt.nivel} nivelVoz={voz.nivelSalida} />}
+            estado={typing ? undefined : status}
+          />
           <div className="class-live__caption" aria-live="polite">
             {cc && caption ? (
               <p>
@@ -544,8 +561,10 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
           <div className="call__foot">
             {done ? (
               <>
-                <p className="call__status">Clase terminada</p>
-                <CalificaSesion tipo="clase" className="rate--dark" />
+                <p className="call__status">
+                  <span role="status">{status}</span>
+                </p>
+                <CalificaSesion tipo="clase" />
                 <Button variant="ok" onClick={() => navigate(ctx.quiz ? lessonHref(ctx.quiz) : practiceHref)}>
                   Comprobar lo aprendido
                 </Button>
@@ -567,31 +586,28 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
               </form>
             ) : (
               <>
-                <div className="call__status-row">
-                  <p className="call__status" role="status">
-                    {ptt.manosLibres
-                      ? estadoLlamada({ quien: 'Sofía', enviando: busy, hablando: voz.hablando, micApagado: ptt.micApagado, estado: ptt.estado, manosLibres: true })
-                      : busy
-                        ? 'Sofía está pensando…'
-                        : voz.hablando
-                          ? 'Hablando…'
-                          : ptt.estado === 'escuchando'
-                            ? 'Te está escuchando'
-                            : 'Tu turno: responde en voz alta'}
-                  </p>
-                  {ptt.manosLibres ? <MicBoton apagado={ptt.micApagado} onClick={ptt.alternarMic} /> : null}
-                  <SilenciarBoton silencio={voz.silencio} onClick={voz.alternarSilencio} />
-                </div>
-                <div className="call__ctls">
-                  <button type="button" className="call__ctl" aria-label="Subtítulos" aria-pressed={cc} onClick={() => setCc((v) => !v)}>
-                    <Captions size={24} aria-hidden="true" />
-                  </button>
+                <div className="call__bar">
                   <PttButton
                     estado={ptt.estado}
                     onClick={() => void ptt.alternar()}
                     disabled={busy || voz.hablando || ptt.micApagado}
                     {...(ptt.manosLibres ? { nivel: ptt.nivel } : {})}
                   />
+                  <CallEstado
+                    texto={status}
+                    ayuda={ayudaLlamada({ avatar: cara, micApagado: ptt.micApagado, manosLibres: ptt.manosLibres })}
+                    avatar={cara}
+                    nivel={ptt.nivel}
+                  />
+                  <div className="call__mini">
+                    {ptt.manosLibres ? <MicBoton apagado={ptt.micApagado} onClick={ptt.alternarMic} /> : null}
+                    <SilenciarBoton silencio={voz.silencio} onClick={voz.alternarSilencio} />
+                  </div>
+                </div>
+                <div className="call__acciones">
+                  <button type="button" className="call__ctl" aria-label="Subtítulos" aria-pressed={cc} onClick={() => setCc((v) => !v)}>
+                    <Captions size={22} aria-hidden="true" />
+                  </button>
                   <button
                     type="button"
                     className="call__ctl"
@@ -602,31 +618,30 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
                       setTyping('elegido');
                     }}
                   >
-                    <Hand size={24} aria-hidden="true" />
+                    <Hand size={22} aria-hidden="true" />
                   </button>
                   {idea ? (
                     <button type="button" className="call__ctl" aria-label="Pedir una pista" aria-pressed={hint} onClick={() => setHint((v) => !v)}>
-                      <Lightbulb size={24} aria-hidden="true" />
+                      <Lightbulb size={22} aria-hidden="true" />
                     </button>
                   ) : null}
-                  <Link to="/app" className="call__ctl call__ctl--end" aria-label="Salir de la clase">
-                    <PhoneOff size={24} aria-hidden="true" />
+                  <button
+                    type="button"
+                    className="call__switch"
+                    onClick={() => {
+                      voz.detener();
+                      setTyping('elegido');
+                    }}
+                  >
+                    <Keyboard size={18} aria-hidden="true" /> Responder escribiendo
+                  </button>
+                  <Link to="/app" className="call__switch call__switch--fin" aria-label="Salir de la clase">
+                    <PhoneOff size={18} aria-hidden="true" /> Salir
                   </Link>
                 </div>
               </>
             )}
-            {!done && !typing ? (
-              <button
-                type="button"
-                className="call__switch"
-                onClick={() => {
-                  voz.detener();
-                  setTyping('elegido');
-                }}
-              >
-                <Keyboard size={16} aria-hidden="true" /> Responder escribiendo
-              </button>
-            ) : null}
+            {done ? null : <CallPrivacidad />}
           </div>
         </CallScreen>
         <aside className="class-live__side" aria-label="Guía de la clase">

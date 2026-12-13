@@ -17,7 +17,63 @@ export interface AudioLike {
 }
 export type CrearAudio = (url: string) => AudioLike;
 
-export const crearAudioNavegador: CrearAudio = (url) => new Audio(url);
+/*
+ * Medidor de lo que suena (Web Audio) para mover la boca del personaje con la voz real.
+ * Nunca debe dejar mudo al personaje: solo se conecta con audio del mismo origen (sin CORS el
+ * analizador daría silencio) y con el contexto ya en marcha; si no, la boca se mueve sola.
+ */
+type ContextoAudio = AudioContext;
+let ctxSalida: ContextoAudio | null = null;
+let analizador: AnalyserNode | null = null;
+let fuente: MediaElementAudioSourceNode | null = null;
+let elementoMedido: HTMLAudioElement | null = null;
+let muestras: Uint8Array<ArrayBuffer> | null = null;
+
+function medirElemento(el: HTMLAudioElement, url: string) {
+  try {
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC || new URL(url, window.location.href).origin !== window.location.origin) return;
+    ctxSalida ??= new AC();
+    if (ctxSalida.state !== 'running') {
+      // Queda listo para el siguiente audio; este suena normal, sin medidor.
+      void ctxSalida.resume().catch(() => undefined);
+      return;
+    }
+    if (!analizador) {
+      analizador = ctxSalida.createAnalyser();
+      analizador.fftSize = 512;
+      analizador.smoothingTimeConstant = 0.5;
+      analizador.connect(ctxSalida.destination);
+      muestras = new Uint8Array(analizador.fftSize);
+    }
+    const nueva = ctxSalida.createMediaElementSource(el);
+    nueva.connect(analizador);
+    fuente?.disconnect();
+    fuente = nueva;
+    elementoMedido = el;
+  } catch {
+    /* sin medidor: la boca se mueve sola */
+  }
+}
+
+/** Amplitud (RMS, 0 a ~0,5) de lo que suena ahora, o `null` si no se puede medir. */
+export function nivelSalida(): number | null {
+  const el = elementoMedido;
+  if (!analizador || !muestras || !el || el.paused || el.ended || ctxSalida?.state !== 'running') return null;
+  analizador.getByteTimeDomainData(muestras);
+  let suma = 0;
+  for (const m of muestras) {
+    const v = (m - 128) / 128;
+    suma += v * v;
+  }
+  return Math.sqrt(suma / muestras.length);
+}
+
+export const crearAudioNavegador: CrearAudio = (url) => {
+  const a = new Audio(url);
+  medirElemento(a, url);
+  return a;
+};
 
 /** Si un audio no avisa que terminó en este tiempo, se suelta el micrófono igual. */
 export const AUDIO_TOPE_MS = 60_000;
@@ -154,7 +210,8 @@ export function useRespuestaHablada() {
     if (nuevo) rep.current?.detener();
   }, []);
 
-  return { hablando, silencio, reproducir, detener, alternarSilencio };
+  // `nivelSalida` mide el audio del navegador; con un audio de prueba da `null` (boca automática).
+  return { hablando, silencio, reproducir, detener, alternarSilencio, nivelSalida };
 }
 
 /** Botón de silenciar las respuestas habladas (alterna; el texto se sigue viendo). */

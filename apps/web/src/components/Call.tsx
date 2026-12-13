@@ -1,12 +1,14 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ChevronLeft, Mic, MicOff, SendHorizontal, UserRound } from 'lucide-react';
+import { ChevronLeft, Lock, Mic, MicOff, SendHorizontal } from 'lucide-react';
 import { cx } from '@servigov/ui';
 import type { PttEstado } from '../voz';
+import type { EstadoAvatar } from './AvatarPersonaje';
 
 /*
  * Piezas de las pantallas de llamada (M08 diagnóstico, M13 clase en vivo, M18 práctica por voz):
- * fondo oscuro, transcripción en vivo, botón de pulsar para hablar y siempre la salida a chat.
+ * banda vino con el nombre, el personaje animado, transcripción sobre crema, barra con el botón
+ * rojo de hablar, el estado y siempre la salida a escribir.
  */
 
 /** `landmark={false}` dentro del portal: el shell ya tiene su `<main>`, así que la llamada es una `<section>`. */
@@ -23,37 +25,35 @@ export function CallScreen({ tone = 'cz', label, landmark = true, children }: { 
   );
 }
 
-export function CallTop({ back, backLabel, right, badge = 'Práctica' }: { back: string; backLabel: string; right?: ReactNode; badge?: string }) {
+/** Banda vino: volver, nombre de quien habla y «Práctica · En vivo»; a la derecha, ayuda o reloj. */
+export function CallTop({ back, backLabel, title, subtitle, right }: { back: string; backLabel: string; title: string; subtitle?: string; right?: ReactNode }) {
   return (
     <div className="call__top">
       <Link to={back} className="call__back" aria-label={backLabel}>
-        <ChevronLeft size={24} aria-hidden="true" />
+        <ChevronLeft size={26} aria-hidden="true" />
       </Link>
-      <span className="call__badge">{badge}</span>
-      <span className="call__right sg-num">{right}</span>
+      <div className="call__titulo">
+        <b className="call__name">{title}</b>
+        {subtitle ? <span className="call__sub">{subtitle}</span> : null}
+      </div>
+      {right ? <div className="call__right sg-num">{right}</div> : null}
     </div>
   );
 }
 
-/** Persona simulada (o Sofía) con su marca de IA. */
-export function CallWho({ avatar, name, role }: { avatar: ReactNode; name: string; role: string }) {
+/**
+ * Personaje grande con su estado debajo. El estado se repite abajo como región viva; aquí es
+ * solo visual (texto por CSS) para no anunciarlo dos veces.
+ */
+export function CallPersonaje({ avatar, estado, children }: { avatar: ReactNode; estado?: string; children?: ReactNode }) {
   return (
     <div className="call__who">
       {avatar}
-      <b className="call__name">
-        {name}
-      </b>
-      <span className="call__role">{role}</span>
+      {estado ? <p className="call__estado" aria-hidden="true" data-texto={estado} /> : null}
+      {children}
     </div>
   );
 }
-
-/** Inicial del nombre; sin nombre propio (diagnóstico), una figura genérica. */
-export const CitizenFace = ({ name }: { name?: string }) => (
-  <span className="call__face" aria-hidden="true">
-    {name?.trim() ? name.trim()[0]!.toUpperCase() : <UserRound size={36} />}
-  </span>
-);
 
 export interface CallLineData {
   id: string;
@@ -94,6 +94,58 @@ export function estadoLlamada(o: { quien: string; enviando: boolean; hablando: b
   if (!o.manosLibres) return PTT_STATUS[o.estado];
   if (o.estado === 'escuchando') return 'Te escucho';
   return 'Abriendo el micrófono…';
+}
+
+/** Cómo se ve el personaje según la llamada (mismas entradas que `estadoLlamada`). */
+export function estadoAvatar(o: { enviando: boolean; hablando: boolean; estado: PttEstado }): EstadoAvatar {
+  if (o.enviando || o.estado === 'procesando') return 'pensando';
+  if (o.hablando) return 'hablando';
+  if (o.estado === 'escuchando') return 'escuchando';
+  return 'reposo';
+}
+
+/** Línea de ayuda bajo el estado: qué hacer ahora, en pocas palabras. */
+export function ayudaLlamada(o: { avatar: EstadoAvatar; micApagado: boolean; manosLibres: boolean }) {
+  if (o.avatar === 'pensando') return 'Un momento.';
+  if (o.avatar === 'hablando') return 'Escucha; luego te toca.';
+  if (o.micApagado) return 'Activa tu micrófono para seguir.';
+  if (o.avatar === 'escuchando') return o.manosLibres ? 'Haz una pausa y le llega.' : 'Toca el botón rojo para enviar.';
+  return o.manosLibres ? 'El micrófono se abre solo.' : 'Toca el botón rojo y habla.';
+}
+
+/**
+ * Estado de la llamada junto al botón de hablar: onda roja, estado en negrita (región viva) y
+ * una línea de ayuda. `detalle` (el reloj) va fuera de la región viva para no anunciarse cada segundo.
+ */
+export function CallEstado({ texto, detalle, ayuda, avatar = 'reposo', nivel = 0 }: { texto: string; detalle?: string; ayuda?: string; avatar?: EstadoAvatar; nivel?: number }) {
+  const style = { ['--nivel' as string]: String(avatar === 'escuchando' ? nivel : 0) } as React.CSSProperties;
+  return (
+    <div className="call__estado-box">
+      <span className="call__onda" data-onda={avatar} style={style} aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+      </span>
+      <div className="call__estado-txt">
+        <p className="call__status">
+          <span role="status">{texto}</span>
+          {detalle ? <span className="call__reloj"> · {detalle}</span> : null}
+        </p>
+        {ayuda ? <p className="call__ayuda">{ayuda}</p> : null}
+      </div>
+    </div>
+  );
+}
+
+/** Aviso de privacidad al pie de toda llamada por voz. */
+export function CallPrivacidad() {
+  return (
+    <p className="call__privacidad">
+      <Lock size={14} aria-hidden="true" /> El audio no se guarda. No digas datos reales de ciudadanos.
+    </p>
+  );
 }
 
 /** Silenciar el micrófono propio en la llamada sin botones. */
