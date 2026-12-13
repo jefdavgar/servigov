@@ -203,7 +203,7 @@ export function VoiceCall({
     .filter((m) => m.role !== 'sistema')
     .map((m) => ({ id: m.id, who: m.isAi ? 'ia' : 'yo', label: m.isAi ? name : 'Tú', texto: m.texto }));
   if (ptt.estado === 'escuchando' || ptt.estado === 'procesando' || ptt.parcial)
-    lines.push({ id: 'live', who: 'yo', label: 'Tú · escuchando', texto: ptt.parcial || '…', live: true });
+    lines.push({ id: 'live', who: 'yo', label: ptt.micApagado ? 'Tú · en pausa' : 'Tú · escuchando', texto: ptt.parcial || '…', live: true });
   const status = done
     ? 'Llamada terminada'
     : estadoLlamada({ quien: name, enviando: sending, hablando: voz.hablando, micApagado: ptt.micApagado, estado: ptt.estado, manosLibres: ptt.manosLibres });
@@ -289,13 +289,14 @@ export function VoiceCall({
               <PttButton
                 estado={ptt.estado}
                 onClick={() => void ptt.alternar()}
-                disabled={sending || voz.hablando || ptt.micApagado}
+                disabled={sending || voz.hablando || (ptt.micApagado && !ptt.parcial)}
+                enviaRetenido={ptt.micApagado && !!ptt.parcial}
                 {...(ptt.manosLibres ? { nivel: ptt.nivel } : {})}
               />
               <CallEstado
                 texto={status}
                 detalle={clock(secs)}
-                ayuda={ayudaLlamada({ avatar: cara, micApagado: ptt.micApagado, manosLibres: ptt.manosLibres })}
+                ayuda={ayudaLlamada({ avatar: cara, micApagado: ptt.micApagado, manosLibres: ptt.manosLibres, retenido: !!ptt.parcial })}
                 avatar={cara}
                 nivel={ptt.nivel}
               />

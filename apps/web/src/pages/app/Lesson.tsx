@@ -531,7 +531,7 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
                 {caption}
               </p>
             ) : null}
-            {ptt.estado !== 'lista' && ptt.parcial ? (
+            {ptt.parcial ? (
               <p className="class-live__me class-live__me--live">Tú: {ptt.parcial}</p>
             ) : messages.at(-1)?.role === 'servidor' ? (
               <p className="class-live__me">Tú: {messages.at(-1)!.texto}</p>
@@ -590,12 +590,13 @@ function ClassCall({ ctx }: { ctx: Ctx }) {
                   <PttButton
                     estado={ptt.estado}
                     onClick={() => void ptt.alternar()}
-                    disabled={busy || voz.hablando || ptt.micApagado}
+                    disabled={busy || voz.hablando || (ptt.micApagado && !ptt.parcial)}
+                enviaRetenido={ptt.micApagado && !!ptt.parcial}
                     {...(ptt.manosLibres ? { nivel: ptt.nivel } : {})}
                   />
                   <CallEstado
                     texto={status}
-                    ayuda={ayudaLlamada({ avatar: cara, micApagado: ptt.micApagado, manosLibres: ptt.manosLibres })}
+                    ayuda={ayudaLlamada({ avatar: cara, micApagado: ptt.micApagado, manosLibres: ptt.manosLibres, retenido: !!ptt.parcial })}
                     avatar={cara}
                     nivel={ptt.nivel}
                   />

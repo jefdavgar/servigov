@@ -105,10 +105,10 @@ export function estadoAvatar(o: { enviando: boolean; hablando: boolean; estado: 
 }
 
 /** Línea de ayuda bajo el estado: qué hacer ahora, en pocas palabras. */
-export function ayudaLlamada(o: { avatar: EstadoAvatar; micApagado: boolean; manosLibres: boolean }) {
+export function ayudaLlamada(o: { avatar: EstadoAvatar; micApagado: boolean; manosLibres: boolean; retenido?: boolean }) {
   if (o.avatar === 'pensando') return 'Un momento.';
   if (o.avatar === 'hablando') return 'Escucha; luego te toca.';
-  if (o.micApagado) return 'Activa tu micrófono para seguir.';
+  if (o.micApagado) return o.retenido ? 'Lo que dijiste sigue aquí. Actívalo para seguir o toca el botón rojo para enviar.' : 'Activa tu micrófono para seguir.';
   if (o.avatar === 'escuchando') return o.manosLibres ? 'Haz una pausa y le llega.' : 'Toca el botón rojo para enviar.';
   return o.manosLibres ? 'El micrófono se abre solo.' : 'Toca el botón rojo y habla.';
 }
@@ -157,18 +157,20 @@ export function MicBoton({ apagado, onClick }: { apagado: boolean; onClick: () =
   );
 }
 
-export function PttButton({ estado, onClick, disabled, nivel }: { estado: PttEstado; onClick: () => void; disabled?: boolean; nivel?: number }) {
+export function PttButton({ estado, onClick, disabled, nivel, enviaRetenido }: { estado: PttEstado; onClick: () => void; disabled?: boolean; nivel?: number; enviaRetenido?: boolean }) {
+  // Micrófono en silencio con algo ya dicho: el botón envía eso.
+  const enviar = estado === 'escuchando' || !!enviaRetenido;
   return (
     <button
       type="button"
       className={cx('call__ptt', estado === 'escuchando' && 'call__ptt--rec', nivel !== undefined && 'call__ptt--nivel')}
       style={nivel !== undefined ? ({ ['--nivel' as string]: String(estado === 'escuchando' ? nivel : 0) } as React.CSSProperties) : undefined}
-      aria-label={PTT_LABEL[estado]}
+      aria-label={enviaRetenido && estado === 'lista' ? 'Enviar lo que dije' : PTT_LABEL[estado]}
       aria-pressed={estado === 'escuchando'}
       onClick={onClick}
       disabled={disabled || estado === 'procesando' || estado === 'conectando'}
     >
-      {estado === 'escuchando' ? <SendHorizontal size={34} aria-hidden="true" /> : <Mic size={34} aria-hidden="true" />}
+      {enviar ? <SendHorizontal size={34} aria-hidden="true" /> : <Mic size={34} aria-hidden="true" />}
     </button>
   );
 }

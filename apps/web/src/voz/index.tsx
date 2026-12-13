@@ -15,6 +15,8 @@ export const crearVozPorDefecto: CrearVoz = (o) => (apiMode === 'http' ? crearVo
 const VozContext = createContext<CrearVoz>(crearVozPorDefecto);
 
 /** Cambia la fábrica de voz (pruebas: micrófono negado). */
+const unir = (...partes: string[]) => partes.join(' ').replace(/\s+/g, ' ').trim();
+
 export function VozProvider({ crear, children }: { crear: CrearVoz; children: ReactNode }) {
   return <VozContext.Provider value={crear}>{children}</VozContext.Provider>;
 }
@@ -51,27 +53,49 @@ export function usePulsarParaHablar(
   const alTexto = useRef(onTexto);
   alTexto.current = onTexto;
   const key = `${opciones.proposito}:${opciones.refId ?? ''}`;
+  // Lo dicho antes de silenciar el micrófono: se muestra y se suma al turno al reactivarlo.
+  const retenido = useRef('');
+  const parcialRef = useRef('');
+  // Cerrando el pedazo dicho antes de silenciar: no es un turno, no se muestra «Pensando…».
+  const silenciando = useRef(false);
+  const mostrar = useCallback((texto: string) => {
+    parcialRef.current = unir(retenido.current, texto);
+    setParcial(parcialRef.current);
+  }, []);
+  /** Entrega el turno con lo retenido delante y lo vacía. */
+  const entregar = useCallback((texto: string) => {
+    const todo = unir(retenido.current, texto);
+    retenido.current = '';
+    return alTexto.current(todo);
+  }, []);
+  const soltarRetenido = useCallback(() => {
+    retenido.current = '';
+  }, []);
 
   const reposo = useCallback(() => {
     setEstado('lista');
-    setParcial('');
+    mostrar('');
     setNivel(0);
-  }, []);
+  }, [mostrar]);
 
   useEffect(() => {
     const c = crear({
       ...opciones,
-      onParcial: setParcial,
+      onParcial: mostrar,
       onNivel: setNivel,
-      onProcesando: () => setEstado('procesando'),
+      onProcesando: () => {
+        if (!silenciando.current) setEstado('procesando');
+      },
       onTurnoSolo: (texto) => {
         gen.current += 1;
+        const envio = entregar(texto);
         reposo();
-        void alTexto.current(texto);
+        void envio;
       },
       onFallo: (motivo) => {
         gen.current += 1;
         cliente.current?.cancelar();
+        soltarRetenido();
         reposo();
         alFallar.current(motivo);
       },
@@ -92,7 +116,7 @@ export function usePulsarParaHablar(
     const c = cliente.current;
     if (!c) return;
     const mia = ++gen.current;
-    setParcial('');
+    mostrar('');
     setEstado('conectando');
     try {
       await c.escuchar();
@@ -103,7 +127,7 @@ export function usePulsarParaHablar(
       reposo();
       alFallar.current(vozMotivo(e));
     }
-  }, [reposo]);
+  }, [reposo, mostrar]);
 
   // Llamada sin botones: con el micrófono libre y nadie hablando, se abre solo.
   useEffect(() => {
@@ -123,11 +147,20 @@ export function usePulsarParaHablar(
   const alternar = useCallback(async () => {
     const c = cliente.current;
     if (!c || estado === 'procesando' || estado === 'conectando') return;
+    if (estado === 'lista' && micApagado) {
+      // Micrófono en silencio con algo dicho: el botón grande envía lo retenido.
+      if (!retenido.current) return;
+      gen.current += 1;
+      const envio = entregar('');
+      reposo();
+      await envio;
+      return;
+    }
     if (estado === 'lista') {
       if (manosLibres) return void empezar();
       try {
         const mia = ++gen.current;
-        setParcial('');
+        mostrar('');
         await c.escuchar();
         if (gen.current === mia) setEstado('escuchando');
       } catch (e) {
@@ -143,31 +176,59 @@ export function usePulsarParaHablar(
       setEstado('procesando');
       const { texto } = await c.terminar();
       if (gen.current !== mia) return;
+      const envio = entregar(texto);
       reposo();
-      await alTexto.current(texto);
+      await envio;
     } catch (e) {
       if (gen.current !== mia || esCancelacion(e)) return;
       c.cancelar();
       reposo();
       onFallo(vozMotivo(e));
     }
-  }, [estado, manosLibres, empezar, reposo, onFallo]);
+  }, [estado, manosLibres, micApagado, empezar, reposo, entregar, mostrar, onFallo]);
 
   const cancelar = useCallback(() => {
     gen.current += 1;
     cliente.current?.cancelar();
+    soltarRetenido();
     reposo();
-  }, [reposo]);
+  }, [reposo, soltarRetenido]);
 
-  /** Silencia el micrófono propio (la llamada sigue; no escucha hasta volver a activarlo). */
-  const alternarMic = useCallback(() => {
-    if (!micApagado) {
-      gen.current += 1;
-      cliente.current?.cancelar();
-      reposo();
+  /**
+   * Silencia el micrófono propio (la llamada sigue; no escucha hasta volver a activarlo). Lo que
+   * ya se dijo no se pierde: se cierra ese pedazo, queda a la vista y se suma a lo que diga al
+   * reactivarlo (o se envía con el botón grande).
+   */
+  const alternarMic = useCallback(async () => {
+    if (micApagado) {
+      setMicApagado(false);
+      return;
     }
-    setMicApagado(!micApagado);
-  }, [micApagado, reposo]);
+    setMicApagado(true);
+    const c = cliente.current;
+    const mia = ++gen.current;
+    const visto = parcialRef.current;
+    if (!c || estado !== 'escuchando' || visto === retenido.current) {
+      c?.cancelar();
+      reposo();
+      return;
+    }
+    setNivel(0);
+    silenciando.current = true;
+    try {
+      const { texto } = await c.terminar();
+      if (gen.current !== mia) return;
+      retenido.current = unir(retenido.current, texto);
+    } catch {
+      if (gen.current !== mia) return;
+      // Sin texto final: sirve lo que ya se veía en pantalla.
+      retenido.current = visto;
+      c.cancelar();
+    } finally {
+      silenciando.current = false;
+    }
+    reposo();
+  }, [micApagado, estado, reposo]);
 
   return { estado, parcial, nivel, manosLibres, micApagado, alternar, cancelar, alternarMic };
 }

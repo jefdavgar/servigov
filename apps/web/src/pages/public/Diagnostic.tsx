@@ -209,7 +209,7 @@ function DiagnosticLive({
     label: m.isAi ? 'Ciudadano simulado' : 'Tú',
     texto: m.texto,
   }));
-  if (ptt.estado !== 'lista') lines.push({ id: 'live', who: 'yo', label: 'Tú · escuchando', texto: ptt.parcial || '…', live: true });
+  if (ptt.estado !== 'lista' || ptt.parcial) lines.push({ id: 'live', who: 'yo', label: ptt.micApagado ? 'Tú · en pausa' : 'Tú · escuchando', texto: ptt.parcial || '…', live: true });
   const casoN = live.listo ? live.total + 1 : live.caso;
   const status = ptt.manosLibres
     ? estadoLlamada({ quien: 'El ciudadano', enviando: sending, hablando: voz.hablando, micApagado: ptt.micApagado, estado: ptt.estado, manosLibres: true })
@@ -273,12 +273,13 @@ function DiagnosticLive({
               <PttButton
                 estado={ptt.estado}
                 onClick={() => void ptt.alternar()}
-                disabled={sending || voz.hablando || ptt.micApagado}
+                disabled={sending || voz.hablando || (ptt.micApagado && !ptt.parcial)}
+                enviaRetenido={ptt.micApagado && !!ptt.parcial}
                 {...(ptt.manosLibres ? { nivel: ptt.nivel } : {})}
               />
               <CallEstado
                 texto={status}
-                ayuda={ayudaLlamada({ avatar: cara, micApagado: ptt.micApagado, manosLibres: ptt.manosLibres })}
+                ayuda={ayudaLlamada({ avatar: cara, micApagado: ptt.micApagado, manosLibres: ptt.manosLibres, retenido: !!ptt.parcial })}
                 avatar={cara}
                 nivel={ptt.nivel}
               />

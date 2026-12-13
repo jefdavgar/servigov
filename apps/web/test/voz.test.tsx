@@ -376,6 +376,51 @@ describe('voz real en la pantalla M18', () => {
     await waitFor(() => expect(FakeSocket.all).toHaveLength(2));
   });
 
+  it('silenciar a mitad de frase guarda lo dicho y lo suma a lo que diga al reactivar', async () => {
+    const turn = vi.spyOn(api, 'practiceTurn');
+    const user = userEvent.setup({ delay: null });
+    renderVoz();
+    await user.click(await screen.findByRole('button', { name: 'Contestar la llamada' }));
+    const ws = await iniciar();
+    await screen.findByText('Te escucho');
+    ws.emit({ message_type: 'partial_transcript', text: 'Buenos días, le cuento que' });
+    const mic = screen.getByRole('button', { name: 'Silenciar mi micrófono' });
+    await user.click(mic);
+    expect(ws.sent.at(-1)).toMatchObject({ commit: true });
+    ws.emit({ message_type: 'committed_transcript', text: 'Buenos días, le cuento que' });
+    const log = screen.getByRole('log', { name: 'Transcripción en vivo' });
+    expect(await within(log).findByText('Buenos días, le cuento que')).toBeTruthy();
+    expect(within(log).getByText('Tú · en pausa')).toBeTruthy();
+    expect(turn).not.toHaveBeenCalled();
+
+    await user.click(mic);
+    await waitFor(() => expect(FakeSocket.all).toHaveLength(2));
+    const ws2 = FakeSocket.last();
+    await waitFor(() => expect(ws2.readyState).toBe(1));
+    ws2.emit({ message_type: 'session_started' });
+    ws2.emit({ message_type: 'partial_transcript', text: 'el recibo' });
+    expect(await within(log).findByText('Buenos días, le cuento que el recibo')).toBeTruthy();
+    ws2.emit({ message_type: 'committed_transcript', text: 'el recibo llega el lunes.' });
+    await waitFor(() => expect(turn).toHaveBeenCalledWith(expect.any(String), { texto: 'Buenos días, le cuento que el recibo llega el lunes.', modo: 'voz' }));
+    expect(turn).toHaveBeenCalledTimes(1);
+  });
+
+  it('con el micrófono en silencio, el botón grande envía lo que ya había dicho', async () => {
+    const turn = vi.spyOn(api, 'practiceTurn');
+    const user = userEvent.setup({ delay: null });
+    renderVoz();
+    await user.click(await screen.findByRole('button', { name: 'Contestar la llamada' }));
+    const ws = await iniciar();
+    await screen.findByText('Te escucho');
+    ws.emit({ message_type: 'partial_transcript', text: 'Ya le reprogramo la cita' });
+    await user.click(screen.getByRole('button', { name: 'Silenciar mi micrófono' }));
+    ws.emit({ message_type: 'committed_transcript', text: 'Ya le reprogramo la cita.' });
+    const enviar = await screen.findByRole('button', { name: 'Enviar lo que dije' });
+    await waitFor(() => expect((enviar as HTMLButtonElement).disabled).toBe(false));
+    await user.click(enviar);
+    await waitFor(() => expect(turn).toHaveBeenCalledWith(expect.any(String), { texto: 'Ya le reprogramo la cita.', modo: 'voz' }));
+  });
+
   it('si el WebSocket falla mientras habla, pasa a chat con aviso', async () => {
     const user = userEvent.setup({ delay: null });
     renderVoz();
