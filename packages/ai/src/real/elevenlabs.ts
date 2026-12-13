@@ -4,6 +4,7 @@ import type {
   SpeechToTextResult,
   TextToSpeech,
   TextToSpeechInput,
+  TextToSpeechStream,
   TextToSpeechResult,
   VoiceSessionIssuer,
   VoiceSessionResponse,
@@ -81,6 +82,31 @@ export class ElevenLabsTextToSpeech implements TextToSpeech {
     });
     if (!res.ok) throw new VoiceProviderError(res.status, 'tts');
     return { audio: new Uint8Array(await res.arrayBuffer()), mimeType: 'audio/mpeg' };
+  }
+
+  /** `POST …/stream`: los primeros bytes llegan en unos 300 ms, mucho antes que el audio completo. */
+  async stream(input: TextToSpeechInput): Promise<TextToSpeechStream> {
+    const url = `${ELEVENLABS_BASE_URL}/v1/text-to-speech/${encodeURIComponent(input.vozId)}/stream?output_format=${TTS_FORMATO}`;
+    const res = await fetchOf(this.config)(url, {
+      method: 'POST',
+      headers: { 'xi-api-key': this.config.apiKey, 'content-type': 'application/json' },
+      body: JSON.stringify({ text: input.texto, model_id: this.config.modeloTts }),
+    });
+    if (!res.ok || !res.body) throw new VoiceProviderError(res.status, 'tts');
+    return { partes: leerPartes(res.body), mimeType: 'audio/mpeg' };
+  }
+}
+
+async function* leerPartes(body: ReadableStream<Uint8Array>): AsyncGenerator<Uint8Array> {
+  const lector = body.getReader();
+  try {
+    for (;;) {
+      const { done, value } = await lector.read();
+      if (done) return;
+      if (value && value.byteLength) yield value;
+    }
+  } finally {
+    lector.releaseLock();
   }
 }
 

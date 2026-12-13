@@ -72,6 +72,52 @@ describe('respuestas habladas', () => {
     expect(guardado!.transcripcion.every((m) => m.audioUrl === undefined)).toBe(true);
   });
 
+  it('con TTS por partes: el turno responde sin esperar el audio y el audio llega completo al pedirlo', async () => {
+    let soltar!: () => void;
+    const segunda = new Promise<void>((r) => (soltar = r));
+    const synthesize = vi.fn<TextToSpeech['synthesize']>();
+    const stream = vi.fn<NonNullable<TextToSpeech['stream']>>(async () => ({
+      mimeType: 'audio/mpeg',
+      partes: (async function* () {
+        yield MP3.slice(0, 3);
+        await segunda;
+        yield MP3.slice(3);
+      })(),
+    }));
+    const { call, startPractice } = await setup({ synthesize, stream });
+    const { attempt } = await startPractice();
+    const r = await call('POST', `/api/practice/${attempt.id}/turn`, { texto: 'Buenos días, entiendo su molestia.', modo: 'voz' });
+    expect(r.statusCode, r.body).toBe(200);
+    const answer = PracticeTurnResponse.parse(r.json()).mensajes[1]!;
+    expect(answer.audioUrl).toMatch(/^\/api\/voice\/audio\//);
+    expect(synthesize).not.toHaveBeenCalled();
+
+    const pedido = call('GET', answer.audioUrl!);
+    soltar();
+    const a = await pedido;
+    expect(a.statusCode).toBe(200);
+    expect(a.headers['content-type']).toBe('audio/mpeg');
+    expect(new Uint8Array(a.rawPayload)).toEqual(MP3);
+    // Ya completo, se puede volver a pedir (y con Range también).
+    const b = await call('GET', answer.audioUrl!);
+    expect(new Uint8Array(b.rawPayload)).toEqual(MP3);
+  });
+
+  it('con TTS por partes que falla: el audio da 502 y luego 404; el turno no se cae', async () => {
+    const stream = vi.fn<NonNullable<TextToSpeech['stream']>>(async () => {
+      throw Object.assign(new Error('caído'), { name: 'VoiceProviderError', status: 500 });
+    });
+    const { call, startPractice } = await setup({ synthesize: vi.fn(), stream });
+    const { attempt } = await startPractice();
+    const r = await call('POST', `/api/practice/${attempt.id}/turn`, { texto: 'Le explico el trámite.', modo: 'voz' });
+    expect(r.statusCode, r.body).toBe(200);
+    const answer = PracticeTurnResponse.parse(r.json()).mensajes[1]!;
+    const a = await call('GET', answer.audioUrl!);
+    expect([404, 502]).toContain(a.statusCode);
+    const b = await call('GET', answer.audioUrl!);
+    expect(b.statusCode).toBe(404);
+  });
+
   it('por chat nunca sintetiza', async () => {
     const tts = fakeTts();
     const { call, startPractice } = await setup(tts);

@@ -54,6 +54,15 @@ export async function conVoz(
         log.warn({ role: m.role }, 'Sin voz configurada; la respuesta sale sin audio');
         return m;
       }
+      if (tts.stream) {
+        // El turno responde ya; el audio se genera mientras el navegador lo pide y empieza a sonar
+        // con las primeras partes (unos 300 ms) en vez de esperar el archivo completo.
+        const fuente = conTope(tts.stream({ texto: m.texto, vozId }), TTS_TIMEOUT_MS);
+        const id = deps.audios.putEnVivo(input.userId, fuente, 'audio/mpeg', (err) =>
+          log.warn({ role: m.role, ...resumenError(err) }, 'No se pudo sintetizar la respuesta; sigue sin audio'),
+        );
+        return { ...m, audioUrl: voiceAudioUrl(id) };
+      }
       try {
         const r = await conTope(tts.synthesize({ texto: m.texto, vozId }), TTS_TIMEOUT_MS);
         const id = deps.audios.put(input.userId, r.audio, r.mimeType);

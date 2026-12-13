@@ -1,3 +1,4 @@
+import { Readable } from 'node:stream';
 import type { FastifyInstance } from 'fastify';
 import { endpoints, VOICE_AUDIO_PATH, VoiceSessionQuery, VoiceSessionResponse, VoiceTranscribeRequest, type VoiceTranscribeResponse } from '@servigov/contracts';
 import { contextoDe } from '../services/transcripcion';
@@ -58,6 +59,27 @@ export async function voiceRoutes(app: FastifyInstance, deps: AppDeps) {
     const r = deps.audios.get(id, user.id);
     if (r.estado === 'no_encontrado') throw new HttpError(404, 'audio_no_encontrado', 'Ese audio ya no está disponible; el texto sigue en la conversación');
     if (r.estado === 'ajeno') throw new HttpError(403, 'sin_permiso', 'Ese audio no es tuyo');
+    const enVivo = r.entry.enVivo;
+    if (enVivo) {
+      // Todavía se está generando. Con `Range` (Safari) se espera el archivo completo; si no, se
+      // entrega por partes y empieza a sonar con lo primero que llega.
+      if (req.headers.range) {
+        const audio = await enVivo.listo;
+        if (!audio) throw new HttpError(502, 'audio_no_disponible', 'No se pudo generar el audio; el texto sigue en la conversación');
+        return reply
+          .header('content-type', r.entry.mimeType)
+          .header('content-length', audio.byteLength)
+          .header('cache-control', 'private, no-store')
+          .header('x-content-type-options', 'nosniff')
+          .send(Buffer.from(audio.buffer, audio.byteOffset, audio.byteLength));
+      }
+      if (!(await enVivo.primera())) throw new HttpError(502, 'audio_no_disponible', 'No se pudo generar el audio; el texto sigue en la conversación');
+      return reply
+        .header('content-type', r.entry.mimeType)
+        .header('cache-control', 'private, no-store')
+        .header('x-content-type-options', 'nosniff')
+        .send(Readable.from(enVivo.leer()));
+    }
     return reply
       .header('content-type', r.entry.mimeType)
       .header('content-length', r.entry.audio.byteLength)

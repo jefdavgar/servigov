@@ -130,8 +130,19 @@ export interface TextToSpeechResult {
   mimeType: string;
 }
 
+/** Audio que llega por partes mientras se genera. */
+export interface TextToSpeechStream {
+  partes: AsyncIterable<Uint8Array>;
+  mimeType: string;
+}
+
 export interface TextToSpeech {
   synthesize(input: TextToSpeechInput): Promise<TextToSpeechResult>;
+  /**
+   * Opcional: el audio por partes, para que empiece a sonar antes de estar completo. La promesa
+   * se cumple cuando el proveedor acepta el pedido (primeros bytes en camino).
+   */
+  stream?(input: TextToSpeechInput): Promise<TextToSpeechStream>;
 }
 
 /** Emite credenciales de voz de corta duración para el navegador. */
