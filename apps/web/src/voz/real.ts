@@ -132,7 +132,7 @@ const VOZ_MINIMA = 0.01;
 /** Más de esto no se manda a la segunda pasada (60 s). */
 const MAX_TURNO = SCRIBE_HZ * 60;
 /** Si la segunda pasada tarda más, se usa el texto en vivo. */
-export const REFINAR_MS = 4500;
+export const REFINAR_MS = 2500;
 
 export function crearVozReal(api: Pick<ApiClient, 'voiceSession' | 'voiceTranscribe'>, opciones: VozOpciones, deps: VozRealDeps = {}): VozCliente {
   const Ws: SocketCtor | undefined = deps.WebSocket ?? (typeof WebSocket === 'undefined' ? undefined : (WebSocket as unknown as SocketCtor));

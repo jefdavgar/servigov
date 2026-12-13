@@ -97,7 +97,7 @@ export class GeminiTranscriptor implements Transcriptor {
     const modelo = this.c.modelo ?? 'gemini-3.5-flash-lite';
     const url = `https://${host}/v1/projects/${this.c.proyecto}/locations/${ubicacion}/publishers/google/models/${modelo}:generateContent`;
     const ctrl = new AbortController();
-    const reloj = setTimeout(() => ctrl.abort(), this.c.timeoutMs ?? 4000);
+    const reloj = setTimeout(() => ctrl.abort(), this.c.timeoutMs ?? 2200);
     try {
       const r = await f(url, {
         method: 'POST',
