@@ -202,7 +202,7 @@ button.sg-chip:hover { border-color: var(--t300); }
   border-radius: 16px;
   font-size: var(--fs-body);
   line-height: 1.38;
-  box-shadow: 0 1px 1.5px rgba(10, 26, 51, 0.10);
+  box-shadow: 0 1px 1.5px rgba(29, 23, 8, 0.08);
   display: flex;
   flex-direction: column;
   gap: 2px;

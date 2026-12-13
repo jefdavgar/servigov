@@ -1,0 +1,101 @@
+/* Entrenador de Cuidadores · capa del sistema de diseño sobre los componentes.
+   Fuente: «Pantallas del entrenador» (Bases, Átomos, Moléculas). Una sola acción principal por pantalla,
+   esquinas de 10 en controles y 16 en paneles, bordes de 2 px oscuros, sin degradados ni sombras grandes. */
+
+body { background: var(--fondo); color: var(--texto-marca); }
+h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.01em; color: var(--ink); }
+h1 { line-height: 1.08; }
+.sg-t-xl, .sg-t-l, .sg-t-m { font-weight: 800; letter-spacing: -0.01em; }
+.sg-eyebrow { color: var(--muted); letter-spacing: 0.06em; }
+:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+
+/* ---------- Botones ---------- */
+.sg-btn {
+  min-height: var(--control);
+  border-radius: var(--rad-s);
+  font-weight: 800;
+  font-size: 16px;
+  box-shadow: none;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.sg-btn:hover { filter: none; }
+.sg-btn:active { transform: none; }
+.sg-btn--sm { border-radius: var(--rad-s); font-size: 15px; }
+.sg-btn--primary { background: var(--accion); color: var(--white); box-shadow: none; }
+.sg-btn--primary:hover { background: var(--accion-encima); }
+.sg-btn--primary:active { background: var(--accion-presion); }
+.sg-btn--ok { background: var(--g700); color: var(--white); box-shadow: none; }
+.sg-btn--secondary { background: var(--fondo); color: var(--texto-marca); border: 2px solid var(--borde); }
+.sg-btn--secondary:hover { background: var(--hundido); border-color: var(--borde); }
+.sg-btn--secondary:active { background: var(--division); }
+.sg-btn[disabled], .sg-btn[aria-disabled='true'] { opacity: 1; background: var(--hundido); color: var(--faint); border-color: var(--division); }
+.sg-btn--ghost { background: transparent; color: var(--white); border: 2px solid currentColor; }
+.sg-btn--ghost:hover { background: rgba(255, 255, 255, 0.12); }
+
+.sg-iconbtn { border-radius: var(--rad-s); }
+.sg-iconbtn--soft { background: var(--fondo); color: var(--texto-marca); border: 2px solid var(--borde); box-shadow: none; }
+.sg-iconbtn--cta { background: var(--accion); box-shadow: none; }
+.sg-iconbtn--ai { background: var(--info-fondo); color: var(--info-texto); }
+
+/* ---------- Chips y señales ---------- */
+.sg-chip { border-radius: var(--rad-pill); border: 2px solid var(--borde); background: var(--fondo); color: var(--texto-marca); font-weight: 700; }
+.sg-chip--on { background: var(--borde); color: var(--fondo); border-color: var(--borde); }
+.sg-badge { font-weight: 700; }
+.sg-badge--ai { background: var(--info-fondo); color: var(--info-texto); box-shadow: inset 0 0 0 1.5px var(--info-borde); }
+.sg-badge--now { background: var(--t100); color: var(--a800); }
+
+/* ---------- Paneles ---------- */
+.sg-card { background: var(--panel); border: 0; border-radius: var(--rad-l); box-shadow: none; }
+.sg-card--hero { background: var(--urgente); }
+.sg-card--ai { background: var(--info-fondo); box-shadow: inset 0 0 0 1.5px var(--info-borde); }
+.sg-card--warn { background: var(--a50); box-shadow: inset 0 0 0 1.5px var(--t300); }
+.sg-card--win { background: var(--g50); box-shadow: inset 0 0 0 1.5px var(--g300); }
+.sg-card--sea { background: var(--panel); }
+
+.sg-progress__track { background: var(--hundido); height: 8px; }
+.sg-progress__fill { background: var(--borde); }
+.sg-progress--blue .sg-progress__fill { background: var(--marca); }
+
+/* ---------- Campos ---------- */
+.sg-field__label { color: var(--texto-marca); font-weight: 700; }
+.sg-field__input, .sg-code__cell { background: var(--fondo); border: 2px solid var(--borde); border-radius: var(--rad-s); color: var(--texto-marca); }
+.sg-field__input:focus, .sg-code__cell:focus { border-color: var(--borde); box-shadow: var(--focus-ring); }
+.sg-code__cell--filled { border-color: var(--borde); background: var(--t50); }
+.sg-field__error { color: var(--r700); }
+
+/* ---------- Conversación ---------- */
+.sg-bubble { border-radius: 16px; color: var(--texto-marca); box-shadow: none; font-size: 15px; line-height: 1.4; }
+.sg-bubble--ai { background: var(--burbuja-otra); border-top-left-radius: 4px; }
+.sg-bubble--own { background: var(--burbuja-propia); border-top-right-radius: 4px; }
+
+/* ---------- Marco: encabezado amarillo con línea roja, panel lateral crema, barra con línea roja ---------- */
+.sg-shell { background: var(--fondo); }
+.sg-shell__top { background: var(--marca); color: var(--texto-marca); border-bottom: 3px solid var(--accion); }
+.sg-shell__top .sg-btn--secondary, .sg-shell__top .sg-iconbtn--soft { background: transparent; }
+.sg-shell__top .sg-btn--secondary:hover, .sg-shell__top .sg-iconbtn--soft:hover { background: rgba(255, 253, 247, 0.45); }
+.sg-shell__side { background: var(--panel); border-right: 0; }
+.sg-nav__item { border-radius: var(--rad-s); color: var(--texto-marca); font-weight: 600; }
+.sg-nav__item:hover { background: var(--hundido); }
+.sg-nav__item[aria-current='page'] { background: var(--marca); color: var(--texto-marca); font-weight: 800; box-shadow: inset 4px 0 0 var(--accion); }
+.sg-shell__tabbar, .sg-shell--mobile .sg-shell__tabbar { background: var(--fondo); border-top: 1px solid var(--division); }
+.sg-tab { color: var(--muted); font-weight: 600; position: relative; }
+.sg-tab[aria-current='page'] { color: var(--texto-marca); font-weight: 800; }
+.sg-tab[aria-current='page']::before { content: ''; position: absolute; top: -7px; left: 12%; right: 12%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accion); }
+.sg-tab--fab { color: var(--info-texto); }
+.sg-nav__badge { color: var(--info-texto); background: var(--info-fondo); }
+
+.sg-seg--tabs { background: var(--hundido); border-radius: var(--rad-s); }
+.sg-seg--tabs .sg-seg__opt--on { background: var(--fondo); color: var(--texto-marca); box-shadow: inset 0 0 0 2px var(--borde); }
+.sg-seg--choice .sg-seg__opt { border: 2px solid var(--borde); background: var(--fondo); border-radius: var(--rad-s); font-weight: 700; }
+
+.sg-dialog__panel { background: var(--fondo); border-radius: var(--rad-l); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sg-btn, .sg-chip, .sg-nav__item { transition-duration: 0.15s; }
+}
+
+/* ---------- Marca ---------- */
+.sg-brand { font-weight: 800; color: var(--texto-marca); }
+.sg-brand__logo { background: var(--urgente); box-shadow: none; border-radius: var(--rad-s); }
+/* Sin manchas decorativas ni degradados de marca: el sistema es plano. */
+.glow { display: none !important; }

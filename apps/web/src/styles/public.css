@@ -251,3 +251,15 @@
   .aca-paso__t { font-size: 26px; }
 }
 .landing-academia { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; margin-right: var(--sp-3); font-weight: 700; color: var(--b700); text-decoration: none; min-height: var(--touch); }
+
+/* Sistema de diseño: barras de arriba amarillas con línea roja, como el encabezado del portal. */
+.landing { background: var(--fondo); }
+.landing__top, .aca__top { background: var(--marca); border-bottom: 3px solid var(--accion); max-width: none; padding: var(--sp-3) max(var(--sp-5), calc((100% - 1328px) / 2)); margin: 0; }
+.landing-hero__title { font-weight: 800; letter-spacing: -0.02em; }
+.landing-hero__say { border-radius: var(--rad-s); }
+.landing__top { margin: calc(-1 * var(--sp-8)) -56px var(--sp-6); padding: var(--sp-3) 56px; }
+@media (max-width: 767px) {
+  .landing__top { margin: calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4)) var(--sp-4); padding: var(--sp-3) var(--sp-4); }
+}
+.auth--mobile-hero .auth-hero .sg-brand__logo { background: var(--urgente); box-shadow: none; }
+.landing-hero__accent { background: none; color: var(--marca); -webkit-background-clip: border-box; background-clip: border-box; }
